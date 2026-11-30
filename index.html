@@ -11,8 +11,9 @@ button{font:inherit;cursor:pointer;border:0}input,textarea{font:inherit;width:10
 header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;z-index:5}header small{display:block;color:#a8a29e;margin-top:2px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:58px;z-index:4}
 .chip{flex:none;padding:7px 16px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:700}.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
-.list{padding:12px 12px 110px;display:grid;gap:10px;max-width:720px;margin:auto}
-.card{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.list{padding:12px 12px 110px;display:grid;gap:10px;max-width:1100px;margin:auto;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.card{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.card .tx{flex:1;min-width:0}.card .th{width:72px;height:72px;border-radius:10px;object-fit:cover;background:#f5f5f4;flex:none;margin-right:12px}
 .card b{font-size:16px}.card .p{color:var(--pri);font-weight:800;margin-top:4px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:6}
 .btn{width:100%;padding:14px;border-radius:10px;font-weight:800;background:var(--pri);color:#fff}.btn:disabled{background:#d6d3d1;color:#78716c}.btn.ok{background:var(--ok)}
@@ -25,24 +26,39 @@ header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;
 .qb{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 16px;background:#fafaf9;border-bottom:1px solid var(--line)}.qb .c{display:flex;align-items:center;gap:16px}.qb button{width:36px;height:36px;border-radius:50%;background:#e7e5e4;font-size:20px}.qb b{font-size:18px;min-width:20px;text-align:center}
 .ln{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.ln .d{font-size:13px;color:var(--mut)}
 .tot{display:grid;grid-template-columns:1fr auto;gap:4px;margin:12px 0;font-weight:700}.fld{margin-top:10px}.fld label{font-size:13px;color:var(--mut)}
-
-.info{border:1px solid var(--line);border-radius:12px;background:#fffbeb;margin-bottom:6px}.info>button{width:100%;text-align:left;padding:10px 12px;background:transparent;font-weight:700;color:var(--pri)}
-.info .tx{padding:0 12px 12px;font-size:14px;line-height:1.6}.info .tx .l{margin-top:4px}.info .tx .l b{color:var(--pri);margin-right:6px}.info .tx .g{height:8px}
+/* 品項頁：全螢幕。寬螢幕左邊固定顯示圖片＋菜單說明，右邊選項；窄螢幕說明放在選項最上面 */
+.full{position:fixed;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column}
+.fh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));background:var(--ink);color:#fff}
+.fh button{background:transparent;color:#fff;font-size:22px;padding:0 6px}
+.fbody{flex:1;min-height:0;display:flex}
+.side{display:none;width:380px;flex:none;overflow:auto;padding:16px;border-right:1px solid var(--line);background:#fffbeb}
+.main{flex:1;min-width:0}
+.pic{width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:12px;background:#f5f5f4}
+.inl{display:block;margin-bottom:8px}
+@media(min-width:760px){.side{display:block}.inl{display:none}}
+.info{border:1px solid #fde68a;border-radius:12px;background:#fffbeb}.info .hd{padding:10px 12px 4px;font-weight:700;color:var(--pri)}
+.info .tx{padding:0 12px 12px;font-size:15px;line-height:1.7}.info .tx .l{margin-top:4px}.info .tx .l b{color:var(--pri);margin-right:6px}.info .tx .g{height:8px}
+/* 進場歡迎畫面（全螢幕，比照 1.html 登入後進全螢幕） */
+.wel{position:fixed;inset:0;z-index:40;background:var(--ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.wel h1{font-size:34px;margin:0 0 4px}.wel .sub{color:#fbbf24;font-weight:800;margin-bottom:22px}
+.wel .hi{font-size:20px;margin-bottom:6px}.wel .tb{display:inline-block;background:#fbbf24;color:#1c1917;font-weight:900;padding:6px 18px;border-radius:99px;margin:8px 0 18px;font-size:20px}
+.wel .tip{color:#a8a29e;font-size:13px;margin:16px 0 26px;line-height:1.7}.wel .btn{max-width:360px;font-size:18px;padding:16px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:9px 16px;border-radius:99px;display:none;z-index:99}
 </style></head><body>
 <div id="app"><p style="padding:24px" class="mut">載入中…</p></div><div id="toast"></div>
 <script>
 const LIFF_ID='2012867473-jhWyt7sy';
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
-const TAX=0.05, STORE='無名牛排';
+const TAX=0.05, STORE='無名牛排', IMG='./img/';      // 菜單圖片放在 GitHub posline 的 img 資料夾，檔名與店裡後台相同
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+Number(n||0).toLocaleString('en-US');
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',2200)};
+const imgUrl=n=>n?IMG+encodeURIComponent(String(n).split('/').pop()):'';
 const TABLE=(()=>{try{const q=new URLSearchParams(location.search);let t=q.get('table');
   if(!t){const st=q.get('liff.state');if(st)t=new URLSearchParams(st.replace(/^\/?\??/,'')).get('table')}
   t=(t||'').trim();return /^[A-Za-z0-9-]{1,10}$/.test(t)?t.toUpperCase():''}catch(e){return ''}})();
-const S={table:TABLE,menu:null,cat:'',cart:[],sel:null,sheet:'',info:false,busy:false,err:'',done:null,user:{id:'',name:''},form:{phone:'',date:'',time:'',note:''}};
+const S={table:TABLE,menu:null,cat:'',cart:[],sel:null,sheet:'',started:false,busy:false,err:'',done:null,user:{id:'',name:''},form:{phone:'',date:'',time:'',note:''}};
 const act=a=>(a||[]).filter(x=>x.active!==false);
 const cats=()=>[...new Set(S.menu.items.map(i=>i.category||'其他'))];
 const fromPrice=it=>it.sizes.length?Math.min(...it.sizes.map(s=>s.price)):it.basePrice;
@@ -67,11 +83,20 @@ async function loadMenu(){
     m.addons=act(m.addons);S.menu=m;S.cat=cats()[0]||'';render();
   }catch(e){$('app').innerHTML='<p style="padding:24px" class="err">菜單載入失敗：'+esc(e.message)+'<br>請稍後重新整理</p>'}
 }
+function welcome(){
+  const n=S.user.name;
+  return `<div class="wel"><h1>${STORE}</h1><div class="sub">LINE 掃碼點餐</div>
+  ${n?`<div class="hi">👋 ${esc(n)}，歡迎光臨</div>`:'<div class="hi">👋 歡迎光臨</div>'}
+  ${S.table?`<div class="tb">桌號 ${esc(S.table)}</div>`:'<div class="tb">外帶／預訂</div>'}
+  <div class="tip">${S.table?'同桌朋友掃同一個 QR 一起點，訂單會合併成一張給廚房':'送出訂單時請填寫手機與取餐時間'}<br>價格未稅，結帳另加 ${TAX*100}% 營業稅</div>
+  <button class="btn" data-act="start">開始點餐 →</button></div>`;
+}
 function render(){
+  if(!S.started){$('app').innerHTML=welcome();return}
   const items=S.menu.items.filter(i=>(i.category||'其他')===S.cat),n=S.cart.reduce((s,l)=>s+l.qty,0);
   $('app').innerHTML=`<header><b>${STORE}・LINE 點餐</b><small>${S.table?'<b style="color:#fbbf24">桌號 '+esc(S.table)+'</b>・':''}價格未稅，結帳另加 ${TAX*100}% 營業稅${S.user.name?'・'+esc(S.user.name):''}</small></header>
   <nav class="chips">${cats().map(c=>`<button class="chip ${c===S.cat?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</nav>
-  <main class="list">${items.map(it=>`<button class="card" data-item="${it.id}"><div><b>${esc(it.name)}</b><div class="p">${money(fromPrice(it))}${it.sizes.length>1?' 起':''}${it.info?' <span class="mut" style="font-weight:400;font-size:12px">📖 有說明</span>':''}</div></div><span>＋</span></button>`).join('')||'<p class="mut">此分類沒有品項</p>'}</main>
+  <main class="list">${items.map(it=>`<button class="card" data-item="${it.id}">${it.image?`<img class="th" loading="lazy" src="${esc(imgUrl(it.image))}" alt="" onerror="this.style.display='none'">`:''}<div class="tx"><b>${esc(it.name)}</b><div class="p">${money(fromPrice(it))}${it.sizes.length>1?' 起':''}${it.info?' <span class="mut" style="font-weight:400;font-size:12px">📖 有說明</span>':''}</div></div><span>＋</span></button>`).join('')||'<p class="mut">此分類沒有品項</p>'}</main>
   ${n?`<div class="bar"><button class="btn" data-act="cart">🛒 ${n} 件　小計 ${money(sub())}　查看購物車</button></div>`:''}<div id="host"></div>`;
   sheet();
 }
@@ -98,15 +123,19 @@ function fmtInfo(s){return String(s||'').split('\n').map(x=>x.trim()).map(x=>{
   if(!x)return'<div class="g"></div>';
   const m=/^([^\s：:，。]{1,8})[：:]\s*(.*)$/.exec(x);
   return m?`<div class="l"><b>${esc(m[1])}</b>${esc(m[2])}</div>`:`<div class="l">${esc(x)}</div>`}).join('')}
+function infoBlock(it){return it.info?`<div class="info"><div class="hd">📖 菜單說明</div><div class="tx">${fmtInfo(it.info)}</div></div>`:''}
+function picBlock(it){return it.image?`<img class="pic" src="${esc(imgUrl(it.image))}" alt="${esc(it.name)}" onerror="this.style.display='none'">`:''}
 function itemSheet(){
   const s=S.sel,it=s.it,miss=missing();
   const sizes=it.sizes.length?`<div class="grp" data-sec="sz"><h4>規格<small>必選</small></h4><div class="opts">${it.sizes.map(z=>`<button class="opt ${s.size===z.id?'on':''}" data-size="${z.id}">${esc(z.name)}<small>${money(z.price)}</small></button>`).join('')}</div></div>`:'';
   const groups=it.groups.map((g,gi)=>`<div class="grp" data-sec="g${gi}"><h4>${esc(g.title)}<small>${g.required?'必選':'選填'}</small></h4><div class="opts">${g.options.map(o=>`<button class="opt ${(s.opt[g.groupKey]||[]).includes(o.id)?'on':''}" data-gk="${esc(g.groupKey)}" data-oid="${o.id}">${esc(o.name)}${o.price?`<small>+${money(o.price)}</small>`:''}</button>`).join('')}</div></div>`).join('');
   const adds=S.menu.addons.length?`<div class="grp" data-sec="ad"><h4>加購<small>選填</small></h4><div class="opts">${S.menu.addons.map(a=>`<button class="opt ${s.add.includes(a.id)?'on':''}" data-add="${a.id}">${esc(a.name)}<small>+${money(a.price)}</small></button>`).join('')}</div></div>`:'';
-  return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-h"><b>${esc(it.name)}</b><button data-act="x">✕</button></div>
+  const hasSide=it.info||it.image;
+  return `<div class="full"><div class="fh"><b>${esc(it.name)}</b><button data-act="x">✕</button></div>
   <div class="qb"><span class="mut">數量</span><div class="c"><button data-q="-1">−</button><b>${s.qty}</b><button data-q="1">＋</button></div></div>
-  <div class="sh-b">${it.info?`<div class="info"><button data-act="info">📖 菜單說明　${S.info?'▲ 收起':'▼ 展開看內容'}</button>${S.info?`<div class="tx">${fmtInfo(it.info)}</div>`:''}</div>`:''}${sizes}${groups}${adds}</div>
-  <div class="sh-f"><button class="btn" data-act="add" ${miss?'disabled':''}>${miss?esc(miss):'加入購物車　'+money(unit()*s.qty)}</button></div></div></div>`;
+  <div class="fbody">${hasSide?`<aside class="side">${picBlock(it)}${infoBlock(it)}</aside>`:''}
+  <div class="sh-b main">${hasSide?`<div class="inl">${picBlock(it)}${infoBlock(it)}</div>`:''}${sizes}${groups}${adds}</div></div>
+  <div class="sh-f"><button class="btn" data-act="add" ${miss?'disabled':''}>${miss?esc(miss):'加入購物車　'+money(unit()*s.qty)}</button></div></div>`;
 }
 function cartSheet(){
   const t=sub(),tax=Math.round(t*TAX),f=S.form;
@@ -142,11 +171,11 @@ async function submit(){
 }
 $('app').addEventListener('click',e=>{
   const t=e.target.closest('[data-cat],[data-item],[data-act],[data-size],[data-gk],[data-add],[data-q],[data-cq],[data-rm]');if(!t)return;const d=t.dataset;
+  if(d.act==='start'){S.started=true;return render()}
   if(d.cat!==undefined){S.cat=d.cat;return render()}
-  if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,size:'',opt:{},add:[],qty:1};S.sheet='item';S.info=false;return sheet()}
+  if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,size:'',opt:{},add:[],qty:1};S.sheet='item';return sheet()}
   if(d.act==='close'){if(e.target!==t)return;S.sheet='';S.err='';return render()}
   if(d.act==='x'){S.sheet='';S.err='';return render()}
-  if(d.act==='info'){S.info=!S.info;return sheet()}
   if(d.act==='cart'){S.sheet='cart';return sheet()}
   if(d.act==='add'){const s=S.sel,it=s.it,z=it.sizes.find(x=>x.id===s.size),nm=[];
     it.groups.forEach(g=>(s.opt[g.groupKey]||[]).forEach(id=>nm.push(g.options.find(o=>o.id===id).name)));
