@@ -36,7 +36,7 @@ header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;
 .pic{width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:12px;background:#f5f5f4}
 .inl{display:block;margin-bottom:8px}
 @media(min-width:760px){.side{display:block}.inl{display:none}}
-.info{border:1px solid #fde68a;border-radius:12px;background:#fffbeb}.info .hd{padding:10px 12px 4px;font-weight:700;color:var(--pri)}
+.info{border:1px solid #fde68a;border-radius:12px;background:#fffbeb}.info .hd{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 12px;background:transparent;text-align:left;font-weight:700;color:var(--pri)}.info .hd span{font-weight:400;font-size:13px;color:var(--mut)}
 .info .tx{padding:0 12px 12px;font-size:15px;line-height:1.7}.info .tx .l{margin-top:4px}.info .tx .l b{color:var(--pri);margin-right:6px}.info .tx .g{height:8px}
 /* 進場歡迎畫面（全螢幕，比照 1.html 登入後進全螢幕） */
 .wel{position:fixed;inset:0;z-index:40;background:var(--ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
@@ -58,7 +58,7 @@ const imgUrl=n=>n?IMG+encodeURIComponent(String(n).split('/').pop()):'';
 const TABLE=(()=>{try{const q=new URLSearchParams(location.search);let t=q.get('table');
   if(!t){const st=q.get('liff.state');if(st)t=new URLSearchParams(st.replace(/^\/?\??/,'')).get('table')}
   t=(t||'').trim();return /^[A-Za-z0-9-]{1,10}$/.test(t)?t.toUpperCase():''}catch(e){return ''}})();
-const S={table:TABLE,menu:null,cat:'',cart:[],sel:null,sheet:'',started:false,busy:false,err:'',done:null,user:{id:'',name:''},form:{phone:'',date:'',time:'',note:''}};
+const S={table:TABLE,menu:null,cat:'',cart:[],sel:null,sheet:'',started:false,busy:false,err:'',done:null,infoOpen:undefined,user:{id:'',name:''},form:{phone:'',date:'',time:'',note:''}};
 const act=a=>(a||[]).filter(x=>x.active!==false);
 const cats=()=>[...new Set(S.menu.items.map(i=>i.category||'其他'))];
 const fromPrice=it=>it.sizes.length?Math.min(...it.sizes.map(s=>s.price)):it.basePrice;
@@ -123,7 +123,9 @@ function fmtInfo(s){return String(s||'').split('\n').map(x=>x.trim()).map(x=>{
   if(!x)return'<div class="g"></div>';
   const m=/^([^\s：:，。]{1,8})[：:]\s*(.*)$/.exec(x);
   return m?`<div class="l"><b>${esc(m[1])}</b>${esc(m[2])}</div>`:`<div class="l">${esc(x)}</div>`}).join('')}
-function infoBlock(it){return it.info?`<div class="info"><div class="hd">📖 菜單說明</div><div class="tx">${fmtInfo(it.info)}</div></div>`:''}
+// 菜單說明可收合：預設寬螢幕展開、手機收合；客人點過就照客人的（開新品項時重設）
+const infoIsOpen=()=>S.infoOpen===undefined?matchMedia('(min-width:760px)').matches:S.infoOpen;
+function infoBlock(it){if(!it.info)return'';const o=infoIsOpen();return `<div class="info"><button class="hd" data-act="info">📖 菜單說明<span>${o?'收合 ▲':'展開 ▼'}</span></button>${o?`<div class="tx">${fmtInfo(it.info)}</div>`:''}</div>`}
 function picBlock(it){return it.image?`<img class="pic" src="${esc(imgUrl(it.image))}" alt="${esc(it.name)}" onerror="this.style.display='none'">`:''}
 function itemSheet(){
   const s=S.sel,it=s.it,miss=missing();
@@ -173,7 +175,8 @@ $('app').addEventListener('click',e=>{
   const t=e.target.closest('[data-cat],[data-item],[data-act],[data-size],[data-gk],[data-add],[data-q],[data-cq],[data-rm]');if(!t)return;const d=t.dataset;
   if(d.act==='start'){S.started=true;return render()}
   if(d.cat!==undefined){S.cat=d.cat;return render()}
-  if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,size:'',opt:{},add:[],qty:1};S.sheet='item';return sheet()}
+  if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,size:'',opt:{},add:[],qty:1};S.infoOpen=undefined;S.sheet='item';return sheet()}
+  if(d.act==='info'){S.infoOpen=!infoIsOpen();return sheet()}
   if(d.act==='close'){if(e.target!==t)return;S.sheet='';S.err='';return render()}
   if(d.act==='x'){S.sheet='';S.err='';return render()}
   if(d.act==='cart'){S.sheet='cart';return sheet()}
