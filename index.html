@@ -46,6 +46,7 @@ header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;
 .pt{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;background:#fffbeb;border-bottom:1px solid var(--line)}.pb{flex:none;padding:7px 14px;border-radius:99px;border:1px solid #d6d3d1;background:#fff;font-weight:700}.pb.on{background:var(--pri);color:#fff;border-color:var(--pri)}.pb.cp{border-style:dashed;color:var(--pri)}
 .hdr>div{flex:1;min-width:0}.srch{width:100%;background:#292524;color:#fff;border:1px solid #57534e;border-radius:99px;padding:9px 14px;margin-bottom:4px}.srch::placeholder{color:#a8a29e}
 .hdr{display:flex;justify-content:space-between;align-items:center;gap:8px}.mebtn{flex:none;background:#fbbf24;color:#1c1917;font-weight:800;border-radius:99px;padding:7px 12px}
+.bad{border-color:var(--bad)!important;box-shadow:0 0 0 3px rgba(220,38,38,.2)}.btn.warn{background:#d6d3d1;color:#44403c}.grp.flash{animation:fl 1.4s}@keyframes fl{0%,60%{background:#fee2e2}100%{background:transparent}}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:9px 16px;border-radius:99px;display:none;z-index:99}
 </style></head><body>
 <div id="app"><p style="padding:24px" class="mut">載入中…</p></div><div id="toast"></div>
@@ -125,6 +126,13 @@ function jumpAfter(k){                       // 這一欄選好後，自動帶�
   setTimeout(()=>{const b=document.querySelector('#host .sh-b'),el=b&&b.querySelector('[data-sec="'+n.k+'"]');if(!el)return;
     const top=b.scrollTop+el.getBoundingClientRect().top-b.getBoundingClientRect().top-4;b.scrollTo({top,behavior:'smooth'})},260)}
 // 一份的必選都選好了：數量 2 以上就自動換到下一份還沒選好的；只有 1 份就照原本帶到下一欄
+function goMissing(){const x=S.sel;const i=x.parts.findIndex(p=>pMiss(p));if(i<0)return false;
+  const msg=missing();x.cur=i;sheet();
+  const p=x.parts[i],it=x.it;let k=null;
+  if(it.sizes.length&&!p.size)k='sz';else{const gi=it.groups.findIndex(g=>g.required&&!(p.opt[g.groupKey]||[]).length);if(gi>=0)k='g'+gi}
+  setTimeout(()=>{const b=document.querySelector('#host .sh-b'),el=b&&k&&b.querySelector('[data-sec="'+k+'"]');if(!el)return;
+    const top=b.scrollTop+el.getBoundingClientRect().top-b.getBoundingClientRect().top-4;b.scrollTo({top,behavior:'smooth'});el.classList.add('flash')},60);
+  toast(msg);return true}
 function nextStep(k){const x=S.sel;if(x.qty>1&&!pMiss(P())){
     let j=x.parts.findIndex((q,i)=>i>x.cur&&pMiss(q));if(j<0)j=x.parts.findIndex(q=>pMiss(q));if(j<0)return;
     const from=x.cur;setTimeout(()=>{if(S.sel!==x||S.sheet!=='item'||x.cur!==from)return;x.cur=j;sheet();const b=document.querySelector('#host .sh-b');if(b)b.scrollTop=0},350)
@@ -148,7 +156,7 @@ function itemSheet(){
   ${sel.step===0?`<div class="qb"><span class="mut">數量</span><div class="c"><button data-q="-1">−</button><b>${sel.qty}</b><button data-q="1">＋</button></div></div>`:`<div class="qb"><span class="mut">共 ${sel.qty} 份</span><span data-act="step0" style="color:var(--pri);font-weight:700;cursor:pointer">← 改數量</span></div>`}${tabs}
   <div class="fbody">${hasSide?`<aside class="side">${picBlock(it)}${infoBlock(it)}</aside>`:''}
   <div class="sh-b main">${hasSide?`<div class="inl">${picBlock(it)}${infoBlock(it)}</div>`:''}${sel.step===0?'<p class="mut" style="margin-top:14px;text-align:center">請先選擇數量，按「下一步」後，依序選每一份的內容</p>':sizes+groups+adds}</div></div>
-  <div class="sh-f">${sel.step===0?`<button class="btn" data-act="step1">下一步 →　共 ${sel.qty} 份</button>`:`<button class="btn" data-act="add" ${miss?'disabled':''}>${miss?esc(miss):'加入購物車　'+money(total())}</button>`}</div></div>`;
+  <div class="sh-f">${sel.step===0?`<button class="btn" data-act="step1">下一步 →　共 ${sel.qty} 份</button>`:`<button class="btn ${miss?'warn':''}" data-act="add">${miss?esc(miss):'加入購物車　'+money(total())}</button>`}</div></div>`;
 }
 function cartSheet(){
   const t=sub(),tax=Math.round(t*TAX),f=S.form;
@@ -183,8 +191,9 @@ async function openMe(){S.me={loading:true};S.sheet='me';sheet();
   if(S.sheet==='me')sheet()}
 async function submit(){
   const f=S.form;S.err='';
-  if(!(f.name||'').trim())S.err='請填寫姓名';else if((!S.table||f.phone.trim())&&!/^09\d{8}$/.test(f.phone.trim()))S.err='手機須為 09 開頭的 10 碼';else if(!S.table&&(!f.date||!f.time))S.err='請選擇取餐日期與時間';
-  if(S.err)return sheet();
+  let bad='';
+  if(!(f.name||'').trim()){S.err='請填寫姓名';bad='name'}else if((!S.table||f.phone.trim())&&!/^09\d{8}$/.test(f.phone.trim())){S.err='手機須為 09 開頭的 10 碼';bad='phone'}else if(!S.table&&(!f.date||!f.time)){S.err='請選擇取餐日期與時間';bad=!f.date?'date':'time'}
+  if(S.err){sheet();setTimeout(()=>{const el=document.querySelector('#host [data-f="'+bad+'"]');if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('bad');try{el.focus({preventScroll:true})}catch(x){}},60);return}
   S.busy=true;sheet();
   try{
     // text/plain 避免 CORS 預檢；GAS 端以 e.postData.contents 解析
@@ -213,7 +222,7 @@ $('app').addEventListener('click',e=>{
   if(d.act==='step0'){S.sel.step=0;S.infoOpen=undefined;sheet();return}
   if(d.part!==undefined){S.sel.cur=+d.part;sheet();const bb=document.querySelector('#host .sh-b');if(bb)bb.scrollTop=0;return}
   if(d.act==='cp'){const a0=S.sel.parts[0],c=P();c.size=a0.size;c.opt=JSON.parse(JSON.stringify(a0.opt));c.add=a0.add.slice();return sheet()}
-  if(d.act==='add'){const sel=S.sel,it=sel.it;           // 每一份各自一行（選項相同的自動合併數量）
+  if(d.act==='add'){if(goMissing())return;const sel=S.sel,it=sel.it;           // 每一份各自一行（選項相同的自動合併數量）
     sel.parts.forEach(s=>{const z=it.sizes.find(x=>x.id===s.size),nm=[];
       it.groups.forEach(g=>(s.opt[g.groupKey]||[]).forEach(id=>nm.push(g.options.find(o=>o.id===id).name)));
       s.add.forEach(id=>nm.push('加購 '+S.menu.addons.find(a=>a.id===id).name));
