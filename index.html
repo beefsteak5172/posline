@@ -43,6 +43,7 @@ header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;
 .wel h1{font-size:34px;margin:0 0 4px}.wel .sub{color:#fbbf24;font-weight:800;margin-bottom:22px}
 .wel .hi{font-size:20px;margin-bottom:6px}.wel .tb{display:inline-block;background:#fbbf24;color:#1c1917;font-weight:900;padding:6px 18px;border-radius:99px;margin:8px 0 18px;font-size:20px}
 .wel .tip{color:#a8a29e;font-size:13px;margin:16px 0 26px;line-height:1.7}.wel .btn{max-width:360px;font-size:18px;padding:16px}
+.pt{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;background:#fffbeb;border-bottom:1px solid var(--line)}.pb{flex:none;padding:7px 14px;border-radius:99px;border:1px solid #d6d3d1;background:#fff;font-weight:700}.pb.on{background:var(--pri);color:#fff;border-color:var(--pri)}.pb.cp{border-style:dashed;color:var(--pri)}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:9px 16px;border-radius:99px;display:none;z-index:99}
 </style></head><body>
 <div id="app"><p style="padding:24px" class="mut">載入中…</p></div><div id="toast"></div>
@@ -100,17 +101,20 @@ function render(){
   ${n?`<div class="bar"><button class="btn" data-act="cart">🛒 ${n} 件　小計 ${money(sub())}　查看購物車</button></div>`:''}<div id="host"></div>`;
   sheet();
 }
-function unit(){const s=S.sel,it=s.it;let u=it.basePrice||0;if(it.sizes.length){const z=it.sizes.find(x=>x.id===s.size);u=z?z.price:0}
+const P=()=>S.sel.parts[S.sel.cur];
+function unit(s){s=s||P();const it=S.sel.it;let u=it.basePrice||0;if(it.sizes.length){const z=it.sizes.find(x=>x.id===s.size);u=z?z.price:0}
   it.groups.forEach(g=>(s.opt[g.groupKey]||[]).forEach(id=>{const o=g.options.find(x=>x.id===id);if(o)u+=o.price}));
   s.add.forEach(id=>{const a=S.menu.addons.find(x=>x.id===id);if(a)u+=a.price});return u}
-function missing(){const s=S.sel,it=s.it;if(it.sizes.length&&!s.size)return'請選擇規格';
+function pMiss(s){const it=S.sel.it;if(it.sizes.length&&!s.size)return'請選擇規格';
   for(const g of it.groups)if(g.required&&!(s.opt[g.groupKey]||[]).length)return'請選擇 '+g.title;return''}
+function missing(){const ps=S.sel.parts;for(let i=0;i<ps.length;i++){const m=pMiss(ps[i]);if(m)return(ps.length>1?'第'+(i+1)+'份：':'')+m}return''}
+const total=()=>S.sel.parts.reduce((t,p)=>t+unit(p),0);
 function sheet(){
   const h=$('host');if(!h)return;const top=h.querySelector('.sh-b')?.scrollTop||0;
   h.innerHTML=S.sheet==='item'?itemSheet():S.sheet==='cart'?cartSheet():S.sheet==='done'?doneSheet():'';
   const b=h.querySelector('.sh-b');if(b)b.scrollTop=top;
 }
-function secList(){const s=S.sel,it=s.it,L=[];
+function secList(){const s=P(),it=S.sel.it,L=[];
   if(it.sizes.length)L.push({k:'sz',req:true,ok:!!s.size});
   it.groups.forEach((g,i)=>L.push({k:'g'+i,req:!!g.required,ok:(s.opt[g.groupKey]||[]).length>0}));
   if(S.menu.addons.length)L.push({k:'ad',req:false,ok:s.add.length>0});return L}
@@ -128,16 +132,17 @@ const infoIsOpen=()=>S.infoOpen===undefined?matchMedia('(min-width:760px)').matc
 function infoBlock(it){if(!it.info)return'';const o=infoIsOpen();return `<div class="info"><button class="hd" data-act="info">📖 菜單說明<span>${o?'收合 ▲':'展開 ▼'}</span></button>${o?`<div class="tx">${fmtInfo(it.info)}</div>`:''}</div>`}
 function picBlock(it){return it.image?`<img class="pic" src="${esc(imgUrl(it.image))}" alt="${esc(it.name)}" onerror="this.style.display='none'">`:''}
 function itemSheet(){
-  const s=S.sel,it=s.it,miss=missing();
+  const sel=S.sel,s=P(),it=sel.it,miss=missing();
+  const tabs=sel.qty>1?`<div class="pt">${sel.parts.map((p,i)=>`<button class="pb ${i===sel.cur?'on':''}" data-part="${i}">第${i+1}份${pMiss(p)?'':' ✓'}</button>`).join('')}${sel.cur>0?'<button class="pb cp" data-act="cp">複製第1份</button>':''}</div>`:'';
   const sizes=it.sizes.length?`<div class="grp" data-sec="sz"><h4>規格<small>必選</small></h4><div class="opts">${it.sizes.map(z=>`<button class="opt ${s.size===z.id?'on':''}" data-size="${z.id}">${esc(z.name)}<small>${money(z.price)}</small></button>`).join('')}</div></div>`:'';
   const groups=it.groups.map((g,gi)=>`<div class="grp" data-sec="g${gi}"><h4>${esc(g.title)}<small>${g.required?'必選':'選填'}</small></h4><div class="opts">${g.options.map(o=>`<button class="opt ${(s.opt[g.groupKey]||[]).includes(o.id)?'on':''}" data-gk="${esc(g.groupKey)}" data-oid="${o.id}">${esc(o.name)}${o.price?`<small>+${money(o.price)}</small>`:''}</button>`).join('')}</div></div>`).join('');
   const adds=S.menu.addons.length?`<div class="grp" data-sec="ad"><h4>加購<small>選填</small></h4><div class="opts">${S.menu.addons.map(a=>`<button class="opt ${s.add.includes(a.id)?'on':''}" data-add="${a.id}">${esc(a.name)}<small>+${money(a.price)}</small></button>`).join('')}</div></div>`:'';
   const hasSide=it.info||it.image;
   return `<div class="full"><div class="fh"><b>${esc(it.name)}</b><button data-act="x">✕</button></div>
-  <div class="qb"><span class="mut">數量</span><div class="c"><button data-q="-1">−</button><b>${s.qty}</b><button data-q="1">＋</button></div></div>
+  <div class="qb"><span class="mut">數量</span><div class="c"><button data-q="-1">−</button><b>${sel.qty}</b><button data-q="1">＋</button></div></div>${tabs}
   <div class="fbody">${hasSide?`<aside class="side">${picBlock(it)}${infoBlock(it)}</aside>`:''}
   <div class="sh-b main">${hasSide?`<div class="inl">${picBlock(it)}${infoBlock(it)}</div>`:''}${sizes}${groups}${adds}</div></div>
-  <div class="sh-f"><button class="btn" data-act="add" ${miss?'disabled':''}>${miss?esc(miss):'加入購物車　'+money(unit()*s.qty)}</button></div></div>`;
+  <div class="sh-f"><button class="btn" data-act="add" ${miss?'disabled':''}>${miss?esc(miss):'加入購物車　'+money(total())}</button></div></div>`;
 }
 function cartSheet(){
   const t=sub(),tax=Math.round(t*TAX),f=S.form;
@@ -172,24 +177,29 @@ async function submit(){
   S.busy=false;sheet();
 }
 $('app').addEventListener('click',e=>{
-  const t=e.target.closest('[data-cat],[data-item],[data-act],[data-size],[data-gk],[data-add],[data-q],[data-cq],[data-rm]');if(!t)return;const d=t.dataset;
+  const t=e.target.closest('[data-cat],[data-item],[data-act],[data-size],[data-gk],[data-add],[data-q],[data-cq],[data-rm],[data-part]');if(!t)return;const d=t.dataset;
   if(d.act==='start'){S.started=true;return render()}
   if(d.cat!==undefined){S.cat=d.cat;return render()}
-  if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,size:'',opt:{},add:[],qty:1};S.infoOpen=undefined;S.sheet='item';return sheet()}
+  if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,qty:1,cur:0,parts:[{size:'',opt:{},add:[]}]};S.infoOpen=undefined;S.sheet='item';return sheet()}
   if(d.act==='info'){S.infoOpen=!infoIsOpen();return sheet()}
   if(d.act==='close'){if(e.target!==t)return;S.sheet='';S.err='';return render()}
   if(d.act==='x'){S.sheet='';S.err='';return render()}
   if(d.act==='cart'){S.sheet='cart';return sheet()}
-  if(d.act==='add'){const s=S.sel,it=s.it,z=it.sizes.find(x=>x.id===s.size),nm=[];
-    it.groups.forEach(g=>(s.opt[g.groupKey]||[]).forEach(id=>nm.push(g.options.find(o=>o.id===id).name)));
-    s.add.forEach(id=>nm.push('加購 '+S.menu.addons.find(a=>a.id===id).name));
-    S.cart.push({itemId:it.id,size:s.size,optionIds:[].concat(...it.groups.map(g=>s.opt[g.groupKey]||[])),addonIds:s.add.slice(),qty:s.qty,unit:unit(),name:it.name+(z?' '+z.name:''),desc:nm.join('、')});
+  if(d.part!==undefined){S.sel.cur=+d.part;sheet();const bb=document.querySelector('#host .sh-b');if(bb)bb.scrollTop=0;return}
+  if(d.act==='cp'){const a0=S.sel.parts[0],c=P();c.size=a0.size;c.opt=JSON.parse(JSON.stringify(a0.opt));c.add=a0.add.slice();return sheet()}
+  if(d.act==='add'){const sel=S.sel,it=sel.it;           // 每一份各自一行（選項相同的自動合併數量）
+    sel.parts.forEach(s=>{const z=it.sizes.find(x=>x.id===s.size),nm=[];
+      it.groups.forEach(g=>(s.opt[g.groupKey]||[]).forEach(id=>nm.push(g.options.find(o=>o.id===id).name)));
+      s.add.forEach(id=>nm.push('加購 '+S.menu.addons.find(a=>a.id===id).name));
+      const ln={itemId:it.id,size:s.size,optionIds:[].concat(...it.groups.map(g=>s.opt[g.groupKey]||[])),addonIds:s.add.slice(),qty:1,unit:unit(s),name:it.name+(z?' '+z.name:''),desc:nm.join('、')};
+      const same=S.cart.find(l=>l.itemId===ln.itemId&&l.size===ln.size&&l.desc===ln.desc&&JSON.stringify(l.optionIds)===JSON.stringify(ln.optionIds)&&JSON.stringify(l.addonIds)===JSON.stringify(ln.addonIds)&&l.qty<10);
+      same?same.qty++:S.cart.push(ln)});
     S.sheet='';S.sel=null;render();return toast('已加入購物車')}
   if(d.act==='submit')return submit();
-  if(d.size!==undefined){S.sel.size=d.size;sheet();jumpAfter('sz');return}
-  if(d.gk!==undefined){const k=d.gk,c=S.sel.opt[k]||[];S.sel.opt[k]=c.includes(d.oid)?(S.sel.it.groups.find(g=>g.groupKey===k).required?c:[]):[d.oid];sheet();if(S.sel.opt[k].length)jumpAfter('g'+S.sel.it.groups.findIndex(g=>g.groupKey===k));return}
-  if(d.add!==undefined){const a=S.sel.add,i=a.indexOf(d.add);i>=0?a.splice(i,1):a.push(d.add);return sheet()}
-  if(d.q!==undefined){S.sel.qty=Math.min(10,Math.max(1,S.sel.qty+Number(d.q)));return sheet()}
+  if(d.size!==undefined){P().size=d.size;sheet();jumpAfter('sz');return}
+  if(d.gk!==undefined){const k=d.gk,o=P().opt,c=o[k]||[];o[k]=c.includes(d.oid)?(S.sel.it.groups.find(g=>g.groupKey===k).required?c:[]):[d.oid];sheet();if(o[k].length)jumpAfter('g'+S.sel.it.groups.findIndex(g=>g.groupKey===k));return}
+  if(d.add!==undefined){const a=P().add,i=a.indexOf(d.add);i>=0?a.splice(i,1):a.push(d.add);return sheet()}
+  if(d.q!==undefined){const x=S.sel,n=Math.min(10,Math.max(1,x.qty+Number(d.q)));x.qty=n;while(x.parts.length<n)x.parts.push({size:'',opt:{},add:[]});x.parts.length=n;if(x.cur>=n)x.cur=n-1;return sheet()}
   if(d.cq!==undefined){const[i,v]=d.cq.split('|'),l=S.cart[+i];l.qty=Math.min(10,Math.max(1,l.qty+Number(v)));return sheet()}
   if(d.rm!==undefined){S.cart.splice(+d.rm,1);if(!S.cart.length)S.sheet='';return S.sheet?sheet():render()}
 });
