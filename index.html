@@ -40,7 +40,7 @@ header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;
 .info .tx{padding:0 12px 12px;font-size:15px;line-height:1.7}.info .tx .l{margin-top:4px}.info .tx .l b{color:var(--pri);margin-right:6px}.info .tx .g{height:8px}
 /* 進場歡迎畫面（全螢幕，比照 1.html 登入後進全螢幕） */
 .wel{position:fixed;inset:0;z-index:40;background:var(--ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
-.wel h1{font-size:34px;margin:0 0 4px}.wel .sub{color:#fbbf24;font-weight:800;margin-bottom:22px}
+.wel h1{font-size:34px;margin:0 0 4px}.wel .sub{color:#fbbf24;font-weight:800;margin-bottom:48px}
 .wel .hi{font-size:20px;margin-bottom:6px}.wel .tb{display:inline-block;background:#fbbf24;color:#1c1917;font-weight:900;padding:6px 18px;border-radius:99px;margin:8px 0 18px;font-size:20px}
 .wel .tip{color:#a8a29e;font-size:13px;margin:16px 0 26px;line-height:1.7}.wel .btn{max-width:360px;font-size:18px;padding:16px}
 .pt{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;background:#fffbeb;border-bottom:1px solid var(--line)}.pb{flex:none;padding:7px 14px;border-radius:99px;border:1px solid #d6d3d1;background:#fff;font-weight:700}.pb.on{background:var(--pri);color:#fff;border-color:var(--pri)}.pb.cp{border-style:dashed;color:var(--pri)}
@@ -86,14 +86,7 @@ async function loadMenu(){
     m.addons=act(m.addons);S.menu=m;S.cat=cats()[0]||'';render();
   }catch(e){$('app').innerHTML='<p style="padding:24px" class="err">菜單載入失敗：'+esc(e.message)+'<br>請稍後重新整理</p>'}
 }
-function welcome(){
-  const n=S.user.name;
-  return `<div class="wel"><h1>${STORE}</h1><div class="sub">LINE 掃碼點餐</div>
-  ${n?`<div class="hi">👋 ${esc(n)}，歡迎光臨</div>`:'<div class="hi">👋 歡迎光臨</div>'}
-  ${S.table?`<div class="tb">桌號 ${esc(S.table)}</div>`:'<div class="tb">外帶／預訂</div>'}
-  <div class="tip">${S.table?'同桌朋友掃同一個 QR 一起點，訂單會合併成一張給廚房':'送出訂單時請填寫手機與取餐時間'}<br>價格未稅，結帳另加 ${TAX*100}% 營業稅</div>
-  <button class="btn" data-act="start">開始點餐 →</button></div>`;
-}
+function welcome(){return `<div class="wel"><h1>${STORE}</h1><div class="sub">LINE 掃碼點餐</div><button class="btn" data-act="start">開始點餐 →</button></div>`}
 const matches=it=>{const q=S.q.trim().toLowerCase();if(!q)return(it.category||'其他')===S.cat;
   return(it.name+' '+(it.category||'')+' '+it.sizes.map(z=>z.name).join(' ')+' '+(it.info||'')).toLowerCase().includes(q)};
 function listHtml(){const items=S.menu.items.filter(matches);
@@ -103,7 +96,7 @@ function fixHh(){const h=document.querySelector('header');if(h)document.document
 function render(){
   if(!S.started){$('app').innerHTML=welcome();return}
   const n=S.cart.reduce((s,l)=>s+l.qty,0);
-  $('app').innerHTML=`<header class="hdr"><div><input class="srch" id="q" type="search" placeholder="🔍 搜尋菜單（例如：鴨、魚、牛排）" value="${esc(S.q)}" autocomplete="off"><small>${S.table?'<b style="color:#fbbf24">桌號 '+esc(S.table)+'</b>・':''}價格未稅，結帳另加 ${TAX*100}% 營業稅${S.user.name?'・'+esc(S.user.name):''}</small></div><button class="mebtn" data-act="me">👤 我的點數</button></header>
+  $('app').innerHTML=`<header class="hdr"><div><input class="srch" id="q" type="search" placeholder="🔍 搜尋菜單（例如：鴨、魚、牛排）" value="${esc(S.q)}" autocomplete="off"></div><button class="mebtn" data-act="me">👤 我的點數</button></header>
   <nav class="chips" id="chp">${chipsHtml()}</nav>
   <main class="list" id="lst">${listHtml()}</main>
   ${n?`<div class="bar"><button class="btn" data-act="cart">🛒 ${n} 件　小計 ${money(sub())}　查看購物車</button></div>`:''}<div id="host"></div>`;
@@ -141,7 +134,7 @@ function fmtInfo(s){return String(s||'').split('\n').map(x=>x.trim()).map(x=>{
   const m=/^([^\s：:，。]{1,8})[：:]\s*(.*)$/.exec(x);
   return m?`<div class="l"><b>${esc(m[1])}</b>${esc(m[2])}</div>`:`<div class="l">${esc(x)}</div>`}).join('')}
 // 菜單說明可收合：預設寬螢幕展開、手機收合；客人點過就照客人的（開新品項時重設）
-const infoIsOpen=()=>S.infoOpen===undefined?(matchMedia('(min-width:760px)').matches||!!(S.sel&&S.sel.step===0)):S.infoOpen;
+const infoIsOpen=()=>S.infoOpen===true;   // 菜單說明一律預設收合，客人要看再點開
 function infoBlock(it){if(!it.info)return'';const o=infoIsOpen();return `<div class="info"><button class="hd" data-act="info">📖 菜單說明<span>${o?'收合 ▲':'展開 ▼'}</span></button>${o?`<div class="tx">${fmtInfo(it.info)}</div>`:''}</div>`}
 function picBlock(it){return it.image?`<img class="pic" src="${esc(imgUrl(it.image))}" alt="${esc(it.name)}" onerror="this.style.display='none'">`:''}
 function itemSheet(){
@@ -208,7 +201,7 @@ async function submit(){
 }
 $('app').addEventListener('click',e=>{
   const t=e.target.closest('[data-cat],[data-item],[data-act],[data-size],[data-gk],[data-add],[data-q],[data-cq],[data-rm],[data-part]');if(!t)return;const d=t.dataset;
-  if(d.act==='start'){S.started=true;return render()}
+  if(d.act==='start'){S.started=true;try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el);if(r&&r.catch)r.catch(()=>{})}}catch(x){}return render()}
   if(d.cat!==undefined){S.cat=d.cat;S.q='';return render()}
   if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,step:0,qty:1,cur:0,parts:[{size:'',opt:{},add:[]}]};S.infoOpen=undefined;S.sheet='item';return sheet()}
   if(d.act==='me')return openMe();
