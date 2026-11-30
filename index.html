@@ -47,6 +47,7 @@ header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;
 .hdr>div{flex:1;min-width:0}.srch{width:100%;background:#292524;color:#fff;border:1px solid #57534e;border-radius:99px;padding:9px 14px;margin-bottom:4px}.srch::placeholder{color:#a8a29e}
 .hdr{display:flex;justify-content:space-between;align-items:center;gap:8px}.mebtn{flex:none;background:#fbbf24;color:#1c1917;font-weight:800;border-radius:99px;padding:7px 12px}
 .bad{border-color:var(--bad)!important;box-shadow:0 0 0 3px rgba(220,38,38,.2)}.btn.warn{background:#d6d3d1;color:#44403c}.grp.flash{animation:fl 1.4s}@keyframes fl{0%,60%{background:#fee2e2}100%{background:transparent}}
+.grp h4 small.cn{color:var(--pri);font-weight:700}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:9px 16px;border-radius:99px;display:none;z-index:99}
 </style></head><body>
 <div id="app"><p style="padding:24px" class="mut">載入中…</p></div><div id="toast"></div>
@@ -104,11 +105,15 @@ function render(){
   fixHh();sheet();
 }
 const P=()=>S.sel.parts[S.sel.cur];
+// 選項群組可複選：limit = 要選幾項（組合餐「選3種主菜」就是 limit 3）。沒設定 limit 就是單選。
+const lim=g=>Math.max(1,Math.floor(Number(g.limit))||1);
+const cnt=(s,g)=>(s.opt[g.groupKey]||[]).length;
+const gShort=(s,g)=>g.required&&cnt(s,g)<lim(g);   // 必選群組要選滿 limit 項才算完成
 function unit(s){s=s||P();const it=S.sel.it;let u=it.basePrice||0;if(it.sizes.length){const z=it.sizes.find(x=>x.id===s.size);u=z?z.price:0}
   it.groups.forEach(g=>(s.opt[g.groupKey]||[]).forEach(id=>{const o=g.options.find(x=>x.id===id);if(o)u+=o.price}));
   s.add.forEach(id=>{const a=S.menu.addons.find(x=>x.id===id);if(a)u+=a.price});return u}
 function pMiss(s){const it=S.sel.it;if(it.sizes.length&&!s.size)return'請選擇規格';
-  for(const g of it.groups)if(g.required&&!(s.opt[g.groupKey]||[]).length)return'請選擇 '+g.title;return''}
+  for(const g of it.groups)if(gShort(s,g)){const L=lim(g);return L>1?'請選擇 '+g.title+'（還差 '+(L-cnt(s,g))+' 項）':'請選擇 '+g.title}return''}
 function missing(){const ps=S.sel.parts;for(let i=0;i<ps.length;i++){const m=pMiss(ps[i]);if(m)return(ps.length>1?'第'+(i+1)+'份：':'')+m}return''}
 const total=()=>S.sel.parts.reduce((t,p)=>t+unit(p),0);
 function sheet(){
@@ -118,7 +123,7 @@ function sheet(){
 }
 function secList(){const s=P(),it=S.sel.it,L=[];
   if(it.sizes.length)L.push({k:'sz',req:true,ok:!!s.size});
-  it.groups.forEach((g,i)=>L.push({k:'g'+i,req:!!g.required,ok:(s.opt[g.groupKey]||[]).length>0}));
+  it.groups.forEach((g,i)=>L.push({k:'g'+i,req:!!g.required,ok:g.required?!gShort(s,g):cnt(s,g)>0}));
   if(S.menu.addons.length)L.push({k:'ad',req:false,ok:s.add.length>0});return L}
 function jumpAfter(k){                       // 這一欄選好後，自動帶到下一個：先找還沒選的必選欄，沒有就到下一欄
   const L=secList(),i=L.findIndex(x=>x.k===k);if(i<0)return;
@@ -129,7 +134,7 @@ function jumpAfter(k){                       // 這一欄選好後，自動帶�
 function goMissing(){const x=S.sel;const i=x.parts.findIndex(p=>pMiss(p));if(i<0)return false;
   const msg=missing();x.cur=i;sheet();
   const p=x.parts[i],it=x.it;let k=null;
-  if(it.sizes.length&&!p.size)k='sz';else{const gi=it.groups.findIndex(g=>g.required&&!(p.opt[g.groupKey]||[]).length);if(gi>=0)k='g'+gi}
+  if(it.sizes.length&&!p.size)k='sz';else{const gi=it.groups.findIndex(g=>gShort(p,g));if(gi>=0)k='g'+gi}
   setTimeout(()=>{const b=document.querySelector('#host .sh-b'),el=b&&k&&b.querySelector('[data-sec="'+k+'"]');if(!el)return;
     const top=b.scrollTop+el.getBoundingClientRect().top-b.getBoundingClientRect().top-4;b.scrollTo({top,behavior:'smooth'});el.classList.add('flash')},60);
   toast(msg);return true}
@@ -141,15 +146,16 @@ function fmtInfo(s){return String(s||'').split('\n').map(x=>x.trim()).map(x=>{
   if(!x)return'<div class="g"></div>';
   const m=/^([^\s：:，。]{1,8})[：:]\s*(.*)$/.exec(x);
   return m?`<div class="l"><b>${esc(m[1])}</b>${esc(m[2])}</div>`:`<div class="l">${esc(x)}</div>`}).join('')}
-// 菜單說明可收合：預設寬螢幕展開、手機收合；客人點過就照客人的（開新品項時重設）
-const infoIsOpen=()=>S.infoOpen===true;   // 菜單說明一律預設收合，客人要看再點開
+// 菜單說明可收合：一律預設收合；客人點過就照客人的（開新品項時重設）
+const infoIsOpen=()=>S.infoOpen===true;
 function infoBlock(it){if(!it.info)return'';const o=infoIsOpen();return `<div class="info"><button class="hd" data-act="info">📖 菜單說明<span>${o?'收合 ▲':'展開 ▼'}</span></button>${o?`<div class="tx">${fmtInfo(it.info)}</div>`:''}</div>`}
 function picBlock(it){return it.image?`<img class="pic" src="${esc(imgUrl(it.image))}" alt="${esc(it.name)}" onerror="this.style.display='none'">`:''}
 function itemSheet(){
   const sel=S.sel,s=P(),it=sel.it,miss=missing();
   const tabs=sel.step===1&&sel.qty>1?`<div class="pt">${sel.parts.map((p,i)=>`<button class="pb ${i===sel.cur?'on':''}" data-part="${i}">第${i+1}份${pMiss(p)?'':' ✓'}</button>`).join('')}${sel.cur>0?'<button class="pb cp" data-act="cp">複製第1份</button>':''}</div>`:'';
   const sizes=it.sizes.length?`<div class="grp" data-sec="sz"><h4>規格<small>必選</small></h4><div class="opts">${it.sizes.map(z=>`<button class="opt ${s.size===z.id?'on':''}" data-size="${z.id}">${esc(z.name)}<small>${money(z.price)}</small></button>`).join('')}</div></div>`:'';
-  const groups=it.groups.map((g,gi)=>`<div class="grp" data-sec="g${gi}"><h4>${esc(g.title)}<small>${g.required?'必選':'選填'}</small></h4><div class="opts">${g.options.map(o=>`<button class="opt ${(s.opt[g.groupKey]||[]).includes(o.id)?'on':''}" data-gk="${esc(g.groupKey)}" data-oid="${o.id}">${esc(o.name)}${o.price?`<small>+${money(o.price)}</small>`:''}</button>`).join('')}</div></div>`).join('');
+  const groups=it.groups.map((g,gi)=>{const L=lim(g),n=cnt(s,g),tag=L>1?`${g.required?'必選 '+L+' 項':'最多 '+L+' 項'}<small class="cn">已選 ${n}/${L}</small>`:(g.required?'必選':'選填');
+    return `<div class="grp" data-sec="g${gi}"><h4>${esc(g.title)}<small>${tag}</small></h4><div class="opts">${g.options.map(o=>`<button class="opt ${(s.opt[g.groupKey]||[]).includes(o.id)?'on':''}" data-gk="${esc(g.groupKey)}" data-oid="${o.id}">${esc(o.name)}${o.price?`<small>+${money(o.price)}</small>`:''}</button>`).join('')}</div></div>`}).join('');
   const adds=S.menu.addons.length?`<div class="grp" data-sec="ad"><h4>加購<small>選填</small></h4><div class="opts">${S.menu.addons.map(a=>`<button class="opt ${s.add.includes(a.id)?'on':''}" data-add="${a.id}">${esc(a.name)}<small>+${money(a.price)}</small></button>`).join('')}</div></div>`:'';
   const hasSide=it.info||it.image;
   return `<div class="full"><div class="fh"><b>${esc(it.name)}</b><button data-act="x">✕</button></div>
@@ -232,7 +238,12 @@ $('app').addEventListener('click',e=>{
     S.sheet='';S.sel=null;render();return toast('已加入購物車')}
   if(d.act==='submit')return submit();
   if(d.size!==undefined){P().size=d.size;sheet();nextStep('sz');return}
-  if(d.gk!==undefined){const k=d.gk,o=P().opt,c=o[k]||[];o[k]=c.includes(d.oid)?(S.sel.it.groups.find(g=>g.groupKey===k).required?c:[]):[d.oid];sheet();if(o[k].length)nextStep('g'+S.sel.it.groups.findIndex(g=>g.groupKey===k));return}
+  if(d.gk!==undefined){const k=d.gk,gi=S.sel.it.groups.findIndex(g=>g.groupKey===k),g=S.sel.it.groups[gi],o=P().opt,c=o[k]||[],L=lim(g);
+    if(L===1){o[k]=c.includes(d.oid)?(g.required?c:[]):[d.oid]}                      // 單選：點別的就換，必選不能取消
+    else if(c.includes(d.oid)){o[k]=c.filter(x=>x!==d.oid)}                           // 複選：再點一次取消
+    else if(c.length>=L){toast('「'+g.title+'」最多選 '+L+' 項，請先取消一項');}
+    else{o[k]=c.concat(d.oid)}
+    sheet();if(cnt(P(),g)>=L)nextStep('g'+gi);return}                                 // 選滿才自動跳下一欄／下一份
   if(d.add!==undefined){const a=P().add,i=a.indexOf(d.add);i>=0?a.splice(i,1):a.push(d.add);return sheet()}
   if(d.q!==undefined){const x=S.sel,n=Math.min(10,Math.max(1,x.qty+Number(d.q)));x.qty=n;while(x.parts.length<n)x.parts.push({size:'',opt:{},add:[]});x.parts.length=n;if(x.cur>=n)x.cur=n-1;return sheet()}
   if(d.cq!==undefined){const[i,v]=d.cq.split('|'),l=S.cart[+i];l.qty=Math.min(10,Math.max(1,l.qty+Number(v)));return sheet()}
