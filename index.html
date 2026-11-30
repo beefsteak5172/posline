@@ -22,9 +22,12 @@ header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;
 .sh-b{overflow:auto;padding:12px 16px;flex:1}.sh-f{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .grp h4{margin:14px 0 6px}.grp h4 small{color:var(--mut);font-weight:400;margin-left:6px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}.opt{padding:8px 12px;border-radius:10px;border:1px solid #d6d3d1;background:#fff}.opt.on{background:var(--pri);color:#fff;border-color:var(--pri)}.opt small{margin-left:4px;opacity:.8}
-.q{display:flex;align-items:center;gap:14px;margin:16px 0}.q button{width:36px;height:36px;border-radius:50%;background:#f5f5f4;font-size:20px}
+.qb{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 16px;background:#fafaf9;border-bottom:1px solid var(--line)}.qb .c{display:flex;align-items:center;gap:16px}.qb button{width:36px;height:36px;border-radius:50%;background:#e7e5e4;font-size:20px}.qb b{font-size:18px;min-width:20px;text-align:center}
 .ln{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.ln .d{font-size:13px;color:var(--mut)}
 .tot{display:grid;grid-template-columns:1fr auto;gap:4px;margin:12px 0;font-weight:700}.fld{margin-top:10px}.fld label{font-size:13px;color:var(--mut)}
+
+.info{border:1px solid var(--line);border-radius:12px;background:#fffbeb;margin-bottom:6px}.info>button{width:100%;text-align:left;padding:10px 12px;background:transparent;font-weight:700;color:var(--pri)}
+.info .tx{padding:0 12px 12px;font-size:14px;line-height:1.6}.info .tx .l{margin-top:4px}.info .tx .l b{color:var(--pri);margin-right:6px}.info .tx .g{height:8px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:9px 16px;border-radius:99px;display:none;z-index:99}
 </style></head><body>
 <div id="app"><p style="padding:24px" class="mut">載入中…</p></div><div id="toast"></div>
@@ -39,7 +42,7 @@ const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clear
 const TABLE=(()=>{try{const q=new URLSearchParams(location.search);let t=q.get('table');
   if(!t){const st=q.get('liff.state');if(st)t=new URLSearchParams(st.replace(/^\/?\??/,'')).get('table')}
   t=(t||'').trim();return /^[A-Za-z0-9-]{1,10}$/.test(t)?t.toUpperCase():''}catch(e){return ''}})();
-const S={table:TABLE,menu:null,cat:'',cart:[],sel:null,sheet:'',busy:false,err:'',done:null,user:{id:'',name:''},form:{phone:'',date:'',time:'',note:''}};
+const S={table:TABLE,menu:null,cat:'',cart:[],sel:null,sheet:'',info:false,busy:false,err:'',done:null,user:{id:'',name:''},form:{phone:'',date:'',time:'',note:''}};
 const act=a=>(a||[]).filter(x=>x.active!==false);
 const cats=()=>[...new Set(S.menu.items.map(i=>i.category||'其他'))];
 const fromPrice=it=>it.sizes.length?Math.min(...it.sizes.map(s=>s.price)):it.basePrice;
@@ -58,6 +61,7 @@ async function loadMenu(){
   try{
     const r=await (await fetch(GAS+'?action=get_line_menu')).json();
     if(!r.ok)throw new Error(r.error||'無菜單');
+    if(r.ordering===false){$('app').innerHTML='<div style="padding:40px 24px;text-align:center"><div style="font-size:44px">⏸️</div><h3>目前暫停 LINE 點餐</h3><p class="mut">請洽店員現場點餐，謝謝您。</p></div>';return}
     const m=r.menu;
     m.items=act(m.items).map(it=>({...it,sizes:act(it.sizes),groups:it.groups.map(g=>({...g,options:act(g.options)})).filter(g=>g.options.length)}));
     m.addons=act(m.addons);S.menu=m;S.cat=cats()[0]||'';render();
@@ -67,7 +71,7 @@ function render(){
   const items=S.menu.items.filter(i=>(i.category||'其他')===S.cat),n=S.cart.reduce((s,l)=>s+l.qty,0);
   $('app').innerHTML=`<header><b>${STORE}・LINE 點餐</b><small>${S.table?'<b style="color:#fbbf24">桌號 '+esc(S.table)+'</b>・':''}價格未稅，結帳另加 ${TAX*100}% 營業稅${S.user.name?'・'+esc(S.user.name):''}</small></header>
   <nav class="chips">${cats().map(c=>`<button class="chip ${c===S.cat?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</nav>
-  <main class="list">${items.map(it=>`<button class="card" data-item="${it.id}"><div><b>${esc(it.name)}</b><div class="p">${money(fromPrice(it))}${it.sizes.length>1?' 起':''}</div></div><span>＋</span></button>`).join('')||'<p class="mut">此分類沒有品項</p>'}</main>
+  <main class="list">${items.map(it=>`<button class="card" data-item="${it.id}"><div><b>${esc(it.name)}</b><div class="p">${money(fromPrice(it))}${it.sizes.length>1?' 起':''}${it.info?' <span class="mut" style="font-weight:400;font-size:12px">📖 有說明</span>':''}</div></div><span>＋</span></button>`).join('')||'<p class="mut">此分類沒有品項</p>'}</main>
   ${n?`<div class="bar"><button class="btn" data-act="cart">🛒 ${n} 件　小計 ${money(sub())}　查看購物車</button></div>`:''}<div id="host"></div>`;
   sheet();
 }
@@ -81,13 +85,27 @@ function sheet(){
   h.innerHTML=S.sheet==='item'?itemSheet():S.sheet==='cart'?cartSheet():S.sheet==='done'?doneSheet():'';
   const b=h.querySelector('.sh-b');if(b)b.scrollTop=top;
 }
+function secList(){const s=S.sel,it=s.it,L=[];
+  if(it.sizes.length)L.push({k:'sz',req:true,ok:!!s.size});
+  it.groups.forEach((g,i)=>L.push({k:'g'+i,req:!!g.required,ok:(s.opt[g.groupKey]||[]).length>0}));
+  if(S.menu.addons.length)L.push({k:'ad',req:false,ok:s.add.length>0});return L}
+function jumpAfter(k){                       // 這一欄選好後，自動帶到下一個：先找還沒選的必選欄，沒有就到下一欄
+  const L=secList(),i=L.findIndex(x=>x.k===k);if(i<0)return;
+  let n=L.slice(i+1).find(x=>x.req&&!x.ok)||L[i+1];if(!n)return;
+  setTimeout(()=>{const b=document.querySelector('#host .sh-b'),el=b&&b.querySelector('[data-sec="'+n.k+'"]');if(!el)return;
+    const top=b.scrollTop+el.getBoundingClientRect().top-b.getBoundingClientRect().top-4;b.scrollTo({top,behavior:'smooth'})},260)}
+function fmtInfo(s){return String(s||'').split('\n').map(x=>x.trim()).map(x=>{
+  if(!x)return'<div class="g"></div>';
+  const m=/^([^\s：:，。]{1,8})[：:]\s*(.*)$/.exec(x);
+  return m?`<div class="l"><b>${esc(m[1])}</b>${esc(m[2])}</div>`:`<div class="l">${esc(x)}</div>`}).join('')}
 function itemSheet(){
   const s=S.sel,it=s.it,miss=missing();
-  const sizes=it.sizes.length?`<div class="grp"><h4>規格<small>必選</small></h4><div class="opts">${it.sizes.map(z=>`<button class="opt ${s.size===z.id?'on':''}" data-size="${z.id}">${esc(z.name)}<small>${money(z.price)}</small></button>`).join('')}</div></div>`:'';
-  const groups=it.groups.map(g=>`<div class="grp"><h4>${esc(g.title)}<small>${g.required?'必選':'選填'}</small></h4><div class="opts">${g.options.map(o=>`<button class="opt ${(s.opt[g.groupKey]||[]).includes(o.id)?'on':''}" data-gk="${esc(g.groupKey)}" data-oid="${o.id}">${esc(o.name)}${o.price?`<small>+${money(o.price)}</small>`:''}</button>`).join('')}</div></div>`).join('');
-  const adds=S.menu.addons.length?`<div class="grp"><h4>加購<small>選填</small></h4><div class="opts">${S.menu.addons.map(a=>`<button class="opt ${s.add.includes(a.id)?'on':''}" data-add="${a.id}">${esc(a.name)}<small>+${money(a.price)}</small></button>`).join('')}</div></div>`:'';
+  const sizes=it.sizes.length?`<div class="grp" data-sec="sz"><h4>規格<small>必選</small></h4><div class="opts">${it.sizes.map(z=>`<button class="opt ${s.size===z.id?'on':''}" data-size="${z.id}">${esc(z.name)}<small>${money(z.price)}</small></button>`).join('')}</div></div>`:'';
+  const groups=it.groups.map((g,gi)=>`<div class="grp" data-sec="g${gi}"><h4>${esc(g.title)}<small>${g.required?'必選':'選填'}</small></h4><div class="opts">${g.options.map(o=>`<button class="opt ${(s.opt[g.groupKey]||[]).includes(o.id)?'on':''}" data-gk="${esc(g.groupKey)}" data-oid="${o.id}">${esc(o.name)}${o.price?`<small>+${money(o.price)}</small>`:''}</button>`).join('')}</div></div>`).join('');
+  const adds=S.menu.addons.length?`<div class="grp" data-sec="ad"><h4>加購<small>選填</small></h4><div class="opts">${S.menu.addons.map(a=>`<button class="opt ${s.add.includes(a.id)?'on':''}" data-add="${a.id}">${esc(a.name)}<small>+${money(a.price)}</small></button>`).join('')}</div></div>`:'';
   return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-h"><b>${esc(it.name)}</b><button data-act="x">✕</button></div>
-  <div class="sh-b">${sizes}${groups}${adds}<div class="q"><span class="mut">數量</span><button data-q="-1">−</button><b>${s.qty}</b><button data-q="1">＋</button></div></div>
+  <div class="qb"><span class="mut">數量</span><div class="c"><button data-q="-1">−</button><b>${s.qty}</b><button data-q="1">＋</button></div></div>
+  <div class="sh-b">${it.info?`<div class="info"><button data-act="info">📖 菜單說明　${S.info?'▲ 收起':'▼ 展開看內容'}</button>${S.info?`<div class="tx">${fmtInfo(it.info)}</div>`:''}</div>`:''}${sizes}${groups}${adds}</div>
   <div class="sh-f"><button class="btn" data-act="add" ${miss?'disabled':''}>${miss?esc(miss):'加入購物車　'+money(unit()*s.qty)}</button></div></div></div>`;
 }
 function cartSheet(){
@@ -125,9 +143,10 @@ async function submit(){
 $('app').addEventListener('click',e=>{
   const t=e.target.closest('[data-cat],[data-item],[data-act],[data-size],[data-gk],[data-add],[data-q],[data-cq],[data-rm]');if(!t)return;const d=t.dataset;
   if(d.cat!==undefined){S.cat=d.cat;return render()}
-  if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,size:'',opt:{},add:[],qty:1};S.sheet='item';return sheet()}
+  if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,size:'',opt:{},add:[],qty:1};S.sheet='item';S.info=false;return sheet()}
   if(d.act==='close'){if(e.target!==t)return;S.sheet='';S.err='';return render()}
   if(d.act==='x'){S.sheet='';S.err='';return render()}
+  if(d.act==='info'){S.info=!S.info;return sheet()}
   if(d.act==='cart'){S.sheet='cart';return sheet()}
   if(d.act==='add'){const s=S.sel,it=s.it,z=it.sizes.find(x=>x.id===s.size),nm=[];
     it.groups.forEach(g=>(s.opt[g.groupKey]||[]).forEach(id=>nm.push(g.options.find(o=>o.id===id).name)));
@@ -135,8 +154,8 @@ $('app').addEventListener('click',e=>{
     S.cart.push({itemId:it.id,size:s.size,optionIds:[].concat(...it.groups.map(g=>s.opt[g.groupKey]||[])),addonIds:s.add.slice(),qty:s.qty,unit:unit(),name:it.name+(z?' '+z.name:''),desc:nm.join('、')});
     S.sheet='';S.sel=null;render();return toast('已加入購物車')}
   if(d.act==='submit')return submit();
-  if(d.size!==undefined){S.sel.size=d.size;return sheet()}
-  if(d.gk!==undefined){const k=d.gk,c=S.sel.opt[k]||[];S.sel.opt[k]=c.includes(d.oid)?(S.sel.it.groups.find(g=>g.groupKey===k).required?c:[]):[d.oid];return sheet()}
+  if(d.size!==undefined){S.sel.size=d.size;sheet();jumpAfter('sz');return}
+  if(d.gk!==undefined){const k=d.gk,c=S.sel.opt[k]||[];S.sel.opt[k]=c.includes(d.oid)?(S.sel.it.groups.find(g=>g.groupKey===k).required?c:[]):[d.oid];sheet();if(S.sel.opt[k].length)jumpAfter('g'+S.sel.it.groups.findIndex(g=>g.groupKey===k));return}
   if(d.add!==undefined){const a=S.sel.add,i=a.indexOf(d.add);i>=0?a.splice(i,1):a.push(d.add);return sheet()}
   if(d.q!==undefined){S.sel.qty=Math.min(10,Math.max(1,S.sel.qty+Number(d.q)));return sheet()}
   if(d.cq!==undefined){const[i,v]=d.cq.split('|'),l=S.cart[+i];l.qty=Math.min(10,Math.max(1,l.qty+Number(v)));return sheet()}
