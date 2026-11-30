@@ -55,6 +55,8 @@ header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;
 const LIFF_ID='2012867473-jhWyt7sy';
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
 const TAX=0.05, STORE='無名牛排', IMG='./img/';      // 菜單圖片放在 GitHub posline 的 img 資料夾，檔名與店裡後台相同
+// 雲端菜單沒帶圖片檔名的品項（POS 圖片是內嵌的），用 storeItemId 對應 GitHub img 資料夾的檔名。POS 之後有送檔名就優先用 POS 的。
+const IMGMAP={'set-8':'img_298af3dfd8a282559aef8a77342b4c46.jpg','set-9':'img_640f1eff6e8f0be7ac9555beb2e73bb0.jpg','set-10':'img_f8d915ba5700a7cc66aafb0fad489fe7.jpg','item-copy-1771399623743-676':'img_bbf93ca1cedce1b8e33085ce57e2a804.jpg'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+Number(n||0).toLocaleString('en-US');
@@ -90,6 +92,7 @@ async function loadMenu(){
     if(!r.ok)throw new Error(r.error||'無菜單');
     if(r.ordering===false){$('app').innerHTML='<div style="padding:40px 24px;text-align:center"><div style="font-size:44px">⏸️</div><h3>目前暫停 LINE 點餐</h3><p class="mut">請洽店員現場點餐，謝謝您。</p></div>';return}
     const m=r.menu;
+    m.items.forEach(it=>{if(!it.image&&IMGMAP[it.storeItemId])it.image=IMGMAP[it.storeItemId]});
     m.items=act(m.items).map(it=>({...it,sizes:act(it.sizes),groups:it.groups.map(g=>({...g,options:act(g.options)})).filter(g=>g.options.length)}));
     m.addons=act(m.addons);S.menu=m;S.cat=cats()[0]||'';render();
   }catch(e){$('app').innerHTML='<p style="padding:24px" class="err">菜單載入失敗：'+esc(e.message)+'<br>請稍後重新整理</p>'}
