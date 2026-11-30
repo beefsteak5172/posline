@@ -48,6 +48,8 @@ header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;
 .hdr{display:flex;justify-content:space-between;align-items:center;gap:8px}.mebtn{flex:none;background:#fbbf24;color:#1c1917;font-weight:800;border-radius:99px;padding:7px 12px}
 .bad{border-color:var(--bad)!important;box-shadow:0 0 0 3px rgba(220,38,38,.2)}.btn.warn{background:#d6d3d1;color:#44403c}.grp.flash{animation:fl 1.4s}@keyframes fl{0%,60%{background:#fee2e2}100%{background:transparent}}
 .grp h4 small.cn{color:var(--pri);font-weight:700}
+/* 一次只顯示一欄的進度列 */
+.stp{display:flex;align-items:center;gap:10px;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line)}.stp button{background:transparent;color:var(--pri);font-weight:700;width:76px;text-align:left}.stp .dots{display:flex;gap:6px;flex:1}.dot{height:6px;flex:1;border-radius:3px;background:#e7e5e4}.dot.done{background:var(--pri);opacity:.45}.dot.on{background:var(--pri)}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:9px 16px;border-radius:99px;display:none;z-index:99}
 </style></head><body>
 <div id="app"><p style="padding:24px" class="mut">載入中…</p></div><div id="toast"></div>
@@ -137,23 +139,28 @@ function secList(){const s=P(),it=S.sel.it,L=[];
   if(it.sizes.length)L.push({k:'sz',req:true,ok:!szShort(s)});
   it.groups.forEach((g,i)=>L.push({k:'g'+i,req:!!g.required,ok:g.required?!gShort(s,g):cnt(s,g)>0}));
   if(S.menu.addons.length)L.push({k:'ad',req:false,ok:s.add.length>0});return L}
-function jumpAfter(k){                       // 這一欄選好後，自動帶到下一個：先找還沒選的必選欄，沒有就到下一欄
-  const L=secList(),i=L.findIndex(x=>x.k===k);if(i<0)return;
-  let n=L.slice(i+1).find(x=>x.req&&!x.ok)||L[i+1];if(!n)return;
-  setTimeout(()=>{const b=document.querySelector('#host .sh-b'),el=b&&b.querySelector('[data-sec="'+n.k+'"]');if(!el)return;
-    const top=b.scrollTop+el.getBoundingClientRect().top-b.getBoundingClientRect().top-4;b.scrollTo({top,behavior:'smooth'})},260)}
-// 一份的必選都選好了：數量 2 以上就自動換到下一份還沒選好的；只有 1 份就照原本帶到下一欄
+// 一次只顯示一欄（S.sel.sec＝目前第幾欄）。這一欄滿足條件就自動換到下一欄；選填欄用「下一步／略過」按鈕。
+function secMsg(s,k){const it=S.sel.it;
+  if(k==='sz'){if(isTier(it)){if(szShort(s)){const tn=tierOf(s).n;return'請選擇規格（任選 '+tn+' 樣，還差 '+(tn-s.sizes.length)+' 樣）'}return''}return s.size?'':'請選擇規格'}
+  if(k&&k[0]==='g'){const g=it.groups[+k.slice(1)];if(g&&gShort(s,g)){const L=lim(g);return L>1?'請選擇 '+g.title+'（還差 '+(L-cnt(s,g))+' 項）':'請選擇 '+g.title}}
+  return''}
+const toTop=()=>{const b=document.querySelector('#host .sh-b');if(b)b.scrollTop=0};
+// 加入購物車時還有沒選好的：帶到那一份、那一欄
 function goMissing(){const x=S.sel;const i=x.parts.findIndex(p=>pMiss(p));if(i<0)return false;
-  const msg=missing();x.cur=i;sheet();
+  const msg=missing();x.cur=i;
   const p=x.parts[i],it=x.it;let k=null;
   if(it.sizes.length&&szShort(p))k='sz';else{const gi=it.groups.findIndex(g=>gShort(p,g));if(gi>=0)k='g'+gi}
-  setTimeout(()=>{const b=document.querySelector('#host .sh-b'),el=b&&k&&b.querySelector('[data-sec="'+k+'"]');if(!el)return;
-    const top=b.scrollTop+el.getBoundingClientRect().top-b.getBoundingClientRect().top-4;b.scrollTo({top,behavior:'smooth'});el.classList.add('flash')},60);
+  const ki=secList().map(q=>q.k).indexOf(k);if(ki>=0)x.sec=ki;
+  sheet();toTop();
+  setTimeout(()=>{const el=k&&document.querySelector('#host [data-sec="'+k+'"]');if(el)el.classList.add('flash')},60);
   toast(msg);return true}
-function nextStep(k){const x=S.sel;if(x.qty>1&&!pMiss(P())){
-    let j=x.parts.findIndex((q,i)=>i>x.cur&&pMiss(q));if(j<0)j=x.parts.findIndex(q=>pMiss(q));if(j<0)return;
-    const from=x.cur;setTimeout(()=>{if(S.sel!==x||S.sheet!=='item'||x.cur!==from)return;x.cur=j;sheet();const b=document.querySelector('#host .sh-b');if(b)b.scrollTop=0},350)
-  }else jumpAfter(k)}
+// 這一欄選滿了：自動到下一欄；已經是最後一欄且有多份，就換到下一份還沒選好的
+function nextStep(k){const x=S.sel,cur0=x.cur,L=secList().map(q=>q.k),i=L.indexOf(k);if(i<0)return;
+  setTimeout(()=>{if(S.sel!==x||S.sheet!=='item'||x.cur!==cur0||(x.sec||0)!==i)return;
+    if(i<L.length-1){x.sec=i+1}
+    else if(x.qty>1&&!pMiss(P())){let j=x.parts.findIndex((q,n)=>n>x.cur&&pMiss(q));if(j<0)j=x.parts.findIndex(q=>pMiss(q));if(j<0)return;x.cur=j;x.sec=0}
+    else return;
+    sheet();toTop()},250)}
 function fmtInfo(s){return String(s||'').split('\n').map(x=>x.trim()).map(x=>{
   if(!x)return'<div class="g"></div>';
   const m=/^([^\s：:，。]{1,8})[：:]\s*(.*)$/.exec(x);
@@ -167,15 +174,26 @@ function itemSheet(){
   const tabs=sel.step===1&&sel.qty>1?`<div class="pt">${sel.parts.map((p,i)=>`<button class="pb ${i===sel.cur?'on':''}" data-part="${i}">第${i+1}份${pMiss(p)?'':' ✓'}</button>`).join('')}${sel.cur>0?'<button class="pb cp" data-act="cp">複製第1份</button>':''}</div>`:'';
   const T=isTier(it)?tiers(it):null,tn=T?tierOf(s):null,tcur=T?Math.min(s.ti||0,T.length-1):0;
   const sizes=T?`<div class="grp" data-sec="sz"><h4>任選 ${tn.n} 樣<small>必選</small><small class="cn">已選 ${s.sizes.length}/${tn.n}</small></h4>${T.length>1?`<div class="opts" style="margin-bottom:8px">${T.map((t,ti)=>`<button class="opt ${ti===tcur?'on':''}" data-ti="${ti}">任選 ${t.n} 樣<small>${money(t.price)}</small></button>`).join('')}</div>`:`<div class="mut" style="margin-bottom:6px">整組 ${money(tn.price)}</div>`}<div class="opts">${it.sizes.map(z=>`<button class="opt ${s.sizes.includes(z.id)?'on':''}" data-size="${z.id}">${esc(z.name)}</button>`).join('')}</div></div>`:it.sizes.length?`<div class="grp" data-sec="sz"><h4>規格<small>必選</small></h4><div class="opts">${it.sizes.map(z=>`<button class="opt ${s.size===z.id?'on':''}" data-size="${z.id}">${esc(z.name)}<small>${money(z.price)}</small></button>`).join('')}</div></div>`:'';
-  const groups=it.groups.map((g,gi)=>{const L=lim(g),n=cnt(s,g),tag=L>1?`${g.required?'必選 '+L+' 項':'最多 '+L+' 項'}<small class="cn">已選 ${n}/${L}</small>`:(g.required?'必選':'選填');
-    return `<div class="grp" data-sec="g${gi}"><h4>${esc(g.title)}<small>${tag}</small></h4><div class="opts">${g.options.map(o=>`<button class="opt ${(s.opt[g.groupKey]||[]).includes(o.id)?'on':''}" data-gk="${esc(g.groupKey)}" data-oid="${o.id}">${esc(o.name)}${o.price?`<small>+${money(o.price)}</small>`:''}</button>`).join('')}</div></div>`}).join('');
+  const gArr=it.groups.map((g,gi)=>{const L=lim(g),n=cnt(s,g),tag=L>1?`${g.required?'必選 '+L+' 項':'最多 '+L+' 項'}<small class="cn">已選 ${n}/${L}</small>`:(g.required?'必選':'選填');
+    return `<div class="grp" data-sec="g${gi}"><h4>${esc(g.title)}<small>${tag}</small></h4><div class="opts">${g.options.map(o=>`<button class="opt ${(s.opt[g.groupKey]||[]).includes(o.id)?'on':''}" data-gk="${esc(g.groupKey)}" data-oid="${o.id}">${esc(o.name)}${o.price?`<small>+${money(o.price)}</small>`:''}</button>`).join('')}</div></div>`});
   const adds=S.menu.addons.length?`<div class="grp" data-sec="ad"><h4>加購<small>選填</small></h4><div class="opts">${S.menu.addons.map(a=>`<button class="opt ${s.add.includes(a.id)?'on':''}" data-add="${a.id}">${esc(a.name)}<small>+${money(a.price)}</small></button>`).join('')}</div></div>`:'';
   const hasSide=it.info||it.image;
+  const SL=secList(),L=SL.map(x=>x.k),ci=Math.min(sel.sec||0,Math.max(0,L.length-1)),cs=SL[ci]||null,ck=cs?cs.k:'',last=ci>=L.length-1;
+  const secHtml=ck==='sz'?sizes:ck==='ad'?adds:ck?gArr[+ck.slice(1)]:'';
+  const stp=sel.step===1&&L.length?`<div class="stp">${ci>0?'<button data-act="prev">← 上一步</button>':'<span style="width:76px"></span>'}<div class="dots">${L.map((k,i)=>`<span class="dot ${i===ci?'on':i<ci?'done':''}"></span>`).join('')}</div><span class="mut">${ci+1}/${L.length}</span></div>`:'';
+  const cm=cs&&cs.req&&!cs.ok?secMsg(s,ck):'';
+  let nextPart=-1;if(sel.qty>1){nextPart=sel.parts.findIndex((q,i)=>i>sel.cur&&pMiss(q));if(nextPart<0)nextPart=sel.parts.findIndex((q,i)=>i!==sel.cur&&pMiss(q))}
+  let foot;
+  if(sel.step===0)foot=`<button class="btn" data-act="step1">下一步 →　共 ${sel.qty} 份</button>`;
+  else if(cm)foot=`<button class="btn warn" data-act="next">${esc(cm)}</button>`;
+  else if(!last)foot=`<button class="btn" data-act="next">${cs&&!cs.req&&!cs.ok?'略過 →':'下一步 →'}</button>`;
+  else if(!pMiss(s)&&nextPart>=0)foot=`<button class="btn" data-act="nextpart">下一份（第 ${nextPart+1} 份）→</button>`;
+  else foot=`<button class="btn ${miss?'warn':''}" data-act="add">${miss?esc(miss):'加入購物車　'+money(total())}</button>`;
   return `<div class="full"><div class="fh"><b>${esc(it.name)}</b><button data-act="x">✕</button></div>
-  ${sel.step===0?`<div class="qb"><span class="mut">數量</span><div class="c"><button data-q="-1">−</button><b>${sel.qty}</b><button data-q="1">＋</button></div></div>`:`<div class="qb"><span class="mut">共 ${sel.qty} 份</span><span data-act="step0" style="color:var(--pri);font-weight:700;cursor:pointer">← 改數量</span></div>`}${tabs}
+  ${sel.step===0?`<div class="qb"><span class="mut">數量</span><div class="c"><button data-q="-1">−</button><b>${sel.qty}</b><button data-q="1">＋</button></div></div>`:`<div class="qb"><span class="mut">共 ${sel.qty} 份</span><span data-act="step0" style="color:var(--pri);font-weight:700;cursor:pointer">← 改數量</span></div>`}${tabs}${stp}
   <div class="fbody">${hasSide?`<aside class="side">${picBlock(it)}${infoBlock(it)}</aside>`:''}
-  <div class="sh-b main">${hasSide?`<div class="inl">${picBlock(it)}${infoBlock(it)}</div>`:''}${sel.step===0?'<p class="mut" style="margin-top:14px;text-align:center">請先選擇數量，按「下一步」後，依序選每一份的內容</p>':sizes+groups+adds}</div></div>
-  <div class="sh-f">${sel.step===0?`<button class="btn" data-act="step1">下一步 →　共 ${sel.qty} 份</button>`:`<button class="btn ${miss?'warn':''}" data-act="add">${miss?esc(miss):'加入購物車　'+money(total())}</button>`}</div></div>`;
+  <div class="sh-b main">${hasSide&&ci===0?`<div class="inl">${picBlock(it)}${infoBlock(it)}</div>`:''}${sel.step===0?'<p class="mut" style="margin-top:14px;text-align:center">請先選擇數量，按「下一步」後，依序選每一份的內容</p>':secHtml}</div></div>
+  <div class="sh-f">${foot}</div></div>`;
 }
 function cartSheet(){
   const t=sub(),tax=Math.round(t*TAX),f=S.form;
@@ -234,16 +252,19 @@ $('app').addEventListener('click',e=>{
   const t=e.target.closest('[data-cat],[data-item],[data-act],[data-size],[data-gk],[data-add],[data-q],[data-cq],[data-rm],[data-part],[data-ti]');if(!t)return;const d=t.dataset;
   if(d.act==='start'){S.started=true;try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el);if(r&&r.catch)r.catch(()=>{})}}catch(x){}return render()}
   if(d.cat!==undefined){S.cat=d.cat;S.q='';return render()}
-  if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,step:0,qty:1,cur:0,parts:[newPart()]};S.infoOpen=undefined;S.sheet='item';return sheet()}
+  if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,step:0,qty:1,cur:0,sec:0,parts:[newPart()]};S.infoOpen=undefined;S.sheet='item';return sheet()}
   if(d.act==='me')return openMe();
   if(d.act==='info'){S.infoOpen=!infoIsOpen();return sheet()}
   if(d.act==='close'){if(e.target!==t)return;S.sheet='';S.err='';return render()}
   if(d.act==='x'){S.sheet='';S.err='';return render()}
   if(d.act==='cart'){S.sheet='cart';return sheet()}
-  if(d.act==='step1'){S.sel.step=1;S.sel.cur=0;S.infoOpen=undefined;sheet();const b1=document.querySelector('#host .sh-b');if(b1)b1.scrollTop=0;return}
+  if(d.act==='step1'){S.sel.step=1;S.sel.cur=0;S.sel.sec=0;S.infoOpen=undefined;sheet();toTop();return}
+  if(d.act==='next'){const SL=secList(),i=Math.min(S.sel.sec||0,Math.max(0,SL.length-1)),c=SL[i];if(c&&c.req&&!c.ok){toast(secMsg(P(),c.k));return}if(i<SL.length-1){S.sel.sec=i+1;sheet();toTop()}return}
+  if(d.act==='prev'){S.sel.sec=Math.max(0,(S.sel.sec||0)-1);sheet();toTop();return}
+  if(d.act==='nextpart'){const x=S.sel;if(pMiss(P())){goMissing();return}let j=x.parts.findIndex((q,n)=>n>x.cur&&pMiss(q));if(j<0)j=x.parts.findIndex((q,n)=>n!==x.cur&&pMiss(q));if(j<0)return;x.cur=j;x.sec=0;sheet();toTop();return}
   if(d.act==='step0'){S.sel.step=0;S.infoOpen=undefined;sheet();return}
-  if(d.part!==undefined){S.sel.cur=+d.part;sheet();const bb=document.querySelector('#host .sh-b');if(bb)bb.scrollTop=0;return}
-  if(d.act==='cp'){const a0=S.sel.parts[0],c=P();c.size=a0.size;c.sizes=a0.sizes.slice();c.ti=a0.ti;c.opt=JSON.parse(JSON.stringify(a0.opt));c.add=a0.add.slice();return sheet()}
+  if(d.part!==undefined){S.sel.cur=+d.part;const SL=secList(),bad=SL.findIndex(q=>q.req&&!q.ok);S.sel.sec=bad>=0?bad:0;sheet();toTop();return}
+  if(d.act==='cp'){const a0=S.sel.parts[0],c=P();c.size=a0.size;c.sizes=a0.sizes.slice();c.ti=a0.ti;c.opt=JSON.parse(JSON.stringify(a0.opt));c.add=a0.add.slice();S.sel.sec=Math.max(0,secList().length-1);return sheet()}
   if(d.act==='add'){if(goMissing())return;const sel=S.sel,it=sel.it;           // 每一份各自一行（選項相同的自動合併數量）
     sel.parts.forEach(s=>{const T=isTier(it),tn=T?tierOf(s):null,z=T?null:it.sizes.find(x=>x.id===s.size),nm=[];if(T)s.sizes.forEach(id=>nm.push(it.sizes.find(x=>x.id===id).name));
       it.groups.forEach(g=>(s.opt[g.groupKey]||[]).forEach(id=>nm.push(g.options.find(o=>o.id===id).name)));
