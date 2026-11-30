@@ -44,6 +44,7 @@ header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;
 .wel .hi{font-size:20px;margin-bottom:6px}.wel .tb{display:inline-block;background:#fbbf24;color:#1c1917;font-weight:900;padding:6px 18px;border-radius:99px;margin:8px 0 18px;font-size:20px}
 .wel .tip{color:#a8a29e;font-size:13px;margin:16px 0 26px;line-height:1.7}.wel .btn{max-width:360px;font-size:18px;padding:16px}
 .pt{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;background:#fffbeb;border-bottom:1px solid var(--line)}.pb{flex:none;padding:7px 14px;border-radius:99px;border:1px solid #d6d3d1;background:#fff;font-weight:700}.pb.on{background:var(--pri);color:#fff;border-color:var(--pri)}.pb.cp{border-style:dashed;color:var(--pri)}
+.hdr{display:flex;justify-content:space-between;align-items:center;gap:8px}.mebtn{flex:none;background:#fbbf24;color:#1c1917;font-weight:800;border-radius:99px;padding:7px 12px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:9px 16px;border-radius:99px;display:none;z-index:99}
 </style></head><body>
 <div id="app"><p style="padding:24px" class="mut">載入中…</p></div><div id="toast"></div>
@@ -59,7 +60,7 @@ const imgUrl=n=>n?IMG+encodeURIComponent(String(n).split('/').pop()):'';
 const TABLE=(()=>{try{const q=new URLSearchParams(location.search);let t=q.get('table');
   if(!t){const st=q.get('liff.state');if(st)t=new URLSearchParams(st.replace(/^\/?\??/,'')).get('table')}
   t=(t||'').trim();return /^[A-Za-z0-9-]{1,10}$/.test(t)?t.toUpperCase():''}catch(e){return ''}})();
-const S={table:TABLE,menu:null,cat:'',cart:[],sel:null,sheet:'',started:false,busy:false,err:'',done:null,infoOpen:undefined,user:{id:'',name:''},form:{phone:'',date:'',time:'',note:''}};
+const S={table:TABLE,menu:null,cat:'',cart:[],sel:null,sheet:'',started:false,busy:false,err:'',done:null,infoOpen:undefined,me:null,user:{id:'',name:''},form:{phone:'',date:'',time:'',note:''}};
 const act=a=>(a||[]).filter(x=>x.active!==false);
 const cats=()=>[...new Set(S.menu.items.map(i=>i.category||'其他'))];
 const fromPrice=it=>it.sizes.length?Math.min(...it.sizes.map(s=>s.price)):it.basePrice;
@@ -95,7 +96,7 @@ function welcome(){
 function render(){
   if(!S.started){$('app').innerHTML=welcome();return}
   const items=S.menu.items.filter(i=>(i.category||'其他')===S.cat),n=S.cart.reduce((s,l)=>s+l.qty,0);
-  $('app').innerHTML=`<header><b>${STORE}・LINE 點餐</b><small>${S.table?'<b style="color:#fbbf24">桌號 '+esc(S.table)+'</b>・':''}價格未稅，結帳另加 ${TAX*100}% 營業稅${S.user.name?'・'+esc(S.user.name):''}</small></header>
+  $('app').innerHTML=`<header class="hdr"><div><b>${STORE}・LINE 點餐</b><small>${S.table?'<b style="color:#fbbf24">桌號 '+esc(S.table)+'</b>・':''}價格未稅，結帳另加 ${TAX*100}% 營業稅${S.user.name?'・'+esc(S.user.name):''}</small></div><button class="mebtn" data-act="me">👤 我的點數</button></header>
   <nav class="chips">${cats().map(c=>`<button class="chip ${c===S.cat?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</nav>
   <main class="list">${items.map(it=>`<button class="card" data-item="${it.id}">${it.image?`<img class="th" loading="lazy" src="${esc(imgUrl(it.image))}" alt="" onerror="this.style.display='none'">`:''}<div class="tx"><b>${esc(it.name)}</b><div class="p">${money(fromPrice(it))}${it.sizes.length>1?' 起':''}${it.info?' <span class="mut" style="font-weight:400;font-size:12px">📖 有說明</span>':''}</div></div><span>＋</span></button>`).join('')||'<p class="mut">此分類沒有品項</p>'}</main>
   ${n?`<div class="bar"><button class="btn" data-act="cart">🛒 ${n} 件　小計 ${money(sub())}　查看購物車</button></div>`:''}<div id="host"></div>`;
@@ -111,7 +112,7 @@ function missing(){const ps=S.sel.parts;for(let i=0;i<ps.length;i++){const m=pMi
 const total=()=>S.sel.parts.reduce((t,p)=>t+unit(p),0);
 function sheet(){
   const h=$('host');if(!h)return;const top=h.querySelector('.sh-b')?.scrollTop||0;
-  h.innerHTML=S.sheet==='item'?itemSheet():S.sheet==='cart'?cartSheet():S.sheet==='done'?doneSheet():'';
+  h.innerHTML=S.sheet==='item'?itemSheet():S.sheet==='cart'?cartSheet():S.sheet==='done'?doneSheet():S.sheet==='me'?meSheet():'';
   const b=h.querySelector('.sh-b');if(b)b.scrollTop=top;
 }
 function secList(){const s=P(),it=S.sel.it,L=[];
@@ -123,6 +124,11 @@ function jumpAfter(k){                       // 這一欄選好後，自動帶�
   let n=L.slice(i+1).find(x=>x.req&&!x.ok)||L[i+1];if(!n)return;
   setTimeout(()=>{const b=document.querySelector('#host .sh-b'),el=b&&b.querySelector('[data-sec="'+n.k+'"]');if(!el)return;
     const top=b.scrollTop+el.getBoundingClientRect().top-b.getBoundingClientRect().top-4;b.scrollTo({top,behavior:'smooth'})},260)}
+// 一份的必選都選好了：數量 2 以上就自動換到下一份還沒選好的；只有 1 份就照原本帶到下一欄
+function nextStep(k){const x=S.sel;if(x.qty>1&&!pMiss(P())){
+    let j=x.parts.findIndex((q,i)=>i>x.cur&&pMiss(q));if(j<0)j=x.parts.findIndex(q=>pMiss(q));if(j<0)return;
+    const from=x.cur;setTimeout(()=>{if(S.sel!==x||S.sheet!=='item'||x.cur!==from)return;x.cur=j;sheet();const b=document.querySelector('#host .sh-b');if(b)b.scrollTop=0},350)
+  }else jumpAfter(k)}
 function fmtInfo(s){return String(s||'').split('\n').map(x=>x.trim()).map(x=>{
   if(!x)return'<div class="g"></div>';
   const m=/^([^\s：:，。]{1,8})[：:]\s*(.*)$/.exec(x);
@@ -158,6 +164,23 @@ function cartSheet(){
   <div class="sh-f"><button class="btn ok" data-act="submit" ${S.busy||!S.cart.length?'disabled':''}>${S.busy?'送出中…':'送出訂單'}</button></div></div></div>`;
 }
 function doneSheet(){const d=S.done;return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-b" style="text-align:center"><div style="font-size:44px">✅</div><h3>訂單已送出</h3>${S.table?`<div style="font-weight:800">桌號 ${esc(S.table)}</div>`:''}<div style="font-size:24px;font-weight:800">${esc(d.orderNumber||'')}</div><p class="mut">${S.table?'餐點好了會送到您的桌位。':'請記下訂單編號，取餐時出示。'}</p></div><div class="sh-f"><button class="btn" data-act="x">完成</button></div></div></div>`}
+function meSheet(){const m=S.me||{},d=m.data;let b;
+  if(m.loading)b='<p class="mut" style="text-align:center">查詢中…</p>';
+  else if(m.err)b=`<p class="err">${esc(m.err)}</p>`;
+  else{const g=d.goal,n=Math.min(d.stamps,g);
+    b=`<div style="text-align:center"><div class="mut">${esc(d.name||S.user.name||'')}</div>
+    <div style="font-size:26px;letter-spacing:4px;margin:8px 0">${Array.from({length:g},(_,i)=>i<n?'🟠':'⚪').join('')}</div>
+    <div style="font-weight:800">${d.stamps>=g?'🎁 已集滿！下次來店請告訴店員兌換':'目前 '+d.stamps+' 點，再 '+(g-d.stamps)+' 點送 1 份'}</div>
+    <div class="mut" style="margin-top:6px">來店 ${d.visits} 次・累計集點 ${d.earned}・已兌換 ${d.redeemed} 次</div></div>
+    <h4 style="margin:16px 0 4px">最近訂單</h4>${d.orders.map(o=>`<div class="ln"><div><b>${esc(o.orderNo)}</b> <span class="mut">${o.table?'桌 '+esc(o.table):'外帶'}</span><div class="d">${esc(o.items.join('、'))}</div></div><div style="text-align:right"><div>${money(o.total)}</div><div class="d">${esc(new Date(o.at).toLocaleDateString('zh-TW'))}</div></div></div>`).join('')||'<p class="mut">還沒有訂單</p>'}`}
+  return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-h"><b>👤 我的點數・訂單</b><button data-act="x">✕</button></div><div class="sh-b">${b}</div></div></div>`}
+async function openMe(){S.me={loading:true};S.sheet='me';sheet();
+  try{const tk=(typeof liff!=='undefined'&&liff.getIDToken&&liff.getIDToken())||'';
+    if(!tk)S.me={err:'請從 LINE 開啟本頁才能查詢。若已從 LINE 開啟仍看到這個訊息，請店家到 LINE Developers 把 LIFF 的 openid 權限打開。'};
+    else{const r=await (await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'my_loyalty',idToken:tk})})).json();
+      S.me=r.ok?{data:r}:{err:r.message||r.error||'查詢失敗'}}
+  }catch(e){S.me={err:'網路異常，請稍後再試'}}
+  if(S.sheet==='me')sheet()}
 async function submit(){
   const f=S.form;S.err='';
   if(!(f.name||'').trim())S.err='請填寫姓名';else if((!S.table||f.phone.trim())&&!/^09\d{8}$/.test(f.phone.trim()))S.err='手機須為 09 開頭的 10 碼';else if(!S.table&&(!f.date||!f.time))S.err='請選擇取餐日期與時間';
@@ -181,6 +204,7 @@ $('app').addEventListener('click',e=>{
   if(d.act==='start'){S.started=true;return render()}
   if(d.cat!==undefined){S.cat=d.cat;return render()}
   if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,qty:1,cur:0,parts:[{size:'',opt:{},add:[]}]};S.infoOpen=undefined;S.sheet='item';return sheet()}
+  if(d.act==='me')return openMe();
   if(d.act==='info'){S.infoOpen=!infoIsOpen();return sheet()}
   if(d.act==='close'){if(e.target!==t)return;S.sheet='';S.err='';return render()}
   if(d.act==='x'){S.sheet='';S.err='';return render()}
@@ -196,8 +220,8 @@ $('app').addEventListener('click',e=>{
       same?same.qty++:S.cart.push(ln)});
     S.sheet='';S.sel=null;render();return toast('已加入購物車')}
   if(d.act==='submit')return submit();
-  if(d.size!==undefined){P().size=d.size;sheet();jumpAfter('sz');return}
-  if(d.gk!==undefined){const k=d.gk,o=P().opt,c=o[k]||[];o[k]=c.includes(d.oid)?(S.sel.it.groups.find(g=>g.groupKey===k).required?c:[]):[d.oid];sheet();if(o[k].length)jumpAfter('g'+S.sel.it.groups.findIndex(g=>g.groupKey===k));return}
+  if(d.size!==undefined){P().size=d.size;sheet();nextStep('sz');return}
+  if(d.gk!==undefined){const k=d.gk,o=P().opt,c=o[k]||[];o[k]=c.includes(d.oid)?(S.sel.it.groups.find(g=>g.groupKey===k).required?c:[]):[d.oid];sheet();if(o[k].length)nextStep('g'+S.sel.it.groups.findIndex(g=>g.groupKey===k));return}
   if(d.add!==undefined){const a=P().add,i=a.indexOf(d.add);i>=0?a.splice(i,1):a.push(d.add);return sheet()}
   if(d.q!==undefined){const x=S.sel,n=Math.min(10,Math.max(1,x.qty+Number(d.q)));x.qty=n;while(x.parts.length<n)x.parts.push({size:'',opt:{},add:[]});x.parts.length=n;if(x.cur>=n)x.cur=n-1;return sheet()}
   if(d.cq!==undefined){const[i,v]=d.cq.split('|'),l=S.cart[+i];l.qty=Math.min(10,Math.max(1,l.qty+Number(v)));return sheet()}
