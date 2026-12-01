@@ -51,8 +51,8 @@ header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;
 /* 一次只顯示一欄的進度列 */
 .stp{display:flex;align-items:center;gap:10px;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line)}.stp button{background:transparent;color:var(--pri);font-weight:700;width:76px;text-align:left}.stp .dots{display:flex;gap:6px;flex:1}.dot{height:6px;flex:1;border-radius:3px;background:#e7e5e4}.dot.done{background:var(--pri);opacity:.45}.dot.on{background:var(--pri)}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:9px 16px;border-radius:99px;display:none;z-index:99}
-/* 自動往下捲動的開關鈕 */
-#autoBtn{position:fixed;right:12px;bottom:84px;z-index:7;display:none;background:rgba(28,25,23,.85);color:#fff;padding:9px 14px;border-radius:99px;font-weight:700;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+/* 菜單說明自動往下捲動的開關鈕（只在菜單說明展開時出現） */
+#autoBtn{position:fixed;right:12px;bottom:90px;z-index:60;display:none;background:rgba(28,25,23,.85);color:#fff;padding:9px 14px;border-radius:99px;font-weight:700;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 </style></head><body>
 <div id="app"><p style="padding:24px" class="mut">載入中…</p></div><div id="toast"></div>
 <script>
@@ -133,9 +133,11 @@ function pMiss(s){const it=S.sel.it;if(isTier(it)){if(szShort(s)){const tn=tierO
 function missing(){const ps=S.sel.parts;for(let i=0;i<ps.length;i++){const m=pMiss(ps[i]);if(m)return(ps.length>1?'第'+(i+1)+'份：':'')+m}return''}
 const total=()=>S.sel.parts.reduce((t,p)=>t+unit(p),0);
 function sheet(){
-  const h=$('host');if(!h)return;const top=h.querySelector('.sh-b')?.scrollTop||0;
+  const h=$('host');if(!h)return;
+  const top=h.querySelector('.sh-b')?.scrollTop||0,sd=h.querySelector('.side')?.scrollTop||0;   // 重畫前記住兩個捲動位置（選項區＋左側菜單說明區）
   h.innerHTML=S.sheet==='item'?itemSheet():S.sheet==='cart'?cartSheet():S.sheet==='done'?doneSheet():S.sheet==='me'?meSheet():'';
   const b=h.querySelector('.sh-b');if(b)b.scrollTop=top;
+  const sdEl=h.querySelector('.side');if(sdEl)sdEl.scrollTop=sd;
 }
 function secList(){const s=P(),it=S.sel.it,L=[];
   if(it.sizes.length)L.push({k:'sz',req:true,ok:!szShort(s)});
@@ -298,39 +300,41 @@ $('app').addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$
   const k=e.target.dataset.f;if(k)S.form[k]=e.target.value});
 init();
 </script>
-<!-- ===== 自動往下捲動：菜單打開自動往下；點空白處停／再點繼續；滑鼠輪可上下 ===== -->
+<!-- ===== 菜單說明自動往下：只作用在品項頁展開的「📖 菜單說明」文字。
+     說明展開 → 1.2 秒後自動往下；點說明文字（或右下按鈕）＝暫停，再點＝繼續；滑鼠滑輪／手指滑動可上下移動（先讓出 2 秒）。
+     菜單清單頁、其他畫面都不會自動捲動。 ===== -->
 <script>
 (()=>{
-const AS={on:true,pause:0,spd:45,acc:0,last:0};      // spd＝每秒往下幾個像素，嫌快慢改這裡
+const AS={on:true,pause:0,spd:30,acc:0,last:0};      // spd＝每秒往下幾個像素，嫌快慢改這裡
 const now=()=>performance.now();
 const btn=document.createElement('button');btn.id='autoBtn';document.body.appendChild(btn);
-const atEnd=()=>scrollY>=document.documentElement.scrollHeight-innerHeight-2;
-const toggle=()=>{if(AS.on)AS.on=false;else{if(atEnd())scrollTo(0,0);AS.on=true;AS.pause=now()+300}};
+// 目前看得到的菜單說明文字，以及裝著它的捲動容器（寬螢幕＝左側 .side，窄螢幕＝ .sh-b）
+const box=()=>{const tx=[...document.querySelectorAll('#host .info .tx')].find(x=>x.getClientRects().length>0);
+  if(!tx)return null;const c=tx.closest('.side,.sh-b');return c?{tx,c}:null};
+const canScroll=c=>c.scrollHeight-c.clientHeight>2;
+const atEnd=c=>c.scrollTop>=c.scrollHeight-c.clientHeight-2;
+const toggle=()=>{const b=box();if(!b)return;
+  if(AS.on)AS.on=false;else{if(atEnd(b.c))b.c.scrollTop=0;AS.on=true;AS.pause=now()+300}};
 btn.addEventListener('click',e=>{e.stopPropagation();toggle()});
 document.addEventListener('click',e=>{                 // 捕獲階段，不影響原本的點擊處理
-  if(!S.started||S.sheet)return;const t=e.target;
+  const t=e.target;
   if(t.closest('#autoBtn'))return;
-  if(t.closest('[data-act="start"]'))return;
-  if(t.closest('.card')){AS.on=false;return}           // 點品項＝停
-  if(t.closest('button,input,textarea,a,header,.bar'))return;  // 分類、搜尋、購物車：不改變
-  toggle()                                             // 點空白處：停／繼續
+  if(t.closest('[data-act="info"]')){                  // 展開／收合菜單說明：展開時從頭開始自動往下
+    AS.on=true;AS.pause=now()+1200;AS.acc=0;
+    setTimeout(()=>{const b=box();if(b)b.c.scrollTop=0},0);return}
+  if(S.sheet==='item'&&box()&&t.closest('.info .tx, .side')&&!t.closest('button'))toggle();   // 點說明文字或左側空白處：暫停／繼續
 },true);
-document.addEventListener('click',e=>{
-  if(e.target.closest('[data-act="start"]')){AS.on=true;AS.pause=now()+1500}                 // 開始點餐 → 1.5 秒後自動往下
-  else if(e.target.closest('[data-cat]')){scrollTo(0,0);if(AS.on)AS.pause=now()+1200}        // 換分類 → 回頂端重新往下
-},true);
-const hold=()=>{AS.pause=now()+2000};                  // 滑鼠輪／手指滑動／鍵盤時，先讓出 2 秒
-addEventListener('wheel',hold,{passive:true});addEventListener('touchmove',hold,{passive:true});
-addEventListener('keydown',hold);addEventListener('input',hold);
+const hold=()=>{AS.pause=now()+2000};                  // 滑鼠輪／手指滑動／鍵盤時，先讓出 2 秒，手動捲動不會被搶
+addEventListener('wheel',hold,{passive:true});addEventListener('touchmove',hold,{passive:true});addEventListener('keydown',hold);
 let lastTxt='';
 const loop=ts=>{requestAnimationFrame(loop);
-  const show=S.started&&!S.sheet;btn.style.display=show?'block':'none';
+  const b=S.sheet==='item'?box():null,can=!!b&&canScroll(b.c);
+  btn.style.display=can?'block':'none';
   const tx=AS.on?'⏸ 暫停自動往下':'▶ 自動往下';if(tx!==lastTxt){btn.textContent=tx;lastTxt=tx}
   const dt=Math.min(64,ts-(AS.last||ts));AS.last=ts;
-  if(!AS.on||!show||ts<AS.pause)return;
-  if(document.documentElement.scrollHeight-innerHeight<=0)return;
-  if(atEnd()){AS.on=false;return}                      // 捲到底就停
-  AS.acc+=AS.spd*dt/1000;const px=Math.floor(AS.acc);if(px>=1){AS.acc-=px;scrollBy(0,px)}
+  if(!can||!AS.on||ts<AS.pause)return;
+  if(atEnd(b.c)){AS.on=false;return}                   // 捲到底就停，再按一次會回頂端重新往下
+  AS.acc+=AS.spd*dt/1000;const px=Math.floor(AS.acc);if(px>=1){AS.acc-=px;b.c.scrollTop+=px}
 };
 requestAnimationFrame(loop);
 })();
