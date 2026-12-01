@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>訂單看板</title>
+<style>
+:root{--ink:#1c1917;--mut:#78716c;--line:#e7e5e4;--bg:#f5f5f4;--pri:#b45309;--ok:#15803d;--bad:#dc2626;--new:#2563eb}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink)}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px}input{font:inherit;border:1px solid #d6d3d1;border-radius:8px;padding:10px;width:100%}
+#login{max-width:340px;margin:18vh auto;padding:24px;background:#fff;border-radius:16px;text-align:center}
+#login button{width:100%;margin-top:12px;padding:12px;background:var(--pri);color:#fff;font-weight:800}
+.err{color:var(--bad);min-height:20px;margin-top:8px;font-size:14px}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header b{font-size:18px}header .sp{flex:1}header small{color:#a8a29e}
+header button{background:#292524;color:#fff;padding:7px 12px;font-size:14px}header button.on{background:var(--ok)}
+#banner{display:none;background:var(--new);color:#fff;font-weight:800;text-align:center;padding:10px;font-size:18px;animation:bl 1s infinite;cursor:pointer}
+@keyframes bl{50%{opacity:.6}}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:12px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+.col h3{margin:0 0 8px;padding:8px 12px;border-radius:10px;color:#fff;display:flex;justify-content:space-between}
+.c-new h3{background:var(--new)}.c-prep h3{background:var(--pri)}.c-done h3{background:var(--ok)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.card.fresh{border:2px solid var(--new);box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font-size:22px;font-weight:900}.tag.dine{color:var(--new)}.tag.out{color:var(--pri)}
+.meta{color:var(--mut);font-size:13px;margin:2px 0 6px}
+.items{line-height:1.6;padding:8px;background:#fafaf9;border-radius:8px;font-size:15px}
+.items .d{font-size:13px;color:var(--mut)}
+.note{margin-top:6px;color:var(--bad);font-weight:700;font-size:14px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;margin-right:4px}
+.b-unpaid{background:#fee2e2;color:#991b1b}.b-paid{background:#dcfce7;color:#166534}.b-pe{background:#fef3c7;color:#92400e}
+.act{display:flex;gap:8px;margin-top:10px}.act button{flex:1;padding:14px;font-weight:800;font-size:16px;color:#fff}
+.a-prep{background:var(--pri)}.a-done{background:var(--ok)}.a-pay{background:var(--new)}.a-back{background:#d6d3d1!important;color:#44403c!important;flex:0 0 70px!important}
+.act button:disabled{opacity:.5}
+.empty{color:var(--mut);text-align:center;padding:20px}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:99;max-width:90vw}
+</style></head><body>
+<div id="login"><h2>訂單看板</h2><input id="key" type="password" placeholder="LINE_MENU_KEY（密鑰）" autocomplete="off"><div class="err" id="le"></div><button id="go">登入</button><div style="color:#78716c;font-size:12px;margin-top:10px">密鑰只存在這台裝置的瀏覽器裡</div></div>
+<div id="main" style="display:none">
+<header><b>🍳 訂單看板</b><small id="st"></small><small id="hd"></small><span class="sp"></span><button id="snd" class="on">🔔 提示音 開</button><button id="ref">重新整理</button><button id="out">登出</button></header>
+<div id="banner"></div>
+<div class="cols">
+<div class="col c-new"><h3><span>🆕 新進單</span><span id="n1">0</span></h3><div id="c1"></div></div>
+<div class="col c-prep"><h3><span>🔥 準備中</span><span id="n2">0</span></h3><div id="c2"></div></div>
+<div class="col c-done"><h3><span>✅ 已完成（24 小時內）</span><span id="n3">0</span></h3><div id="c3"></div></div>
+</div></div>
+<div id="toast"></div>
+<script>
+const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
+const POLL_MS=8000;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let KEY='',orders=[],known=null,fresh=new Set(),sound=true,timer=null,busy=false,ac=null,titleT=null;
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',3500)};
+// text/plain 避免 CORS 預檢（跟點餐頁相同）
+const post=async(action,o)=>(await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,key:KEY,...o})})).json();
+
+async function login(k){
+  k=(k||$('key').value).trim();$('le').textContent='';if(!k){$('le').textContent='請輸入密鑰';return}
+  $('go').disabled=true;
+  try{KEY=k;const d=await post('list_line_orders',{});
+    if(!d.ok){$('le').textContent=d.error||'登入失敗';KEY='';localStorage.removeItem('kb_key');return}
+    localStorage.setItem('kb_key',k);
+    try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+    if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
+    $('login').style.display='none';$('main').style.display='block';
+    apply(d.orders);timer=setInterval(()=>load(true),POLL_MS);
+    try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}
+  }catch(e){$('le').textContent='無法連線：'+e.message}
+  finally{$('go').disabled=false}
+}
+async function load(silent){
+  if(busy)return;
+  try{const d=await post('list_line_orders',{});
+    if(!d.ok){if(!silent)toast(d.error||'讀取失敗');return}
+    apply(d.orders);$('st').textContent='更新 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});
+  }catch(e){if(!silent)toast('讀取失敗：'+e.message)}
+}
+// 進單＝已驗證（非 HOLD）、非 ERROR 以外都算；HOLD（內用待驗證）還不顯示，驗證通過才會進來並響鈴
+const live=o=>o.status!=='HOLD';
+function apply(list){
+  orders=list;const cur=new Set(list.filter(live).map(o=>o.orderNo));
+  if(known===null)known=cur;
+  else{const nw=list.filter(o=>live(o)&&!known.has(o.orderNo)&&!o.kitchen);
+    if(nw.length){nw.forEach(o=>fresh.add(o.orderNo));alertNew(nw)}known=cur}
+  render();
+}
+function beep(){if(!sound||!ac)return;try{ac.resume();[0,.25,.5].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=t===.5?1100:880;o.connect(g);g.connect(ac.destination);
+  g.gain.setValueAtTime(.3,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.2);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.22)})}catch(e){}}
+const where=o=>o.table?'桌 '+o.table:'外帶';
+function alertNew(nw){
+  beep();const b=$('banner');b.style.display='block';b.textContent='🔔 新訂單：'+nw.map(o=>where(o)+' '+o.orderNo).join('、')+'（點此關閉）';
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification('🔔 新訂單',{body:nw.map(o=>where(o)+' $'+o.total).join('\n')})}catch(e){}
+  clearInterval(titleT);let n=0;titleT=setInterval(()=>{document.title=n++%2?'訂單看板':'🔔 新訂單！';if(n>20){clearInterval(titleT);document.title='訂單看板'}},800);
+}
+$('banner').onclick=()=>{$('banner').style.display='none';fresh.clear();render()};
+
+const hm=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('zh-TW',{hour12:false,hour:'2-digit',minute:'2-digit'})};
+function card(o,mode){
+  const dine=!!o.table;
+  const pay=dine?'':(o.paidAt?'<span class="badge b-paid">已付款</span>':'<span class="badge b-unpaid">未確認付款</span>');
+  const pr=o.status==='ERROR'?'<span class="badge b-pe">列印失敗</span>':'';
+  const items=o.lines.map(l=>`<div>${esc(l.name)} ×${l.qty}${l.detail&&l.detail.length?`<div class="d">${esc(l.detail.join('、'))}</div>`:''}</div>`).join('');
+  let btns='';
+  if(mode==='new')btns=`${!dine&&!o.paidAt?`<button class="a-pay" data-pay="${o.orderNo}">💰 確認付款</button>`:''}<button class="a-prep" data-s="${o.orderNo}|PREP">開始準備</button>`;
+  else if(mode==='prep')btns=`<button class="a-back" data-s="${o.orderNo}|NEW">退回</button><button class="a-done" data-s="${o.orderNo}|DONE">✅ 完成並通知客人</button>`;
+  const noti=mode==='done'?(o.kNotified==='1'?'<span class="badge b-paid">已通知客人</span>':o.kNotified?`<span class="badge b-unpaid">通知失敗：${esc(o.kNotified.slice(2))}</span>`:'<span class="badge b-pe">未通知</span>'):'';
+  return `<div class="card ${fresh.has(o.orderNo)?'fresh':''}"><div class="top"><span class="tag ${dine?'dine':'out'}">${esc(where(o))}</span><b style="color:var(--pri)">$${o.total}</b></div>
+  <div class="meta">${esc(o.orderNo)}・${hm(o.createdAt)} 下單・${esc(o.name)}${dine?'':'・取餐 '+esc(o.pickup)}</div>
+  <div class="meta">${pay}${pr}${noti}</div>
+  <div class="items">${items}</div>${o.note?`<div class="note">備註：${esc(o.note)}</div>`:''}
+  ${btns?`<div class="act">${btns}</div>`:''}</div>`}
+function render(){
+  const L=orders.filter(live);
+  const n=L.filter(o=>!o.kitchen).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
+  const p=L.filter(o=>o.kitchen==='PREP').sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
+  const d=L.filter(o=>o.kitchen==='DONE').sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+  const f=(el,cnt,l,m)=>{$(el).innerHTML=l.map(o=>card(o,m)).join('')||'<div class="empty">無</div>';$(cnt).textContent=l.length};
+  f('c1','n1',n,'new');f('c2','n2',p,'prep');f('c3','n3',d,'done');
+  const h=orders.filter(o=>o.status==='HOLD').length;$('hd').textContent=h?'內用待驗證 '+h:'';
+}
+async function setState(no,st){
+  const o=orders.find(x=>x.orderNo===no);if(!o)return;
+  if(st==='PREP'&&!o.table&&!o.paidAt&&!confirm('這張外帶單還沒確認付款，確定要開始準備？'))return;
+  if(st==='DONE'&&!confirm(no+' 完成？會用 LINE 通知客人。'))return;
+  busy=true;
+  try{const d=await post('set_line_kitchen',{orderNo:no,state:st});
+    if(!d.ok){toast(d.error||'更新失敗');return}
+    fresh.delete(no);
+    toast(st==='DONE'?(d.alreadyDone?'已經完成過了':d.notified?'✅ 已完成，LINE 已通知客人':'⚠️ 已完成，但通知失敗：'+(d.error||'')):st==='PREP'?'已改為準備中':'已退回新進單');
+  }catch(e){toast('網路異常：'+e.message)}
+  finally{busy=false}
+  load();
+}
+async function pay(no){
+  if(!confirm('確認已收到 '+no+' 的付款？會用 LINE 通知客人。'))return;
+  busy=true;
+  try{const d=await post('confirm_line_payment',{orderNo:no});
+    toast(d.ok?(d.alreadyPaid?'已確認過了':d.notified?'✅ 已確認付款並通知客人':'已記錄付款（未設 LINE_BOT_TOKEN，沒發通知）'):(d.error||'失敗'))}
+  catch(e){toast('網路異常：'+e.message)}
+  finally{busy=false}
+  load();
+}
+document.addEventListener('click',e=>{
+  const s=e.target.closest('[data-s]');if(s){const[no,st]=s.dataset.s.split('|');setState(no,st);return}
+  const p=e.target.closest('[data-pay]');if(p)pay(p.dataset.pay);
+});
+$('go').onclick=()=>login();$('key').onkeydown=e=>{if(e.key==='Enter')login()};
+$('ref').onclick=()=>load();
+$('out').onclick=()=>{localStorage.removeItem('kb_key');location.reload()};
+$('snd').onclick=()=>{sound=!sound;$('snd').className=sound?'on':'';$('snd').textContent='🔔 提示音 '+(sound?'開':'關');if(sound)beep()};
+const saved=localStorage.getItem('kb_key');if(saved)login(saved);
+</script></body></html>
