@@ -95,7 +95,14 @@ function card(o,done){
   const sub=[];if(c.no)sub.push(esc(o.orderNo));if(c.time)sub.push(hm(o.createdAt)+' 下單');
   if(o.table){if(c.nameD&&o.name)sub.push(esc(o.name))}
   else{if(c.pickup&&o.pickup)sub.push('取餐 '+esc(o.pickup));if(c.phone&&o.phone)sub.push(esc(o.phone))}
-  const ls=o.lines.map(l=>`<div class="l"><b>${esc(l.name)} ×${l.qty}</b>${c.detail&&l.detail&&l.detail.length?`<div class="d">${esc(l.detail.join('、'))}</div>`:''}</div>`).join('');
+  const ls=o.lines.map(l=>{
+    const steakSet=/牛排.*套餐|套餐.*牛排/.test(String(l.name||''));
+    const parts=Array.isArray(l.parts)?l.parts:[];
+    const picked=parts.map(p=>p&&p.name?(p.g?String(p.g)+'：':'')+String(p.name):'').filter(Boolean);
+    const details=picked.length?picked:(Array.isArray(l.detail)?l.detail:[]);
+    const showDetail=details.length&&(c.detail||steakSet);
+    return `<div class="l"><b>${esc(l.name)} ×${l.qty}</b>${showDetail?`<div class="d">${steakSet?'實際選擇：':''}${esc(details.join('、'))}</div>`:(steakSet?'<div class="d">牛排選擇未記錄於此訂單</div>':'')}</div>`;
+  }).join('');
   const act=done?`<button class="rb" data-back="${esc(o.orderNo)}">退回</button>`
     :`<button class="nb" data-done="${esc(o.orderNo)}" ${busy[o.orderNo]?'disabled':''}>${busy[o.orderNo]?'通知中…':'完成通知客人'}</button>`;
   const tag=done?'<span class="tag ok">已通知客人（客人頁面已顯示）</span>':'';
