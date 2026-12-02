@@ -282,7 +282,7 @@ function cartSheet(){
   ${S.err?`<p class="err">${esc(S.err)}</p>`:''}</div>
   <div class="sh-f"><button class="btn ok" data-act="submit" ${S.busy||!S.cart.length?'disabled':''}>${S.busy?'送出中…':'送出訂單'}</button></div></div></div>`;
 }
-function doneSheet(){const d=S.done;return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-b" style="text-align:center"><div style="font-size:44px">✅</div><h3>${DEMO?'體驗版：訂單未送出':'訂單已送出'}</h3>${S.table?`<div style="font-weight:800">桌號 ${esc(S.table)}</div>`:''}<div style="font-size:24px;font-weight:800">${esc(d.orderNumber||'')}</div>${d.verifyCode?`<div style="margin:12px 0;padding:14px;background:#fffbeb;border:2px dashed var(--pri);border-radius:14px"><div class="mut">驗證碼（請告訴店員）</div><div style="font-size:44px;font-weight:900;letter-spacing:8px;color:var(--pri)">${esc(d.verifyCode)}</div><div class="mut" style="font-size:13px">店員輸入驗證碼後才會開始製作，15 分鐘內有效</div></div>`:''}${DEMO?'<div style="margin:10px 0;padding:10px;background:#fef3c7;border-radius:10px;font-weight:700">🧪 這張單沒有真的送出，驗證碼是假的，不用告訴店員</div>':''}<p class="mut">${S.table?'請把驗證碼告訴店員，驗證後餐點才會送進廚房。<br>餐點好了這個頁面會通知您，請保持 LINE 點餐頁開啟。':'請記下訂單編號，取餐時請出示。<br>餐點好了這個頁面會通知您，請保持 LINE 點餐頁開啟。'}</p></div><div class="sh-f"><button class="btn" data-act="x">繼續瀏覽菜單</button></div></div></div>`}
+function doneSheet(){const d=S.done;return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-b" style="text-align:center"><div style="font-size:44px">✅</div><h3>${DEMO?'體驗版：訂單未送出':'訂單已送出'}</h3>${S.table?`<div style="font-weight:800">桌號 ${esc(S.table)}</div>`:''}<div style="font-size:24px;font-weight:800">${esc(d.orderNumber||'')}</div>${d.verifyCode?`<div style="margin:12px 0;padding:14px;background:#fffbeb;border:2px dashed var(--pri);border-radius:14px"><div class="mut">驗證碼（請告訴店員）</div><div style="font-size:44px;font-weight:900;letter-spacing:8px;color:var(--pri)">${esc(d.verifyCode)}</div><div class="mut" style="font-size:13px">店員輸入驗證碼後才會開始製作，15 分鐘內有效</div></div>`:''}${DEMO?'<div style="margin:10px 0;padding:10px;background:#fef3c7;border-radius:10px;font-weight:700">🧪 這張單沒有真的送出，驗證碼是假的，不用告訴店員</div>':''}<p class="mut">${S.table?'請把驗證碼告訴店員，驗證後餐點才會送進廚房。<br>餐點好了會在頁面右下角提醒並響鈴，請盡量保持此頁開啟。':'請記下訂單編號，取餐時請出示。<br>餐點好了會在頁面右下角提醒並響鈴，請盡量保持此頁開啟。'}</p></div><div class="sh-f"><button class="btn" data-act="x">繼續瀏覽菜單</button></div></div></div>`}
 function meSheet(){const m=S.me||{},d=m.data;let b;
   if(m.loading)b='<p class="mut" style="text-align:center">查詢中…</p>';
   else if(m.err)b=`<p class="err">${esc(m.err)}</p>`;
@@ -511,21 +511,50 @@ async function check(){
     }
   }finally{busy=false}
 }
-async function ready(no,table){
-  const pickupNo=String(no||'').split('-').pop();
-  const msg=table?('桌 '+table+' 請取餐並買單。本店不收服務費，用完餐請幫忙回收餐具'):'您的餐點好了，請來取餐';
-  const ref=table?('訂單 '+no):('取餐號 '+pickupNo);
-  try{if(canN()&&Notification.permission==='granted')new Notification('🍽️ 餐點好了',{body:msg+'\n'+ref})}catch(e){}
-  const ok=await startRing();
-  clearInterval(titleT);let n=0;titleT=setInterval(()=>{document.title=n++%2?'無名牛排 LINE 點餐':'🍽️ 餐點好了！'},800);
-  const d=document.createElement('div');
-  d.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:24px';
-  d.innerHTML='<div style="background:#fff;border-radius:20px;max-width:360px;width:100%;padding:28px 20px;text-align:center"><div style="font-size:56px">🍽️</div><h2 style="margin:8px 0">餐點好了！</h2><div style="color:#78716c;line-height:1.7">'+msg+'<br>'+ref+'</div><div style="color:#a8a29e;font-size:12px;margin-top:8px">'+(ok?'':'聲音被手機擋下，請調高媒體音量並關閉靜音。')+'</div><button style="margin-top:18px;width:100%;padding:14px;border:0;border-radius:10px;background:#b45309;color:#fff;font-weight:800;font-size:16px">知道了</button></div>';
-  d.querySelector('button').onclick=()=>{stopRing();clearInterval(titleT);document.title='無名牛排 LINE 點餐';d.remove()};
-  document.body.appendChild(d);
+// 取餐通知佇列：即使重新整理／暫時離開頁面，尚未按「知道了」的通知仍會保留。
+const PENDING_KEY='posline_pickup_pending',PENDING_TTL=24*3600*1000;
+const pendingLoad=()=>{try{return(JSON.parse(localStorage.getItem(PENDING_KEY)||'[]')||[]).filter(x=>x&&Date.now()-x.ts<PENDING_TTL)}catch(e){return[]}};
+const pendingSave=a=>{try{localStorage.setItem(PENDING_KEY,JSON.stringify(a))}catch(e){}};
+let toastBox=null,ringing=false;
+function pendingToast(){
+  let a=pendingLoad();
+  if(!a.length){if(toastBox)toastBox.remove();toastBox=null;stopRing();ringing=false;clearInterval(titleT);document.title='無名牛排 LINE 點餐';return}
+  const x=a[0],pickupNo=String(x.no||'').split('-').pop();
+  const msg=x.table?('桌 '+esc(x.table)+' 請取餐並買單。本店不收服務費，用完餐請幫忙回收餐具'):'您的餐點好了，請來取餐';
+  const ref=x.table?('訂單 '+esc(x.no)):('取餐號 '+esc(pickupNo));
+  if(!toastBox){
+    toastBox=document.createElement('div');
+    toastBox.style.cssText='position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:99999;width:min(370px,calc(100vw - 28px));background:#fff;color:#1c1917;border:2px solid #b45309;border-radius:18px;padding:17px 16px 14px;box-shadow:0 8px 32px rgba(0,0,0,.28);font-family:system-ui,"Microsoft JhengHei",sans-serif;';
+    document.body.appendChild(toastBox);
+  }
+  toastBox.innerHTML='<div style="display:flex;align-items:center;gap:9px;font-weight:900;font-size:19px;color:#92400e"><span style="font-size:27px">🍽️</span><span>餐點好了！</span></div>'
+    +'<div style="font-size:16px;line-height:1.65;margin:8px 0 12px">'+msg+'<br><b>'+ref+'</b>'+(a.length>1?'<br><small style="color:#78716c">另有 '+(a.length-1)+' 筆待確認通知</small>':'')+'</div>'
+    +'<button type="button" data-pickup-ack style="width:100%;padding:12px;border:0;border-radius:11px;background:#b45309;color:#fff;font-size:16px;font-weight:800">知道了</button>'
+    +'<div style="font-size:11px;color:#78716c;text-align:center;margin-top:7px">按下「知道了」即可停止鈴聲</div>';
+  const ack=toastBox.querySelector('[data-pickup-ack]');
+  ack.onclick=()=>{const now=pendingLoad();now.shift();pendingSave(now);if(now.length){pendingToast()}else{if(toastBox)toastBox.remove();toastBox=null;stopRing();ringing=false;clearInterval(titleT);document.title='無名牛排 LINE 點餐'}};
 }
+function presentPending(sendSystem){
+  const a=pendingLoad();pendingSave(a);if(!a.length)return;
+  const x=a[0],pickupNo=String(x.no||'').split('-').pop();
+  const msg=x.table?('桌 '+x.table+' 請取餐並買單。本店不收服務費，用完餐請幫忙回收餐具'):'您的餐點好了，請來取餐';
+  const ref=x.table?('訂單 '+x.no):('取餐號 '+pickupNo);
+  if(sendSystem&&!x.notified){
+    try{if(canN()&&Notification.permission==='granted'){new Notification('🍽️ 餐點好了',{body:msg+'\n'+ref,tag:'pickup-'+x.no});x.notified=true;pendingSave(a)}}catch(e){}
+  }
+  pendingToast();
+  if(!ringing){ringing=true;startRing()}
+  clearInterval(titleT);let n=0;titleT=setInterval(()=>{document.title=n++%2?'無名牛排 LINE 點餐':'🍽️ 餐點好了！'},800);
+}
+async function ready(no,table){
+  const a=pendingLoad();
+  if(!a.some(x=>String(x.no)===String(no))){a.push({no:String(no),table:table||'',ts:Date.now(),notified:false});pendingSave(a)}
+  presentPending(true);
+}
+// 重新開啟／回到點餐頁時，恢復尚未確認的取餐通知。
+if(pendingLoad().length)presentPending(false);
 setInterval(check,POLL);setTimeout(check,2000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();if(pendingLoad().length){ringing=false;presentPending(false)}}});
 })();
 </script>
 <!-- ===== 等候小視窗（v15）：有追蹤中的單就一直顯示，點不到、關不掉；餐點好了自動消失；同時保持螢幕常亮 ===== -->
