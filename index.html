@@ -495,7 +495,18 @@ chip.style.cssText='position:fixed;left:8px;bottom:78px;z-index:150;background:r
 chip.onclick=()=>{startRing();setTimeout(stopRing,1500)};
 document.body.appendChild(chip);
 const tm=()=>new Date().toLocaleTimeString('zh-TW',{hour12:false});
-const say=t=>{chip.textContent=t?t+' ·點我測試音效':'';chip.style.display=t?'block':'none'};
+// v20：小提示條與橘色橫幅都可以關；關掉＝停止追蹤這支手機上的單，之後不會再收到「餐點好了」的響鈴與通知，所以先跳確認
+window.__stopWatch=ask=>{
+  if(ask&&!window.confirm('關閉後，餐點好了就不會通知你（不響鈴、不跳通知）。\n\n確定要關閉嗎？'))return false;
+  save([]);say('');return true};
+const say=t=>{
+  chip.textContent='';
+  if(!t){chip.style.display='none';return}
+  const sp=document.createElement('span');sp.textContent=t+' ·點我測試音效';
+  const x=document.createElement('span');x.textContent='✕';x.setAttribute('aria-label','關閉');
+  x.style.cssText='margin-left:8px;padding:4px 8px;font-weight:700;border-left:1px solid rgba(255,255,255,.35)';
+  x.onclick=e=>{e.stopPropagation();window.__stopWatch(true)};
+  chip.append(sp,x);chip.style.display='block'};
 document.addEventListener('click',e=>{
   if(!e.target.closest('[data-act="submit"]'))return;
   if(canN()&&Notification.permission==='default'){try{const r=Notification.requestPermission();if(r&&r.catch)r.catch(()=>{})}catch(x){}}
@@ -582,8 +593,9 @@ const list=()=>{try{return(JSON.parse(localStorage.getItem(KEY)||'[]')||[]).filt
 const bx=document.createElement('div');
 bx.style.cssText='position:fixed;left:8px;bottom:112px;z-index:120;display:none;max-width:70vw;'
  +'background:#b45309;color:#fff;border-radius:14px;padding:8px 12px;font-size:13px;line-height:1.5;'
- +'box-shadow:0 3px 10px rgba(0,0,0,.35);pointer-events:none;';
+ +'box-shadow:0 3px 10px rgba(0,0,0,.35);';
 document.body.appendChild(bx);
+bx.addEventListener('click',e=>{if(e.target.closest('[data-x]')&&window.__stopWatch&&window.__stopWatch(true))tick()});
 let wl=null;
 async function keepAwake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -591,7 +603,10 @@ function tick(){
   const l=list();
   if(!l.length){bx.style.display='none';return}
   const ids=l.map(w=>w.table?('桌 '+esc(w.table)):('取餐號 '+esc(String(w.no).split('-').pop()))).join('、');
-  bx.innerHTML='<b>⏳ 餐點製作中</b><br>'+ids+'<br>請勿關閉此頁，好了會響鈴';
+  bx.innerHTML='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><b>⏳ 餐點製作中</b>'
+    +'<span data-x="1" role="button" aria-label="關閉" style="margin:-4px -6px 0 0;padding:4px 8px;font-weight:700;font-size:15px;cursor:pointer">✕</span></div>'
+    +ids+'<br>請勿關閉此頁，好了會響鈴'
+    +'<div style="font-size:11px;opacity:.85;margin-top:2px">按 ✕ 關閉後，就收不到餐點好了的通知</div>';
   bx.style.display='block';
   keepAwake();
 }
