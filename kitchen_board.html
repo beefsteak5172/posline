@@ -42,7 +42,7 @@ header .sp{flex:1}.hb{background:#292524;color:#fff;padding:10px 16px;border-rad
 <input id="pw" type="password" placeholder="密鑰" autocomplete="off"><button id="go">進入</button><div id="le" style="color:#dc2626;margin-top:10px;min-height:20px"></div></div>
 <div id="board" style="display:none">
 <header><h1>訂單看板</h1><span class="m" id="upd"></span><span class="hold" id="hold" style="display:none"></span><span class="sp"></span>
-<button class="hb on" id="snd">提示音 開</button><button class="hb" id="ref">重新整理</button><button class="hb" id="out">登出</button></header>
+<button class="hb on" id="snd">提示音 開</button><button class="hb" id="cfg">顯示設定</button><button class="hb" id="ref">重新整理</button><button class="hb" id="out">登出</button></header>
 <nav class="tabs"><button class="tab on" data-tab="new">新進單 <span id="cn">0</span></button><button class="tab" data-tab="done">已完成（24 小時內） <span id="cd">0</span></button></nav>
 <div class="wrap"><div id="lst"></div></div></div>
 <div id="toast"></div>
@@ -61,15 +61,36 @@ async function api(action,extra){
 function chime(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();[880,660].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.18;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.32)})}catch(e){}}
 function showLogin(msg){clearInterval(timer);$('board').style.display='none';$('login').style.display='block';$('le').textContent=msg||''}
 function logout(){try{localStorage.removeItem(KN)}catch(e){}KEY='';known=null;showLogin('')}
+const FIELDS=[['no','單號'],['time','下單時間'],['pickup','取餐時間（外帶）'],['nameT','外帶姓名'],['nameD','內用姓名（LINE 名稱）'],['phone','電話'],['detail','餐點選項細節'],['note','備註'],['price','金額']];
+const DEF={no:1,time:1,pickup:1,nameT:1,nameD:0,phone:0,detail:1,note:1,price:1,zoom:1};
+let cfg=Object.assign({},DEF);try{Object.assign(cfg,JSON.parse(localStorage.getItem('kb_cfg')||'{}'))}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem('kb_cfg',JSON.stringify(cfg))}catch(e){}};
 function card(o,done){
-  const title=o.table?'桌 '+esc(o.table):'外帶 '+esc(o.name||'');
-  const sub=[esc(o.orderNo),hm(o.createdAt)+' 下單'];if(!o.table&&o.pickup)sub.push('取餐 '+esc(o.pickup));
-  const ls=o.lines.map(l=>`<div class="l"><b>${esc(l.name)} ×${l.qty}</b>${l.detail&&l.detail.length?`<div class="d">${esc(l.detail.join('、'))}</div>`:''}</div>`).join('');
+  const c=cfg;
+  const title=o.table?'桌 '+esc(o.table):'外帶'+(c.nameT&&o.name?' '+esc(o.name):'');
+  const sub=[];if(c.no)sub.push(esc(o.orderNo));if(c.time)sub.push(hm(o.createdAt)+' 下單');
+  if(o.table){if(c.nameD&&o.name)sub.push(esc(o.name))}
+  else{if(c.pickup&&o.pickup)sub.push('取餐 '+esc(o.pickup));if(c.phone&&o.phone)sub.push(esc(o.phone))}
+  const ls=o.lines.map(l=>`<div class="l"><b>${esc(l.name)} ×${l.qty}</b>${c.detail&&l.detail&&l.detail.length?`<div class="d">${esc(l.detail.join('、'))}</div>`:''}</div>`).join('');
   const act=done?`<button class="rb" data-back="${esc(o.orderNo)}">退回</button>`
     :`<button class="nb" data-done="${esc(o.orderNo)}" ${busy[o.orderNo]?'disabled':''}>${busy[o.orderNo]?'通知中…':'完成通知客人'}</button>`;
   const tag=done?'<span class="tag ok">已通知客人（客人頁面已顯示）</span>':'';
-  return `<div class="card ${done?'done':'new'}"><div class="top"><span class="tb">${title}</span>${act}<span class="pr">$${o.total}</span></div>
-  <div class="meta">${sub.join('　')}</div><div class="ls">${ls}</div>${o.note?`<div class="note">備註：${esc(o.note)}</div>`:''}${tag}</div>`;
+  return `<div class="card ${done?'done':'new'}"><div class="top"><span class="tb">${title}</span>${act}${c.price?`<span class="pr">$${o.total}</span>`:''}</div>${sub.length?`<div class="meta">${sub.join('　')}</div>`:''}<div class="ls">${ls}</div>${c.note&&o.note?`<div class="note">備註：${esc(o.note)}</div>`:''}${tag}</div>`;
+}
+function openCfg(){
+  const old=document.getElementById('cfgov');if(old)old.remove();
+  const d=document.createElement('div');d.id='cfgov';
+  d.style.cssText='position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px';
+  d.innerHTML='<div style="background:#fff;border-radius:16px;max-width:380px;width:100%;padding:22px;max-height:92vh;overflow:auto"><h3 style="margin:0 0 10px">顯示設定</h3>'
+   +FIELDS.map(f=>'<label style="display:flex;gap:10px;align-items:center;padding:7px 0;font-size:17px"><input type="checkbox" data-k="'+f[0]+'" '+(cfg[f[0]]?'checked':'')+' style="width:20px;height:20px">'+f[1]+'</label>').join('')
+   +'<div style="margin:12px 0 6px;font-weight:700">文字大小</div><div style="display:flex;gap:8px;flex-wrap:wrap">'
+   +[['小',.85],['中',1],['大',1.2],['特大',1.4]].map(z=>'<button class="hb" data-z="'+z[1]+'" style="'+(+cfg.zoom===z[1]?'background:#2563eb':'')+'">'+z[0]+'</button>').join('')
+   +'</div><button class="hb on" id="cfgok" style="width:100%;margin-top:16px">完成</button></div>';
+  d.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){cfg[k]=e.target.checked?1:0;saveCfg();render()}});
+  d.addEventListener('click',e=>{const z=e.target.closest('[data-z]');
+    if(z){cfg.zoom=+z.dataset.z;saveCfg();render();openCfg();return}
+    if(e.target===d||e.target.id==='cfgok')d.remove()});
+  document.body.appendChild(d);
 }
 function render(){
   const holds=orders.filter(o=>o.status==='HOLD'&&Date.now()-Date.parse(o.createdAt)<=15*60000).length;
@@ -78,6 +99,7 @@ function render(){
   const dn=orders.filter(o=>o.status!=='HOLD'&&o.kitchen==='DONE').sort((a,b)=>a.createdAt<b.createdAt?1:-1);
   $('cn').textContent=act.length;$('cd').textContent=dn.length;
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  $('lst').style.zoom=cfg.zoom||1;
   $('lst').innerHTML=tab==='new'?(act.map(o=>card(o,false)).join('')||'<div class="empty">目前沒有新進單</div>'):(dn.map(o=>card(o,true)).join('')||'<div class="empty">還沒有完成的訂單</div>');
   $('upd').textContent='更新 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});
   const cur=new Set(act.map(o=>o.orderNo));
@@ -112,7 +134,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;history.replaceState(null,'',tab==='done'?'#done':location.pathname);render()}
 });
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent='提示音 '+(sound?'開':'關');$('snd').classList.toggle('on',sound);if(sound)chime()};
-$('ref').onclick=load;$('out').onclick=logout;
+$('ref').onclick=load;$('cfg').onclick=openCfg;$('out').onclick=logout;
 $('go').onclick=async()=>{const v=$('pw').value.trim();if(!v)return;KEY=v;
   const r=await api('list_line_orders').catch(()=>({ok:false,error:'網路異常'}));
   if(r.ok){try{localStorage.setItem(KN,KEY)}catch(e){}$('pw').value='';enter()}else{KEY='';$('le').textContent=r.error||'失敗'}};
