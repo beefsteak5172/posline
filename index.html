@@ -516,7 +516,14 @@ async function check(){
       try{r=await (await fetch(GAS,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'line_order_status',orderNo:w.no,idToken:tk,watch:w.wt||''})})).json()}catch(e){say('🔔 '+w.no+'：連線失敗 '+tm());continue}finally{clearTimeout(to)}
       if(r.off){say('🔔 點餐已暫停，通知暫停 '+tm());continue}
       if(!r.ok){say('🔔 '+w.no+'：'+(r.error||'錯誤')+' '+tm());if(/找不到|格式/.test(r.error||''))save(load().filter(x=>x.no!==w.no));continue}
-      say('🔔 追蹤 '+w.no+'：'+({WAIT:'等待中',PREP:'準備中',DONE:'完成'}[r.state]||r.state)+'（'+tm()+'）'+(w.wt?'':' [無追蹤碼]'));
+      // v19：內用單驗證逾時（EXPIRED）或靜默完成（END）→ 直接清掉追蹤，橫幅就不會一直掛著
+      if(r.state==='EXPIRED'||r.state==='END'){
+        save(load().filter(x=>x.no!==w.no));
+        say('');
+        if(r.state==='EXPIRED'){try{toast('桌 '+(r.table||w.table||'')+' 的訂單驗證逾時，已失效，請重新點餐')}catch(e){}}
+        continue}
+      {const L=load(),x=L.find(y=>y.no===w.no);if(x&&x.st!==r.state){x.st=r.state;save(L)}}   // 記下狀態，讓橫幅知道哪些還在待驗證
+      say('🔔 追蹤 '+w.no+'：'+({HOLD:'待店員驗證',WAIT:'等待中',PREP:'準備中',DONE:'完成'}[r.state]||r.state)+'（'+tm()+'）'+(w.wt?'':' [無追蹤碼]'));
       if(r.state==='DONE'){save(load().filter(x=>x.no!==w.no));ready(w.no,r.table||w.table)}
     }
   }finally{busy=false}
@@ -571,7 +578,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();i
 <script>
 (()=>{
 const KEY='posline_watch',TTL=6*3600*1000;
-const list=()=>{try{return(JSON.parse(localStorage.getItem(KEY)||'[]')||[]).filter(w=>Date.now()-w.ts<TTL)}catch(e){return[]}};
+const list=()=>{try{return(JSON.parse(localStorage.getItem(KEY)||'[]')||[]).filter(w=>Date.now()-w.ts<TTL&&w.st!=='HOLD')}catch(e){return[]}};
 const bx=document.createElement('div');
 bx.style.cssText='position:fixed;left:8px;bottom:112px;z-index:120;display:none;max-width:70vw;'
  +'background:#b45309;color:#fff;border-radius:14px;padding:8px 12px;font-size:13px;line-height:1.5;'
