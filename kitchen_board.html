@@ -36,19 +36,20 @@ header .sp{flex:1}.hb{background:#292524;color:#fff;padding:10px 16px;border-rad
 #login input{width:100%;padding:11px;border:1px solid #d6d3d1;border-radius:8px;margin:14px 0;font:inherit}
 #login button{width:100%;padding:12px;border-radius:10px;background:var(--pri);color:#fff;font-weight:800}
 #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:99}
+.tabs{display:flex;gap:10px;padding:14px 18px 0;max-width:900px;margin:0 auto}.tab{flex:1;padding:14px;border-radius:12px;font-weight:800;font-size:19px;background:#e7e5e4;color:#44403c}.tab span{margin-left:8px;background:rgba(0,0,0,.15);padding:2px 10px;border-radius:99px}.tab.on[data-tab=new]{background:var(--new);color:#fff}.tab.on[data-tab=done]{background:var(--ok);color:#fff}.wrap{max-width:900px;margin:0 auto;padding:14px 18px}
 </style></head><body>
 <div id="login" style="display:none"><h2 style="margin:0">訂單看板</h2><div style="color:#78716c;font-size:14px;margin-top:4px">這台裝置只需輸入一次</div>
 <input id="pw" type="password" placeholder="密鑰" autocomplete="off"><button id="go">進入</button><div id="le" style="color:#dc2626;margin-top:10px;min-height:20px"></div></div>
 <div id="board" style="display:none">
 <header><h1>訂單看板</h1><span class="m" id="upd"></span><span class="hold" id="hold" style="display:none"></span><span class="sp"></span>
 <button class="hb on" id="snd">提示音 開</button><button class="hb" id="ref">重新整理</button><button class="hb" id="out">登出</button></header>
-<div class="cols"><section><div class="ch n"><span>新進單</span><span id="cn">0</span></div><div id="ln"></div></section>
-<section><div class="ch d"><span>已完成（24 小時內）</span><span id="cd">0</span></div><div id="ld"></div></section></div></div>
+<nav class="tabs"><button class="tab on" data-tab="new">新進單 <span id="cn">0</span></button><button class="tab" data-tab="done">已完成（24 小時內） <span id="cd">0</span></button></nav>
+<div class="wrap"><div id="lst"></div></div></div>
 <div id="toast"></div>
 <script>
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
 const KN='kb_key',$=id=>document.getElementById(id);
-let KEY='',orders=[],known=null,sound=true,busy={},ac=null,timer=null;
+let tab=location.hash==='#done'?'done':'new',KEY='',orders=[],known=null,sound=true,busy={},ac=null,timer=null;
 try{KEY=localStorage.getItem(KN)||''}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',2600)};
@@ -66,8 +67,7 @@ function card(o,done){
   const ls=o.lines.map(l=>`<div class="l"><b>${esc(l.name)} ×${l.qty}</b>${l.detail&&l.detail.length?`<div class="d">${esc(l.detail.join('、'))}</div>`:''}</div>`).join('');
   const act=done?`<button class="rb" data-back="${esc(o.orderNo)}">退回</button>`
     :`<button class="nb" data-done="${esc(o.orderNo)}" ${busy[o.orderNo]?'disabled':''}>${busy[o.orderNo]?'通知中…':'完成通知客人'}</button>`;
-  let tag='';
-  if(done){const k=o.kNotified;tag=k==='1'?'<span class="tag ok">已通知客人</span>':(k&&k.indexOf('0:')===0?`<span class="tag bad">通知失敗：${esc(k.slice(2))}</span>`:'')}
+  const tag=done?'<span class="tag ok">已通知客人（客人頁面已顯示）</span>':'';
   return `<div class="card ${done?'done':'new'}"><div class="top"><span class="tb">${title}</span>${act}<span class="pr">$${o.total}</span></div>
   <div class="meta">${sub.join('　')}</div><div class="ls">${ls}</div>${o.note?`<div class="note">備註：${esc(o.note)}</div>`:''}${tag}</div>`;
 }
@@ -77,8 +77,8 @@ function render(){
   const act=orders.filter(o=>o.status!=='HOLD'&&o.kitchen!=='DONE').sort((a,b)=>a.createdAt<b.createdAt?-1:1);
   const dn=orders.filter(o=>o.status!=='HOLD'&&o.kitchen==='DONE').sort((a,b)=>a.createdAt<b.createdAt?1:-1);
   $('cn').textContent=act.length;$('cd').textContent=dn.length;
-  $('ln').innerHTML=act.map(o=>card(o,false)).join('')||'<div class="empty">目前沒有新進單</div>';
-  $('ld').innerHTML=dn.map(o=>card(o,true)).join('')||'<div class="empty">還沒有完成的訂單</div>';
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  $('lst').innerHTML=tab==='new'?(act.map(o=>card(o,false)).join('')||'<div class="empty">目前沒有新進單</div>'):(dn.map(o=>card(o,true)).join('')||'<div class="empty">還沒有完成的訂單</div>');
   $('upd').textContent='更新 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});
   const cur=new Set(act.map(o=>o.orderNo));
   if(known&&sound&&act.some(o=>!known.has(o.orderNo)))chime();
@@ -101,7 +101,7 @@ async function setState(no,state){
   try{
     const r=await api('set_line_kitchen',{orderNo:no,state});
     if(!r.ok)toast(r.error||'操作失敗');
-    else if(state==='DONE')toast(r.notified===false&&r.error?'已完成，但 LINE 通知失敗：'+r.error:'已通知客人');
+    else if(state==='DONE')toast('已通知客人');
   }catch(e){toast('網路異常')}
   delete busy[no];await load();
 }
@@ -109,6 +109,7 @@ document.addEventListener('click',e=>{
   const d=e.target.closest('[data-done]'),b=e.target.closest('[data-back]');
   if(d&&!busy[d.dataset.done])setState(d.dataset.done,'DONE');
   if(b)setState(b.dataset.back,'NEW');
+  const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;history.replaceState(null,'',tab==='done'?'#done':location.pathname);render()}
 });
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent='提示音 '+(sound?'開':'關');$('snd').classList.toggle('on',sound);if(sound)chime()};
 $('ref').onclick=load;$('out').onclick=logout;
