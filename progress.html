@@ -245,7 +245,8 @@ $('app').addEventListener('click',e=>{
 });
 $('back').onclick=()=>{
   try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){history.back();return}}catch(e){}
-  location.href='./';
+  let h='';try{h=localStorage.getItem('posline_home')||''}catch(e){}
+  location.href=h||'./';
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake();poll()}});
 window.addEventListener('storage',render);
