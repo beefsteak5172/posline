@@ -24,6 +24,7 @@ header .sp{flex:1}.hb{background:#292524;color:#fff;padding:10px 16px;border-rad
 .tb{font-size:26px;font-weight:900;color:var(--new)}.card.done .tb{color:var(--ok)}
 .nb{background:var(--ok);color:#fff;font-weight:800;font-size:14px;padding:6px 12px;border-radius:99px;white-space:nowrap}
 .nb:disabled{background:#a8a29e}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.nb{background:#b45309}.quiet{background:#e7e5e4;color:#44403c;font-weight:800;font-size:14px;padding:6px 10px;border-radius:99px;white-space:nowrap}.quiet:disabled{opacity:.65}
 .rb{background:#e7e5e4;color:#44403c;font-weight:700;font-size:13px;padding:5px 10px;border-radius:99px}
 .pr{margin-left:auto;font-size:20px;font-weight:800;color:var(--pri)}
 .meta{color:var(--mut);font-size:14px;margin:4px 0 8px}
@@ -44,7 +45,7 @@ header .sp{flex:1}.hb{background:#292524;color:#fff;padding:10px 16px;border-rad
 <div id="board" style="display:none">
 <header><h1>訂單看板</h1><span class="m" id="upd"></span><span class="hold" id="hold" style="display:none"></span><span class="sp"></span>
 <button class="hb on" id="snd">提示音 開</button><button class="hb" id="cfg">顯示設定</button><button class="hb" id="ref">重新整理</button><button class="hb" id="out">登出</button></header>
-<nav class="tabs"><button class="tab on" data-tab="new">新進單 <span id="cn">0</span></button><button class="tab" data-tab="done">已完成（依日期） <span id="cd">0</span></button></nav>
+<nav class="tabs"><button class="tab on" data-tab="new">新進單 <span id="cn">0</span></button><button class="tab" data-tab="done">已完成（含未通知） <span id="cd">0</span></button></nav>
 <div class="wrap"><div id="historyTools" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px">
   <label style="font-weight:700">分類
     <select id="historyPeriod" style="font:inherit;padding:8px;border:1px solid #d6d3d1;border-radius:8px"><option value="day">日</option><option value="month">月</option><option value="year">年</option></select>
@@ -76,7 +77,7 @@ function csvCell(value){let s=String(value==null?'':value);if(/^[=+@\-]/.test(s)
 function exportHistory(){
   if(!orders.length){toast('目前沒有可匯出的已完成訂單');return}
   const rows=[['訂單編號','下單時間','桌號','取餐號','姓名','電話','取餐資訊','品項','備註','金額','看板狀態']];
-  orders.forEach(o=>rows.push([o.orderNo,o.createdAt,o.table||'',String(o.orderNo||'').split('-').pop(),o.name||'',o.phone||'',o.pickup||'',(o.lines||[]).map(l=>l.name+' ×'+l.qty+(l.detail&&l.detail.length?'（'+l.detail.join('、')+'）':'')).join('；'),o.note||'',o.total||0,o.kitchen||'']));
+  orders.forEach(o=>rows.push([o.orderNo,o.createdAt,o.table||'',String(o.orderNo||'').split('-').pop(),o.name||'',o.phone||'',o.pickup||'',(o.lines||[]).map(l=>l.name+' ×'+l.qty+(l.detail&&l.detail.length?'（'+l.detail.join('、')+'）':'')).join('；'),o.note||'',o.total||0,(o.kitchen==='DONE'?'已通知客人':o.kitchen==='COMPLETE'?'已完成（未通知）':o.kitchen||'')]));
   const csv='\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   const q=historyQuery();a.href=url;a.download='LINE已完成訂單_'+q.period+'_'+q.date+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -118,9 +119,11 @@ function card(o,done){
     const showDetail=details.length&&(c.detail||steakSet);
     return `<div class="l"><b>${esc(l.name)} ×${l.qty}</b>${showDetail?`<div class="d">${steakSet?'實際牛排：':''}${esc(details.join('、'))}</div>`:(steakSet?'<div class="d">未找到牛排品項</div>':'')}</div>`;
   }).join('');
-  const act=done?`<button class="rb" data-back="${esc(o.orderNo)}">退回</button>`
-    :`<button class="nb" data-done="${esc(o.orderNo)}" ${busy[o.orderNo]?'disabled':''}>${busy[o.orderNo]?'通知中…':'完成通知客人'}</button>`;
-  const tag=done?'<span class="tag ok">已通知客人（客人頁面已顯示）</span>':'';
+  const waiting=!!busy[o.orderNo];
+  const act=done
+    ?`<div class="actions">${o.kitchen==='DONE'?'':`<button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button>`}<button class="rb" data-back="${esc(o.orderNo)}">退回新進</button></div>`
+    :`<div class="actions"><button class="quiet" data-complete="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'完成（靜默）'}</button><button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button></div>`;
+  const tag=done?(o.kitchen==='DONE'?'<span class="tag ok">已通知客人（客人頁保持開啟時會響鈴）</span>':'<span class="tag bad">已完成，尚未通知客人</span>'):'';
   return `<div class="card ${done?'done':'new'}"><div class="top"><span class="tb">${title}</span>${act}${c.price?`<span class="pr">$${o.total}</span>`:''}</div>${sub.length?`<div class="meta">${sub.join('　')}</div>`:''}<div class="ls">${ls}</div>${c.note&&o.note?`<div class="note">備註：${esc(o.note)}</div>`:''}${tag}</div>`;
 }
 function openCfg(){
@@ -144,8 +147,8 @@ function render(){
   $('hold').style.display=tab==='new'&&holds?'':'none';$('hold').textContent='內用待驗證 '+holds;
   $('historyTools').style.display=tab==='done'?'flex':'none';
   $('historyCount').textContent=tab==='done'?'共 '+orders.length+' 筆已完成':'';
-  const act=orders.filter(o=>o.status!=='HOLD'&&o.kitchen!=='DONE').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
-  const dn=orders.filter(o=>o.status!=='HOLD'&&o.kitchen==='DONE').sort((a,b)=>a.createdAt<b.createdAt?1:-1);
+  const act=orders.filter(o=>o.status!=='HOLD'&&o.kitchen!=='COMPLETE'&&o.kitchen!=='DONE').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  const dn=orders.filter(o=>o.status!=='HOLD'&&(o.kitchen==='COMPLETE'||o.kitchen==='DONE')).sort((a,b)=>a.createdAt<b.createdAt?1:-1);
   $('cn').textContent=act.length;$('cd').textContent=dn.length;
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   $('lst').style.zoom=cfg.zoom||1;
@@ -170,18 +173,21 @@ async function enter(){
   clearInterval(timer);timer=setInterval(()=>{if(tab==='new')load()},8000);
 }
 async function setState(no,state){
-  busy[no]=true;render();
+  busy[no]=state;render();
   try{
     const r=await api('set_line_kitchen',{orderNo:no,state});
     if(!r.ok)toast(r.error||'操作失敗');
-    else if(state==='DONE')toast('已通知客人');
+    else if(state==='DONE')toast('已通知客人；客人頁保持開啟時會響鈴提醒');
+    else if(state==='COMPLETE')toast('已完成（未通知客人）');
+    else if(state==='NEW')toast('已退回新進單');
   }catch(e){toast('網路異常')}
   delete busy[no];await load();
 }
 document.addEventListener('click',e=>{
-  const d=e.target.closest('[data-done]'),b=e.target.closest('[data-back]');
-  if(d&&!busy[d.dataset.done])setState(d.dataset.done,'DONE');
-  if(b)setState(b.dataset.back,'NEW');
+  const c=e.target.closest('[data-complete]'),n=e.target.closest('[data-notify]'),b=e.target.closest('[data-back]');
+  if(c){if(!busy[c.dataset.complete])setState(c.dataset.complete,'COMPLETE');return}
+  if(n){if(!busy[n.dataset.notify])setState(n.dataset.notify,'DONE');return}
+  if(b){if(!busy[b.dataset.back])setState(b.dataset.back,'NEW');return}
   const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;history.replaceState(null,'',tab==='done'?'#done':location.pathname);render();load()}
 });
 $('historyPeriod').addEventListener('change',()=>{if(tab==='done')load()});
