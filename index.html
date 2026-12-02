@@ -86,7 +86,7 @@ const TABLE=(()=>{try{const q=new URLSearchParams(location.search);let t=q.get('
   return t}catch(e){return ''}})();
 const DEMO=TABLE==='TEST';   // 桌號 TEST＝體驗版：整個流程照跑，但最後不會真的送單，只顯示假的驗證碼
 const S={table:TABLE,menu:null,cat:'',cart:[],sel:null,sheet:'',started:false,busy:false,err:'',done:null,infoOpen:undefined,me:null,friend:null,q:'',fs:false,user:{id:'',name:''},form:{phone:'',date:'',time:'',note:''}};
-const act=a=>(a||[]).filter(x=>x.active!==false);
+const act=a=>(a||[]).filter(x=>x.active!==false&&x.isAvailable!==false&&x.isHidden!==true);
 const cats=()=>[...new Set(S.menu.items.map(i=>i.category||'其他'))];
 // 任選方案（POS 品項的 pickTiers，例：任選3樣$529／任選4樣$629）：規格變成「選 N 樣」，整組固定總價
 const tiers=it=>(Array.isArray(it.pickTiers)?it.pickTiers:[]).map(t=>({n:Math.floor(Number(t.n)),price:Math.round(Number(t.price))})).filter(t=>t.n>=1&&t.price>0).sort((a,b)=>a.n-b.n);
@@ -122,7 +122,7 @@ function blockOutside(){
 async function refreshFriend(){try{if(typeof liff!=='undefined'&&liff.isInClient&&liff.isInClient()){const f=await liff.getFriendship();S.friend=!!f.friendFlag}}catch(e){}}   // 查是否已加官方帳號好友（v13：只記錄，不再擋單）
 async function loadMenu(){
   try{
-    const r=await (await fetch(GAS+'?action=get_line_menu')).json();
+    const r=await (await fetch(GAS+'?action=get_line_menu&_='+Date.now(),{cache:'no-store'})).json();
     if(!r.ok)throw new Error(r.error||'無菜單');
     if(r.ordering===false){$('app').innerHTML='<div style="padding:40px 24px;text-align:center"><div style="font-size:44px">⏸️</div><h3>目前暫停 LINE 點餐</h3><p class="mut">請洽店員現場點餐，謝謝您。</p></div>';return}
     const m=r.menu;
