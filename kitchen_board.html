@@ -98,10 +98,25 @@ function card(o,done){
   const ls=o.lines.map(l=>{
     const steakSet=/牛排.*套餐|套餐.*牛排/.test(String(l.name||''));
     const parts=Array.isArray(l.parts)?l.parts:[];
-    const picked=parts.map(p=>p&&p.name?(p.g?String(p.g)+'：':'')+String(p.name):'').filter(Boolean);
-    const details=picked.length?picked:(Array.isArray(l.detail)?l.detail:[]);
+    let details;
+    if(steakSet){
+      // 套餐只顯示主要牛排；排除熟度、醬料、附餐、飲料等選項。
+      const steakWords=/牛排|菲力|沙朗|紐約客|肋眼|板腱|牛小排|嫩肩|和牛|霜降|肩胛|丁骨|t骨|西冷|翼板|牛肉/i;
+      const exclude=/飲料|飲品|喝的|附餐|配餐|熟度|醬|湯|沙拉|甜點|飲料|薯條|麵包|白飯|飯類|加購|副餐/;
+      const chosen=parts.filter(p=>{
+        if(!p||!p.name)return false;
+        const group=String(p.g||''),name=String(p.name||'');
+        if(exclude.test(group)||exclude.test(name))return false;
+        return steakWords.test(name)||/牛排|主餐|主菜|肉品|肉類/.test(group);
+      }).map(p=>String(p.name));
+      const fallback=(Array.isArray(l.detail)?l.detail:[]).filter(x=>steakWords.test(String(x))&&!exclude.test(String(x)));
+      details=[...new Set(chosen.length?chosen:fallback)];
+    }else{
+      const picked=parts.map(p=>p&&p.name?(p.g?String(p.g)+'：':'')+String(p.name):'').filter(Boolean);
+      details=picked.length?picked:(Array.isArray(l.detail)?l.detail:[]);
+    }
     const showDetail=details.length&&(c.detail||steakSet);
-    return `<div class="l"><b>${esc(l.name)} ×${l.qty}</b>${showDetail?`<div class="d">${steakSet?'實際選擇：':''}${esc(details.join('、'))}</div>`:(steakSet?'<div class="d">牛排選擇未記錄於此訂單</div>':'')}</div>`;
+    return `<div class="l"><b>${esc(l.name)} ×${l.qty}</b>${showDetail?`<div class="d">${steakSet?'實際牛排：':''}${esc(details.join('、'))}</div>`:(steakSet?'<div class="d">未找到牛排品項</div>':'')}</div>`;
   }).join('');
   const act=done?`<button class="rb" data-back="${esc(o.orderNo)}">退回</button>`
     :`<button class="nb" data-done="${esc(o.orderNo)}" ${busy[o.orderNo]?'disabled':''}>${busy[o.orderNo]?'通知中…':'完成通知客人'}</button>`;
