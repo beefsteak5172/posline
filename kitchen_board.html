@@ -200,7 +200,7 @@ function card(o,done){
   const act=done
     ?`<div class="actions">${o.kitchen==='DONE'?'':`<button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button>`}<button class="rb" data-back="${esc(o.orderNo)}">退回新進</button></div>`
     :`<div class="actions"><button class="quiet" data-complete="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'完成（靜默）'}</button><button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button></div>`;
-  const tag=done?(o.kitchen==='DONE'?'<span class="tag ok">已通知客人（客人頁保持開啟時會響鈴）</span>':'<span class="tag bad">已完成，尚未通知客人</span>'):'';
+  const tag=done?(o.kitchen==='DONE'?'<span class="tag ok">已通知客人（客人頁開啟時會顯示浮動提醒）</span>':'<span class="tag bad">已完成，尚未通知客人</span>'):'';
   return `<div class="card ${done?'done':'new'}"><div class="top"><span class="tb">${title}</span>${act}${c.price?`<span class="pr">$${o.total}</span>`:''}</div>${sub.length?`<div class="meta">${sub.join('　')}</div>`:''}<div class="ls">${ls}</div>${c.note&&o.note?`<div class="note">備註：${esc(o.note)}</div>`:''}${tag}</div>`;
 }
 function openCfg(){
@@ -267,7 +267,7 @@ async function setState(no,state){
   try{
     const r=await api('set_line_kitchen',{orderNo:no,state});
     if(!r.ok)toast(r.error||'操作失敗');
-    else if(state==='DONE')toast('已通知客人；客人頁保持開啟時會響鈴提醒');
+    else if(state==='DONE')toast('已標記通知；客人頁開啟時會跳出右下角提醒並響鈴');
     else if(state==='COMPLETE')toast('已完成（未通知客人），可在「已完成」分頁查看');
     else if(state==='NEW')toast('已退回新進單');
   }catch(e){toast('網路異常')}
