@@ -36,7 +36,8 @@ header .sp{flex:1}.hb{background:#292524;color:#fff;padding:10px 16px;border-rad
 #login input{width:100%;padding:11px;border:1px solid #d6d3d1;border-radius:8px;margin:14px 0;font:inherit}
 #login button{width:100%;padding:12px;border-radius:10px;background:var(--pri);color:#fff;font-weight:800}
 #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:99}
-.tabs{display:flex;gap:10px;padding:14px 18px 0;max-width:900px;margin:0 auto}.tab{flex:1;padding:14px;border-radius:12px;font-weight:800;font-size:19px;background:#e7e5e4;color:#44403c}.tab span{margin-left:8px;background:rgba(0,0,0,.15);padding:2px 10px;border-radius:99px}.tab.on[data-tab=new]{background:var(--new);color:#fff}.tab.on[data-tab=done]{background:var(--ok);color:#fff}.wrap{max-width:900px;margin:0 auto;padding:14px 18px}
+.tabs{display:flex;gap:10px;padding:14px 18px 0;max-width:1400px;margin:0 auto}.tab{flex:1;padding:14px;border-radius:12px;font-weight:800;font-size:19px;background:#e7e5e4;color:#44403c}.tab span{margin-left:8px;background:rgba(0,0,0,.15);padding:2px 10px;border-radius:99px}.tab.on[data-tab=new]{background:var(--new);color:#fff}.tab.on[data-tab=done]{background:var(--ok);color:#fff}.wrap{max-width:1400px;margin:0 auto;padding:14px 18px}
+#lst{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:12px}.card{margin-bottom:0}.pn{display:inline-block;vertical-align:middle;margin-left:8px;padding:4px 9px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:14px;font-weight:800;white-space:nowrap}@media(max-width:640px){#lst{grid-template-columns:1fr!important}}
 </style></head><body>
 <div id="login" style="display:none"><h2 style="margin:0">訂單看板</h2><div style="color:#78716c;font-size:14px;margin-top:4px">這台裝置只需輸入一次</div>
 <input id="pw" type="password" placeholder="密鑰" autocomplete="off"><button id="go">進入</button><div id="le" style="color:#dc2626;margin-top:10px;min-height:20px"></div></div>
@@ -62,12 +63,13 @@ function chime(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)
 function showLogin(msg){clearInterval(timer);$('board').style.display='none';$('login').style.display='block';$('le').textContent=msg||''}
 function logout(){try{localStorage.removeItem(KN)}catch(e){}KEY='';known=null;showLogin('')}
 const FIELDS=[['no','單號'],['time','下單時間'],['pickup','取餐時間（外帶）'],['nameT','外帶姓名'],['nameD','內用姓名（LINE 名稱）'],['phone','電話'],['detail','餐點選項細節'],['note','備註'],['price','金額']];
-const DEF={no:1,time:1,pickup:1,nameT:1,nameD:0,phone:0,detail:1,note:1,price:1,zoom:1};
+const DEF={no:1,time:1,pickup:1,nameT:1,nameD:0,phone:0,detail:1,note:1,price:1,zoom:1,cols:1};
 let cfg=Object.assign({},DEF);try{Object.assign(cfg,JSON.parse(localStorage.getItem('kb_cfg')||'{}'))}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem('kb_cfg',JSON.stringify(cfg))}catch(e){}};
 function card(o,done){
   const c=cfg;
-  const title=o.table?'桌 '+esc(o.table):'外帶'+(c.nameT&&o.name?' '+esc(o.name):'');
+  const pickupNo=String(o.orderNo||'').split('-').pop();
+  const title=o.table?'桌 '+esc(o.table)+'<span class="pn">取餐號 '+esc(pickupNo)+'</span>':'外帶'+(c.nameT&&o.name?' '+esc(o.name):'');
   const sub=[];if(c.no)sub.push(esc(o.orderNo));if(c.time)sub.push(hm(o.createdAt)+' 下單');
   if(o.table){if(c.nameD&&o.name)sub.push(esc(o.name))}
   else{if(c.pickup&&o.pickup)sub.push('取餐 '+esc(o.pickup));if(c.phone&&o.phone)sub.push(esc(o.phone))}
@@ -83,10 +85,11 @@ function openCfg(){
   d.style.cssText='position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px';
   d.innerHTML='<div style="background:#fff;border-radius:16px;max-width:380px;width:100%;padding:22px;max-height:92vh;overflow:auto"><h3 style="margin:0 0 10px">顯示設定</h3>'
    +FIELDS.map(f=>'<label style="display:flex;gap:10px;align-items:center;padding:7px 0;font-size:17px"><input type="checkbox" data-k="'+f[0]+'" '+(cfg[f[0]]?'checked':'')+' style="width:20px;height:20px">'+f[1]+'</label>').join('')
+   +'<label style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;font-size:17px;font-weight:700">訂單欄數<select data-k="cols" style="font:inherit;padding:7px 10px;border:1px solid #d6d3d1;border-radius:8px">'+[1,2,3,4].map(n=>'<option value="'+n+'" '+(Number(cfg.cols)===n?'selected':'')+'>'+n+' 欄</option>').join('')+'</select></label>'
    +'<div style="margin:12px 0 6px;font-weight:700">文字大小</div><div style="display:flex;gap:8px;flex-wrap:wrap">'
    +[['小',.85],['中',1],['大',1.2],['特大',1.4]].map(z=>'<button class="hb" data-z="'+z[1]+'" style="'+(+cfg.zoom===z[1]?'background:#2563eb':'')+'">'+z[0]+'</button>').join('')
    +'</div><button class="hb on" id="cfgok" style="width:100%;margin-top:16px">完成</button></div>';
-  d.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){cfg[k]=e.target.checked?1:0;saveCfg();render()}});
+  d.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){cfg[k]=e.target.type==='checkbox'?(e.target.checked?1:0):Number(e.target.value);saveCfg();render()}});
   d.addEventListener('click',e=>{const z=e.target.closest('[data-z]');
     if(z){cfg.zoom=+z.dataset.z;saveCfg();render();openCfg();return}
     if(e.target===d||e.target.id==='cfgok')d.remove()});
@@ -95,11 +98,12 @@ function openCfg(){
 function render(){
   const holds=orders.filter(o=>o.status==='HOLD'&&Date.now()-Date.parse(o.createdAt)<=15*60000).length;
   $('hold').style.display=holds?'':'none';$('hold').textContent='內用待驗證 '+holds;
-  const act=orders.filter(o=>o.status!=='HOLD'&&o.kitchen!=='DONE').sort((a,b)=>a.createdAt<b.createdAt?-1:1);
+  const act=orders.filter(o=>o.status!=='HOLD'&&o.kitchen!=='DONE').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
   const dn=orders.filter(o=>o.status!=='HOLD'&&o.kitchen==='DONE').sort((a,b)=>a.createdAt<b.createdAt?1:-1);
   $('cn').textContent=act.length;$('cd').textContent=dn.length;
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   $('lst').style.zoom=cfg.zoom||1;
+  $('lst').style.setProperty('--cols',String(Math.max(1,Math.min(4,Number(cfg.cols)||1))));
   $('lst').innerHTML=tab==='new'?(act.map(o=>card(o,false)).join('')||'<div class="empty">目前沒有新進單</div>'):(dn.map(o=>card(o,true)).join('')||'<div class="empty">還沒有完成的訂單</div>');
   $('upd').textContent='更新 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});
   const cur=new Set(act.map(o=>o.orderNo));
