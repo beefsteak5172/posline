@@ -57,7 +57,7 @@ table.rp tr.sel td{background:#eff6ff}
 <input id="pw" type="password" placeholder="密鑰" autocomplete="off"><button id="go">進入</button><div id="le" style="color:#dc2626;margin-top:10px;min-height:20px"></div></div>
 <div id="board" style="display:none">
 <header><h1>訂單看板</h1><span class="m" id="upd"></span><span class="hold" id="hold" style="display:none"></span><span class="sp"></span>
-<button class="hb on" id="snd">提示音 開</button><button class="hb" id="cfg">顯示設定</button><button class="hb" id="ref">重新整理</button><button class="hb" id="out">登出</button></header>
+<button class="hb on" id="snd">提示音 開</button><button class="hb" id="pushBtn">推播通知</button><button class="hb" id="pushTest" style="display:none">測試推播</button><button class="hb" id="cfg">顯示設定</button><button class="hb" id="ref">重新整理</button><button class="hb" id="out">登出</button></header>
 <nav class="tabs"><button class="tab on" data-tab="new">新進單 <span id="cn">0</span></button><button class="tab" data-tab="finished">已完成 <span id="cf">0</span></button><button class="tab" data-tab="done">已完成報表 <span id="cd">0</span></button></nav>
 <div class="wrap"><div id="historyTools" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px">
   <label>檢視
@@ -77,6 +77,7 @@ table.rp tr.sel td{background:#eff6ff}
 <div id="toast"></div>
 <script>
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
+const BVER='2026-12-02-v17-boardpush';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
 let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null;
 try{KEY=localStorage.getItem(KN)||''}catch(e){}
@@ -85,7 +86,7 @@ $('historyDate').value=todayLocal();
 let rate=35;try{const r=parseFloat(localStorage.getItem('kb_rate'));if(r>=0&&r<=100)rate=r}catch(e){}
 $('costRate').value=rate;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',2600)};
+const toast=(m,ms)=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',ms||2600)};
 const hm=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})};
 const fm=n=>Number(n||0).toLocaleString('en-US');
 async function api(action,extra){
@@ -239,7 +240,7 @@ function render(){
       ?(dn.map(o=>card(o,true)).join('')||'<div class="empty">最近 24 小時沒有已完成的單</div>')
       :(act.map(o=>card(o,false)).join('')||'<div class="empty">目前沒有新進單</div>');
   }
-  $('upd').textContent='更新 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});
+  $('upd').textContent='更新 '+new Date().toLocaleTimeString('zh-TW',{hour12:false})+'　'+BVER;
   if(!isDone){const cur=new Set(act.map(o=>o.orderNo));
     if(known&&sound&&act.some(o=>!known.has(o.orderNo)))chime();
     known=cur}
@@ -261,6 +262,7 @@ async function enter(){
   $('login').style.display='none';$('board').style.display='block';
   if(!(await load()))return;
   clearInterval(timer);timer=setInterval(()=>{if(tab!=='done')load()},8000);   // 新進單、已完成都自動更新；報表不自動更新
+  if(window.fcmAuto)window.fcmAuto();   // v17：這台裝置如果已開啟推播，登入後自動重新登記
 }
 async function setState(no,state){
   busy[no]=state;render();
@@ -297,4 +299,89 @@ $('go').onclick=async()=>{const v=$('pw').value.trim();if(!v)return;KEY=v;
   if(r.ok){try{localStorage.setItem(KN,KEY)}catch(e){}$('pw').value='';enter()}else{KEY='';$('le').textContent=r.error||'失敗'}};
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
 if(KEY)enter();else showLogin('');
-</script></body></html>
+</script>
+<!-- ===== v17 看板推播（Firebase Cloud Messaging）：
+     按「推播通知」→ 允許通知 → 這台裝置向 Firebase 取得推播代碼，登記到後端（LineAll.gs）。
+     之後有新訂單（外帶單送出、內用單驗證通過），後端推一則通知過來；看板分頁關掉、螢幕鎖住也會響。
+     需要 board-push-sw.js 放在這個頁面同一個資料夾。iPhone／iPad 要先「加入主畫面」再從主畫面開。 ===== -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getMessaging, getToken, deleteToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
+const FB={apiKey:"AIzaSyCcZhqRGv5bhB0Wyl6aqxCuFNRnxMPm2dU",authDomain:"wuming-steak-notification.firebaseapp.com",projectId:"wuming-steak-notification",storageBucket:"wuming-steak-notification.firebasestorage.app",messagingSenderId:"885018990674",appId:"1:885018990674:web:d4f54b77d63323f585678b"};
+const VAPID="BL7rfOP85dWTgtH1E0gJ3D5kGcXTHrsuy7JtTTYZ82QFdxLKt39Hu2nrYyHFBWWtDUtBDeXY2LAXgWdJSddbgoQ";
+const SW='./board-push-sw.js',FLAG='kb_push';
+const btn=document.getElementById('pushBtn'),tbtn=document.getElementById('pushTest');
+let app=null,msg=null,sup=false,reg=null,hooked=false,autoBusy=false;
+const isOn=()=>{try{return localStorage.getItem(FLAG)==='1'}catch(e){return false}};
+const setFlag=v=>{try{v?localStorage.setItem(FLAG,'1'):localStorage.removeItem(FLAG)}catch(e){}};
+const iosNeedsInstall=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!(window.navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+function paint(){
+  if(!sup){btn.textContent=iosNeedsInstall()?'推播：請先加入主畫面':'推播：此裝置不支援';btn.disabled=true;tbtn.style.display='none';return}
+  if(Notification.permission==='denied'){btn.textContent='推播：被瀏覽器封鎖';btn.className='hb bad';tbtn.style.display='none';return}
+  const o=isOn()&&Notification.permission==='granted';
+  btn.textContent=o?'推播通知 開':'推播通知 關';btn.className='hb'+(o?' on':'');tbtn.style.display=o?'':'none';
+}
+const devName=()=>{const u=navigator.userAgent;return(/Android/i.test(u)?'Android':/iPhone|iPad|iPod/i.test(u)?'iOS':/Windows/i.test(u)?'Windows':/Mac/i.test(u)?'Mac':'其他')+' '+(/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'')};
+function boot(){
+  app=app||initializeApp(FB);msg=msg||getMessaging(app);
+  if(!hooked){hooked=true;onMessage(msg,()=>{try{load()}catch(e){}})}   // 看板正開著時收到推播：直接重新讀取訂單（原本的提示音會響）
+}
+async function register(){
+  boot();
+  reg=await navigator.serviceWorker.register(SW);
+  await navigator.serviceWorker.ready;
+  const token=await getToken(msg,{vapidKey:VAPID,serviceWorkerRegistration:reg});
+  if(!token)throw new Error('取不到推播代碼');
+  const r=await api('register_board_push',{token,url:location.origin+location.pathname,device:devName()});
+  if(!r.ok)throw new Error(r.error||'登記失敗');
+  return {token,devices:r.devices};
+}
+btn.addEventListener('click',async()=>{
+  if(!sup)return;
+  btn.disabled=true;
+  try{
+    if(isOn()&&Notification.permission==='granted'){
+      if(!confirm('要關閉這台裝置的推播嗎？'))return;
+      boot();
+      reg=reg||await navigator.serviceWorker.register(SW);
+      await navigator.serviceWorker.ready;
+      const t=await getToken(msg,{vapidKey:VAPID,serviceWorkerRegistration:reg});
+      if(t)await api('unregister_board_push',{token:t});
+      try{await deleteToken(msg)}catch(e){}
+      setFlag(false);toast('這台裝置的推播已關閉');
+    }else{
+      if(!KEY){toast('請先登入看板');return}
+      const p=await Notification.requestPermission();
+      if(p!=='granted'){toast('瀏覽器沒有允許通知，請到網址列左邊的鎖頭開啟');return}
+      const r=await register();
+      setFlag(true);toast('這台裝置已開啟推播（目前共 '+r.devices+' 台）。可按「測試推播」確認');
+    }
+  }catch(e){console.warn('push',e);toast('推播設定失敗：'+(e&&e.message||e),5000)}
+  finally{btn.disabled=false;paint()}
+});
+tbtn.addEventListener('click',async()=>{
+  tbtn.disabled=true;
+  try{
+    const r=await api('test_board_push'),x=r.result||{};
+    if(!r.ok)toast(r.error||'測試失敗');
+    else if(x.ok)toast('已送出測試推播（'+x.sent+' 台），幾秒內應該會跳通知',4000);
+    else if(x.why==='no-key')toast('後端還沒設定 FCM_SERVICE_ACCOUNT（服務帳戶金鑰）',5000);
+    else if(x.why==='no-device')toast('後端沒有已登記的裝置，請先按「推播通知」開啟',5000);
+    else toast('推播送出失敗：'+(x.detail||x.why||'未知錯誤'),6000);
+  }catch(e){toast('網路異常')}
+  tbtn.disabled=false;
+});
+// 看板載入／登入後，如果這台已開啟過推播，就悄悄重新登記一次（更新時間、處理代碼更換），不會再跳授權視窗
+window.fcmAuto=async()=>{
+  if(!sup||!isOn()||Notification.permission!=='granted'||autoBusy||!KEY)return;
+  autoBusy=true;
+  try{await register()}catch(e){console.warn('fcmAuto',e)}
+  autoBusy=false;
+};
+(async()=>{
+  try{sup=('Notification' in window)&&('serviceWorker' in navigator)&&await isSupported()}catch(e){sup=false}
+  paint();
+  if(sup&&isOn()&&Notification.permission==='granted'){boot();if(KEY&&document.getElementById('board').style.display==='block')window.fcmAuto()}
+})();
+</script>
+</body></html>
