@@ -44,20 +44,42 @@ header .sp{flex:1}.hb{background:#292524;color:#fff;padding:10px 16px;border-rad
 <div id="board" style="display:none">
 <header><h1>訂單看板</h1><span class="m" id="upd"></span><span class="hold" id="hold" style="display:none"></span><span class="sp"></span>
 <button class="hb on" id="snd">提示音 開</button><button class="hb" id="cfg">顯示設定</button><button class="hb" id="ref">重新整理</button><button class="hb" id="out">登出</button></header>
-<nav class="tabs"><button class="tab on" data-tab="new">新進單 <span id="cn">0</span></button><button class="tab" data-tab="done">已完成（24 小時內） <span id="cd">0</span></button></nav>
-<div class="wrap"><div id="lst"></div></div></div>
+<nav class="tabs"><button class="tab on" data-tab="new">新進單 <span id="cn">0</span></button><button class="tab" data-tab="done">已完成（依日期） <span id="cd">0</span></button></nav>
+<div class="wrap"><div id="historyTools" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px">
+  <label style="font-weight:700">分類
+    <select id="historyPeriod" style="font:inherit;padding:8px;border:1px solid #d6d3d1;border-radius:8px"><option value="day">日</option><option value="month">月</option><option value="year">年</option></select>
+  </label>
+  <label style="font-weight:700">日期
+    <input id="historyDate" type="date" style="width:auto;min-width:150px;padding:8px;border:1px solid #d6d3d1;border-radius:8px">
+  </label>
+  <button class="hb on" id="historyExport">匯出 CSV</button>
+  <span id="historyCount" class="mut" style="font-size:14px"></span>
+  <span class="mut" style="font-size:12px">月／年分類請選該月／年的任一天</span>
+</div><div id="lst"></div></div></div>
 <div id="toast"></div>
 <script>
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
 const KN='kb_key',$=id=>document.getElementById(id);
 let tab=location.hash==='#done'?'done':'new',KEY='',orders=[],known=null,sound=true,busy={},ac=null,timer=null;
 try{KEY=localStorage.getItem(KN)||''}catch(e){}
+function todayLocal(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+$('historyDate').value=todayLocal();
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',2600)};
 const hm=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})};
 async function api(action,extra){
   const r=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,key:KEY},extra||{}))});
   return r.json();
+}
+function historyQuery(){return {period:$('historyPeriod').value,date:$('historyDate').value}}
+function csvCell(value){let s=String(value==null?'':value);if(/^[=+@\-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+function exportHistory(){
+  if(!orders.length){toast('目前沒有可匯出的已完成訂單');return}
+  const rows=[['訂單編號','下單時間','桌號','取餐號','姓名','電話','取餐資訊','品項','備註','金額','看板狀態']];
+  orders.forEach(o=>rows.push([o.orderNo,o.createdAt,o.table||'',String(o.orderNo||'').split('-').pop(),o.name||'',o.phone||'',o.pickup||'',(o.lines||[]).map(l=>l.name+' ×'+l.qty+(l.detail&&l.detail.length?'（'+l.detail.join('、')+'）':'')).join('；'),o.note||'',o.total||0,o.kitchen||'']));
+  const csv='\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  const q=historyQuery();a.href=url;a.download='LINE已完成訂單_'+q.period+'_'+q.date+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function chime(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();[880,660].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.18;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.32)})}catch(e){}}
 function showLogin(msg){clearInterval(timer);$('board').style.display='none';$('login').style.display='block';$('le').textContent=msg||''}
@@ -97,7 +119,9 @@ function openCfg(){
 }
 function render(){
   const holds=orders.filter(o=>o.status==='HOLD'&&Date.now()-Date.parse(o.createdAt)<=15*60000).length;
-  $('hold').style.display=holds?'':'none';$('hold').textContent='內用待驗證 '+holds;
+  $('hold').style.display=tab==='new'&&holds?'':'none';$('hold').textContent='內用待驗證 '+holds;
+  $('historyTools').style.display=tab==='done'?'flex':'none';
+  $('historyCount').textContent=tab==='done'?'共 '+orders.length+' 筆已完成':'';
   const act=orders.filter(o=>o.status!=='HOLD'&&o.kitchen!=='DONE').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
   const dn=orders.filter(o=>o.status!=='HOLD'&&o.kitchen==='DONE').sort((a,b)=>a.createdAt<b.createdAt?1:-1);
   $('cn').textContent=act.length;$('cd').textContent=dn.length;
@@ -112,7 +136,8 @@ function render(){
 }
 async function load(){
   try{
-    const r=await api('list_line_orders');
+    const extra=tab==='done'?historyQuery():{};
+    const r=await api('list_line_orders',extra);
     if(!r.ok){if(/密鑰/.test(r.error||'')){logout();showLogin('密鑰錯誤，請重新輸入')}else toast(r.error||'讀取失敗');return false}
     orders=r.orders||[];render();return true;
   }catch(e){toast('網路異常，稍後自動重試');return false}
@@ -120,7 +145,7 @@ async function load(){
 async function enter(){
   $('login').style.display='none';$('board').style.display='block';
   if(!(await load()))return;
-  clearInterval(timer);timer=setInterval(load,8000);
+  clearInterval(timer);timer=setInterval(()=>{if(tab==='new')load()},8000);
 }
 async function setState(no,state){
   busy[no]=true;render();
@@ -135,8 +160,11 @@ document.addEventListener('click',e=>{
   const d=e.target.closest('[data-done]'),b=e.target.closest('[data-back]');
   if(d&&!busy[d.dataset.done])setState(d.dataset.done,'DONE');
   if(b)setState(b.dataset.back,'NEW');
-  const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;history.replaceState(null,'',tab==='done'?'#done':location.pathname);render()}
+  const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;history.replaceState(null,'',tab==='done'?'#done':location.pathname);render();load()}
 });
+$('historyPeriod').addEventListener('change',()=>{if(tab==='done')load()});
+$('historyDate').addEventListener('change',()=>{if(tab==='done')load()});
+$('historyExport').addEventListener('click',exportHistory);
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent='提示音 '+(sound?'開':'關');$('snd').classList.toggle('on',sound);if(sound)chime()};
 $('ref').onclick=load;$('cfg').onclick=openCfg;$('out').onclick=logout;
 $('go').onclick=async()=>{const v=$('pw').value.trim();if(!v)return;KEY=v;
