@@ -467,13 +467,15 @@ async function check(){
   }finally{busy=false}
 }
 async function ready(no,table){
-  const msg=table?('桌 '+table+' 的餐點好了，馬上為您送上'):'您的餐點好了，請來取餐';
-  try{if(canN()&&Notification.permission==='granted')new Notification('🍽️ 餐點好了',{body:msg+'\n訂單 '+no})}catch(e){}
+  const pickupNo=String(no||'').split('-').pop();
+  const msg=table?('桌 '+table+' 請取餐並買單。本店不收服務費，用完餐請幫忙回收餐具'):'您的餐點好了，請來取餐';
+  const ref=table?('訂單 '+no):('取餐號 '+pickupNo);
+  try{if(canN()&&Notification.permission==='granted')new Notification('🍽️ 餐點好了',{body:msg+'\n'+ref})}catch(e){}
   const ok=await startRing();
   clearInterval(titleT);let n=0;titleT=setInterval(()=>{document.title=n++%2?'無名牛排 LINE 點餐':'🍽️ 餐點好了！'},800);
   const d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:24px';
-  d.innerHTML='<div style="background:#fff;border-radius:20px;max-width:360px;width:100%;padding:28px 20px;text-align:center"><div style="font-size:56px">🍽️</div><h2 style="margin:8px 0">餐點好了！</h2><div style="color:#78716c;line-height:1.7">'+msg+'<br>訂單 '+no+'</div><div style="color:#a8a29e;font-size:12px;margin-top:8px">'+(ok?'':'聲音被手機擋下，請調高媒體音量並關閉靜音。')+'</div><button style="margin-top:18px;width:100%;padding:14px;border:0;border-radius:10px;background:#b45309;color:#fff;font-weight:800;font-size:16px">知道了</button></div>';
+  d.innerHTML='<div style="background:#fff;border-radius:20px;max-width:360px;width:100%;padding:28px 20px;text-align:center"><div style="font-size:56px">🍽️</div><h2 style="margin:8px 0">餐點好了！</h2><div style="color:#78716c;line-height:1.7">'+msg+'<br>'+ref+'</div><div style="color:#a8a29e;font-size:12px;margin-top:8px">'+(ok?'':'聲音被手機擋下，請調高媒體音量並關閉靜音。')+'</div><button style="margin-top:18px;width:100%;padding:14px;border:0;border-radius:10px;background:#b45309;color:#fff;font-weight:800;font-size:16px">知道了</button></div>';
   d.querySelector('button').onclick=()=>{stopRing();clearInterval(titleT);document.title='無名牛排 LINE 點餐';d.remove()};
   document.body.appendChild(d);
 }
