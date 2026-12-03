@@ -21,6 +21,7 @@ header .sp{flex:1}.hb{background:#292524;color:#fff;padding:10px 16px;border-rad
 .nb{background:#b45309;color:#fff;font-weight:800;font-size:14px;padding:6px 12px;border-radius:99px;white-space:nowrap}
 .nb:disabled{background:#a8a29e}
 .actions{display:flex;gap:6px;flex-wrap:wrap}.quiet{background:#e7e5e4;color:#44403c;font-weight:800;font-size:14px;padding:6px 10px;border-radius:99px;white-space:nowrap}.quiet:disabled{opacity:.65}
+.ab{margin-left:14px;background:#fee2e2;color:#991b1b;font-weight:800;font-size:14px;padding:6px 12px;border-radius:99px;white-space:nowrap}.ab:disabled{opacity:.5}
 .rb{background:#e7e5e4;color:#44403c;font-weight:700;font-size:13px;padding:5px 10px;border-radius:99px}
 .pr{margin-left:auto;font-size:20px;font-weight:800;color:var(--pri)}
 .meta{color:var(--mut);font-size:14px;margin:4px 0 8px}
@@ -77,7 +78,7 @@ table.rp tr.sel td{background:#eff6ff}
 <div id="toast"></div>
 <script>
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
-const BVER='2026-12-02-v17-boardpush';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
+const BVER='2026-12-03-v18-abandon';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
 let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null;
 try{KEY=localStorage.getItem(KN)||''}catch(e){}
@@ -163,8 +164,8 @@ async function delOrders(nos){
 function chime(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();[880,660].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.18;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.32)})}catch(e){}}
 function showLogin(msg){clearInterval(timer);$('board').style.display='none';$('login').style.display='block';$('le').textContent=msg||''}
 function logout(){try{localStorage.removeItem(KN)}catch(e){}KEY='';known=null;showLogin('')}
-const FIELDS=[['no','單號'],['time','下單時間'],['pickup','取餐時間（外帶）'],['nameT','外帶姓名'],['nameD','內用姓名（LINE 名稱）'],['phone','電話'],['detail','餐點選項細節'],['note','備註'],['price','金額']];
-const DEF={no:1,time:1,pickup:1,nameT:1,nameD:0,phone:0,detail:1,note:1,price:1,zoom:1,cols:1};
+const FIELDS=[['no','單號'],['time','下單時間'],['pickup','取餐時間（外帶）'],['nameT','外帶姓名'],['nameD','內用姓名（LINE 名稱）'],['phone','電話'],['detail','餐點選項細節'],['note','備註'],['price','金額'],['abandon','顯示「棄單」按鈕（點了直接刪除）'],['abandonAsk','棄單前先跳出確認']];
+const DEF={no:1,time:1,pickup:1,nameT:1,nameD:0,phone:0,detail:1,note:1,price:1,abandon:1,abandonAsk:0,zoom:1,cols:1};
 let cfg=Object.assign({},DEF);try{Object.assign(cfg,JSON.parse(localStorage.getItem('kb_cfg')||'{}'))}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem('kb_cfg',JSON.stringify(cfg))}catch(e){}};
 function card(o,done){
@@ -200,7 +201,7 @@ function card(o,done){
   const waiting=!!busy[o.orderNo];
   const act=done
     ?`<div class="actions">${o.kitchen==='DONE'?'':`<button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button>`}<button class="rb" data-back="${esc(o.orderNo)}">退回新進</button></div>`
-    :`<div class="actions"><button class="quiet" data-complete="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'完成（靜默）'}</button><button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button></div>`;
+    :`<div class="actions"><button class="quiet" data-complete="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'完成（靜默）'}</button><button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button>${c.abandon?`<button class="ab" data-abandon="${esc(o.orderNo)}" ${waiting?'disabled':''}>棄單</button>`:''}</div>`;
   const tag=done?(o.kitchen==='DONE'?'<span class="tag ok">已通知客人（客人頁開啟時會顯示浮動提醒）</span>':'<span class="tag bad">已完成，尚未通知客人</span>'):'';
   return `<div class="card ${done?'done':'new'}"><div class="top"><span class="tb">${title}</span>${act}${c.price?`<span class="pr">$${o.total}</span>`:''}</div>${sub.length?`<div class="meta">${sub.join('　')}</div>`:''}<div class="ls">${ls}</div>${c.note&&o.note?`<div class="note">備註：${esc(o.note)}</div>`:''}${tag}</div>`;
 }
@@ -275,7 +276,25 @@ async function setState(no,state){
   }catch(e){toast('網路異常')}
   delete busy[no];await load();
 }
+// 棄單：直接刪除這張新進單。後端的 delete_line_orders 只刪「已完成」的單，所以先靜默標成完成（不通知客人）再刪；
+// 任何一步失敗就把單退回新進單，不會留下半完成的狀態。
+async function abandon(no){
+  if(busy[no])return;
+  if(cfg.abandonAsk&&!confirm('確定棄單？這張單會直接刪除，無法復原。'))return;
+  busy[no]='ABANDON';render();
+  try{
+    const a=await api('set_line_kitchen',{orderNo:no,state:'COMPLETE'});
+    if(!a.ok)toast(a.error||'棄單失敗');
+    else{
+      const r=await api('delete_line_orders',{orderNos:[no]});
+      if(r.ok&&r.deleted>0)toast('已棄單，訂單已刪除');
+      else{await api('set_line_kitchen',{orderNo:no,state:'NEW'}).catch(()=>{});toast((r&&r.error)||'棄單失敗，已退回新進單')}
+    }
+  }catch(e){toast('網路異常，請確認這張單是否還在「新進單」或「已完成」',4500)}
+  delete busy[no];await load();
+}
 document.addEventListener('click',e=>{
+  const ab=e.target.closest('[data-abandon]');if(ab){abandon(ab.dataset.abandon);return}
   const c=e.target.closest('[data-complete]'),n=e.target.closest('[data-notify]'),b=e.target.closest('[data-back]');
   if(c){if(!busy[c.dataset.complete])setState(c.dataset.complete,'COMPLETE');return}
   if(n){if(!busy[n.dataset.notify])setState(n.dataset.notify,'DONE');return}
