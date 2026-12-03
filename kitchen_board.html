@@ -62,7 +62,7 @@ table.rp tr.sel td{background:#eff6ff}
 <input id="pw" type="password" placeholder="密鑰" autocomplete="off"><button id="go">進入</button><div id="le" style="color:#dc2626;margin-top:10px;min-height:20px"></div></div>
 <div id="board" style="display:none">
 <header><h1>訂單看板</h1><span class="m" id="upd"></span><span class="hold" id="hold" style="display:none"></span><span class="sp"></span>
-<button class="hb on" id="snd">提示音 開</button><button class="hb" id="pushBtn">推播通知</button><button class="hb" id="pushTest" style="display:none">測試推播</button><button class="hb" id="cfg">顯示設定</button><button class="hb" id="ref">重新整理</button><button class="hb" id="out">登出</button></header>
+<button class="hb on" id="snd">提示音 開</button><button class="hb" id="pushBtn">推播通知</button><button class="hb" id="pushTest" style="display:none">測試推播</button><button class="hb" id="cfg">顯示設定</button><button class="hb" id="fsb">全螢幕</button><button class="hb" id="ref">重新整理</button><button class="hb" id="out">登出</button></header>
 <nav class="tabs"><button class="tab on" data-tab="new">新進單 <span id="cn">0</span></button><button class="tab" data-tab="finished">已完成 <span id="cf">0</span></button><button class="tab" data-tab="done">已完成報表 <span id="cd">0</span></button></nav>
 <div class="wrap"><div id="historyTools" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px">
   <label>檢視
@@ -82,7 +82,7 @@ table.rp tr.sel td{background:#eff6ff}
 <div id="toast"></div>
 <script>
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
-const BVER='2026-12-04-v22-price';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
+const BVER='2026-12-04-v23-kiosk';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
 let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null;
 try{KEY=localStorage.getItem(KN)||''}catch(e){}
@@ -171,9 +171,10 @@ function chime(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)
 function showLogin(msg){clearInterval(timer);$('board').style.display='none';$('login').style.display='block';$('le').textContent=msg||''}
 function logout(){try{localStorage.removeItem(KN)}catch(e){}KEY='';known=null;showLogin('')}
 const FIELDS=[['no','單號'],['time','下單時間'],['pickup','取餐時間（外帶）'],['nameT','外帶姓名'],['nameD','內用姓名（LINE 名稱）'],['phone','電話'],['detail','餐點選項細節'],['note','備註'],['price','金額'],['abandon','顯示「棄單」按鈕（點了直接刪除）'],['abandonAsk','棄單前先跳出確認'],['batch','批次操作（卡片左邊打勾，上方出現批次按鈕）']];
-const DEF={no:1,time:1,pickup:1,nameT:1,nameD:0,phone:0,detail:1,note:1,price:1,abandon:1,abandonAsk:0,batch:1,zoom:1,cols:1};
+const DEF={no:1,time:1,pickup:1,nameT:1,nameD:0,phone:0,detail:0,note:1,price:1,abandon:1,abandonAsk:0,batch:1,zoom:1,cols:1};
 let cfg=Object.assign({},DEF);try{Object.assign(cfg,JSON.parse(localStorage.getItem('kb_cfg')||'{}'))}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem('kb_cfg',JSON.stringify(cfg))}catch(e){}};
+if(!(cfg.v>=22)){cfg.detail=0;cfg.v=22;saveCfg()}   // v22：餐點選項細節預設不顯示（舊設定一次性重設；要看可在「顯示設定」重新勾）
 function card(o,done){
   const c=cfg;
   const pickupNo=String(o.orderNo||'').split('-').pop();
@@ -365,6 +366,15 @@ $('go').onclick=async()=>{const v=$('pw').value.trim();if(!v)return;KEY=v;
   const r=await api('list_line_orders').catch(()=>({ok:false,error:'網路異常'}));
   if(r.ok){try{localStorage.setItem(KN,KEY)}catch(e){}$('pw').value='';enter()}else{KEY='';$('le').textContent=r.error||'失敗'}};
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
+// v22：kiosk 全螢幕。瀏覽器規定一定要「點一下」才能進全螢幕：登入按「進入」、或載入後第一次點畫面就會進入；按 Esc 退出後再點一下會自動回去。
+const FSK='kb_fs';let fsWant=true;try{fsWant=localStorage.getItem(FSK)!=='0'}catch(e){}
+const inFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function enterFs(){const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f&&!inFs()){try{const p=f.call(el);if(p&&p.catch)p.catch(()=>{})}catch(e){}}}
+function exitFs(){const f=document.exitFullscreen||document.webkitExitFullscreen;if(f&&inFs()){try{f.call(document)}catch(e){}}}
+function paintFs(){$('fsb').textContent=inFs()?'退出全螢幕':'全螢幕'}
+document.addEventListener('click',e=>{if(fsWant&&!inFs()&&!e.target.closest('#fsb'))enterFs()},true);
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,paintFs));
+$('fsb').onclick=()=>{if(inFs()){fsWant=false;try{localStorage.setItem(FSK,'0')}catch(e){}exitFs()}else{fsWant=true;try{localStorage.removeItem(FSK)}catch(e){}enterFs()}setTimeout(paintFs,150)};
 if(KEY)enter();else showLogin('');
 </script>
 <!-- ===== v17 看板推播（Firebase Cloud Messaging）：
