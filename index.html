@@ -604,19 +604,34 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();i
 const KEY='posline_watch',TTL=6*3600*1000;
 const list=()=>{try{return(JSON.parse(localStorage.getItem(KEY)||'[]')||[]).filter(w=>Date.now()-w.ts<TTL)}catch(e){return[]}};
 const bx=document.createElement('div');
-bx.style.cssText='position:fixed;left:8px;bottom:112px;z-index:120;display:none;max-width:70vw;'
- +'background:#b45309;color:#fff;border-radius:14px;padding:8px 12px;font-size:13px;line-height:1.5;'
- +'box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer;';
+bx.style.cssText='position:fixed;left:0;bottom:112px;z-index:120;display:none;max-width:70vw;background:#b45309;color:#fff;'
+ +'border-radius:0 14px 14px 0;font-size:13px;line-height:1.5;box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer;transition:opacity .25s;';
 document.body.appendChild(bx);
-bx.onclick=()=>{const l=list();if(!l.length)return;const w=l[l.length-1];openProg(progUrl(w.no,w.table,w.wt,'',w.ts))};
-let wl=null;
+let wl=null,openB=true,sig='',colT=null;
 async function keepAwake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const dis=()=>{try{return JSON.parse(sessionStorage.getItem('posline_bx_x')||'[]')||[]}catch(e){return[]}};
+function armCollapse(){clearTimeout(colT);colT=setTimeout(()=>{openB=false;sig='';tick()},4000)}
+bx.onclick=e=>{
+  if(e.target.closest('[data-bx-x]')){const d=dis();list().forEach(w=>{if(d.indexOf(w.no)<0)d.push(w.no)});try{sessionStorage.setItem('posline_bx_x',JSON.stringify(d))}catch(x){}bx.style.display='none';return}
+  if(!openB){openB=true;sig='';tick();armCollapse();return}                       // 收合時點一下＝展開
+  const l=list();if(!l.length)return;const w=l[l.length-1];openProg(progUrl(w.no,w.table,w.wt,'',w.ts))};
 function tick(){
-  const l=list();
+  const d=dis(),l=list().filter(w=>d.indexOf(w.no)<0);
   if(!l.length){bx.style.display='none';return}
   const ids=l.map(w=>w.table?('桌 '+esc(w.table)):('取餐號 '+esc(String(w.no).split('-').pop()))).join('、');
-  bx.innerHTML='<b>⏳ 餐點製作中</b><br>'+ids+'<br>👉 點我看進度，好了會響鈴';
+  const k=ids+'|'+openB;
+  if(k!==sig){
+    const was=sig.split('|')[0];sig=k;
+    if(was!==ids&&!openB&&was!==''){openB=true;sig=ids+'|true'}   // 有新單：重新展開一次
+    if(openB){
+      bx.style.padding='8px 30px 8px 12px';
+      bx.innerHTML='<span data-bx-x style="position:absolute;top:2px;right:4px;width:24px;height:24px;line-height:24px;text-align:center;font-size:15px;opacity:.9">✕</span><b>⏳ 餐點製作中</b><br>'+ids+'<br>👉 點我看進度，好了會響鈴';
+      armCollapse();
+    }else{
+      bx.style.padding='12px 9px 12px 7px';bx.innerHTML='<span style="font-size:18px">⏳</span>';
+    }
+  }
   bx.style.display='block';
   keepAwake();
 }
