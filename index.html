@@ -300,7 +300,7 @@ function cartSheet(){
   <div class="sh-f"><button class="btn ok" data-act="submit" ${S.busy||!S.cart.length?'disabled':''}>${S.busy?'送出中…':'送出訂單'}</button></div></div></div>`;
 }
 const pickNoOf=n=>{n=String(n||'');const p=n.split('-');return p.length>1?p[p.length-1]:''};   // 取餐號＝訂單編號最後一段（跟看板上的「取餐號」一致）
-function doneSheet(){const d=S.done;return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-b" style="text-align:center"><div style="font-size:44px">✅</div><h3>${DEMO?'體驗版：訂單未送出':'訂單已送出'}</h3>${S.table?`<div style="font-weight:800">桌號 ${esc(S.table)}</div>`:''}${pickNoOf(d.orderNumber)?`<div style="font-size:18px;color:var(--mut);font-weight:700;margin-top:6px">取餐號</div><div style="font-size:72px;line-height:1.05;font-weight:900">${esc(pickNoOf(d.orderNumber))}</div><div class="mut" style="font-size:14px">訂單編號 ${esc(d.orderNumber||'')}</div>`:`<div style="font-size:24px;font-weight:800">${esc(d.orderNumber||'')}</div>`}${d.verifyCode?`<div style="margin:12px 0;padding:14px;background:#fffbeb;border:2px dashed var(--pri);border-radius:14px"><div class="mut">驗證碼（請告訴店員）</div><div style="font-size:44px;font-weight:900;letter-spacing:8px;color:var(--pri)">${esc(d.verifyCode)}</div><div class="mut" style="font-size:13px">店員輸入驗證碼後才會開始製作，15 分鐘內有效</div></div>`:''}${DEMO?'<div style="margin:10px 0;padding:10px;background:#fef3c7;border-radius:10px;font-weight:700">🧪 這張單沒有真的送出，驗證碼是假的，不用告訴店員</div>':''}<p class="mut">${S.table?'請把驗證碼告訴店員，驗證後餐點才會送進廚房。':'請記下取餐號，取餐時請出示。'}<br>餐點進度頁會自動更新，餐點好了會提醒您。</p></div><div class="sh-f" style="display:flex;gap:10px"><button class="btn" style="flex:1" data-act="x">繼續瀏覽菜單</button>${DEMO?'':'<button class="btn ok" style="flex:1" data-act="prog">查看餐點進度</button>'}</div></div></div>`}
+function doneSheet(){const d=S.done;return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-b" style="text-align:center"><div style="font-size:44px">✅</div><h3>${DEMO?'體驗版：訂單未送出':'訂單已送出'}</h3>${S.table?`<div style="font-weight:800">桌號 ${esc(S.table)}</div>`:''}${pickNoOf(d.orderNumber)?`<div style="font-size:18px;color:var(--mut);font-weight:700;margin-top:6px">取餐號</div><div style="font-size:72px;line-height:1.05;font-weight:900">${esc(pickNoOf(d.orderNumber))}</div><div class="mut" style="font-size:14px">訂單編號 ${esc(d.orderNumber||'')}</div>`:`<div style="font-size:24px;font-weight:800">${esc(d.orderNumber||'')}</div>`}${d.verifyCode?`<div style="margin:12px 0;padding:14px;background:#fffbeb;border:2px dashed var(--pri);border-radius:14px"><div class="mut">${S.table?'驗證碼（請告訴店員）':'驗證碼（請傳給本店 LINE）'}</div><div style="font-size:44px;font-weight:900;letter-spacing:8px;color:var(--pri)">${esc(d.verifyCode)}</div><div class="mut" style="font-size:13px">${S.table?'店員輸入驗證碼後才會開始製作':'收到您傳來的驗證碼後才會開始製作'}，15 分鐘內有效</div>${S.table?'':'<button class="btn" style="margin-top:12px;background:#06c755" data-act="addfriend">加入好友並傳送驗證碼</button>'}</div>`:''}${DEMO?'<div style="margin:10px 0;padding:10px;background:#fef3c7;border-radius:10px;font-weight:700">🧪 這張單沒有真的送出，驗證碼是假的，不用告訴店員</div>':''}<p class="mut">${S.table?'請把驗證碼告訴店員，驗證後餐點才會送進廚房。':'請加入好友並把驗證碼傳給我們，驗證後餐點才會送進廚房；取餐時請出示取餐號。'}<br>餐點進度頁會自動更新，餐點好了會提醒您。</p></div><div class="sh-f" style="display:flex;gap:10px"><button class="btn" style="flex:1" data-act="x">繼續瀏覽菜單</button>${DEMO?'':'<button class="btn ok" style="flex:1" data-act="prog">查看餐點進度</button>'}</div></div></div>`}
 function meSheet(){const m=S.me||{},d=m.data;let b;
   if(m.loading)b='<p class="mut" style="text-align:center">查詢中…</p>';
   else if(m.err)b=`<p class="err">${esc(m.err)}</p>`;
@@ -556,7 +556,7 @@ async function check(){
       if(r.off){say('🔔 點餐已暫停，通知暫停 '+tm());continue}
       if(!r.ok){say('🔔 '+w.no+'：'+(r.error||'錯誤')+' '+tm());if(/找不到|格式/.test(r.error||''))save(load().filter(x=>x.no!==w.no));continue}
       say('🔔 追蹤 '+w.no+'：'+({WAIT:'等待中',PREP:'準備中',DONE:'完成'}[r.state]||r.state)+'（'+tm()+'）'+(w.wt?'':' [無追蹤碼]'));
-      if(r.state==='DONE'){save(load().filter(x=>x.no!==w.no));ready(w.no,r.table||w.table)}
+      if(r.state==='DONE'){save(load().filter(x=>x.no!==w.no));if(Date.now()-w.ts<90*60*1000)ready(w.no,r.table||w.table)}   // v22：超過 90 分鐘的舊單不再響
     }
   }finally{busy=false}
 }
@@ -609,44 +609,14 @@ setInterval(check,POLL);setTimeout(check,2000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();if(pendingLoad().length){ringing=false;presentPending(false)}}});
 })();
 </script>
-<!-- ===== 等候小視窗（v15）：有追蹤中的單就一直顯示，點不到、關不掉；餐點好了自動消失；同時保持螢幕常亮 ===== -->
+<!-- v23：已移除左下角「⏳ 餐點製作中」等候小視窗；只保留「有追蹤中的單時保持螢幕常亮」 -->
 <script>
 (()=>{
 const KEY='posline_watch',TTL=6*3600*1000;
 const list=()=>{try{return(JSON.parse(localStorage.getItem(KEY)||'[]')||[]).filter(w=>Date.now()-w.ts<TTL)}catch(e){return[]}};
-const bx=document.createElement('div');
-bx.style.cssText='position:fixed;left:0;bottom:112px;z-index:120;display:none;max-width:70vw;background:#b45309;color:#fff;'
- +'border-radius:0 14px 14px 0;font-size:13px;line-height:1.5;box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer;transition:opacity .25s;';
-document.body.appendChild(bx);
-let wl=null,openB=true,sig='',colT=null;
-async function keepAwake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-const dis=()=>{try{return JSON.parse(sessionStorage.getItem('posline_bx_x')||'[]')||[]}catch(e){return[]}};
-function armCollapse(){clearTimeout(colT);colT=setTimeout(()=>{openB=false;sig='';tick()},4000)}
-bx.onclick=e=>{
-  if(e.target.closest('[data-bx-x]')){const d=dis();list().forEach(w=>{if(d.indexOf(w.no)<0)d.push(w.no)});try{sessionStorage.setItem('posline_bx_x',JSON.stringify(d))}catch(x){}bx.style.display='none';return}
-  if(!openB){openB=true;sig='';tick();armCollapse();return}                       // 收合時點一下＝展開
-  const l=list();if(!l.length)return;const w=l[l.length-1];openProgSmart(progUrl(w.no,w.table,w.wt,'',w.ts))};
-function tick(){
-  const d=dis(),l=list().filter(w=>d.indexOf(w.no)<0);
-  if(!l.length){bx.style.display='none';return}
-  const ids=l.map(w=>w.table?('桌 '+esc(w.table)):('取餐號 '+esc(String(w.no).split('-').pop()))).join('、');
-  const k=ids+'|'+openB;
-  if(k!==sig){
-    const was=sig.split('|')[0];sig=k;
-    if(was!==ids&&!openB&&was!==''){openB=true;sig=ids+'|true'}   // 有新單：重新展開一次
-    if(openB){
-      bx.style.padding='8px 30px 8px 12px';
-      bx.innerHTML='<span data-bx-x style="position:absolute;top:2px;right:4px;width:24px;height:24px;line-height:24px;text-align:center;font-size:15px;opacity:.9">✕</span><b>⏳ 餐點製作中</b><br>'+ids+'<br>👉 點我看進度，好了會響鈴';
-      armCollapse();
-    }else{
-      bx.style.padding='12px 9px 12px 7px';bx.innerHTML='<span style="font-size:18px">⏳</span>';
-    }
-  }
-  bx.style.display='block';
-  keepAwake();
-}
-setInterval(tick,1000);tick();
+let wl=null;
+async function keepAwake(){try{if(list().length&&navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+setInterval(keepAwake,5000);keepAwake();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepAwake()});
 })();
 </script>
