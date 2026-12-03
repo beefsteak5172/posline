@@ -15,7 +15,7 @@ header b{font-size:17px}header small{display:block;color:#a8a29e;margin-top:2px}
 .live i{width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block}
 .live.off i{background:#ef4444}
 #hint{display:none;margin:12px 12px 0;padding:10px 14px;background:#fef3c7;border:1px solid #fcd34d;border-radius:12px;font-size:14px;font-weight:700;color:#92400e;text-align:center}
-#cp{display:none;margin:12px 12px 0;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:12px;text-align:center}
+#cp{display:none!important;margin:12px 12px 0;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:12px;text-align:center}
 #cp button{width:100%;padding:11px;border:0;border-radius:10px;font:inherit;font-weight:800;font-size:15px;background:var(--pri);color:#fff;cursor:pointer}
 #cp button.on{background:#f0fdf4;color:var(--ok);border:1px solid #bbf7d0}
 #cp button:disabled{background:#e7e5e4;color:var(--mut)}
@@ -97,6 +97,7 @@ const acked=no=>rd(ACK).some(x=>x&&x.no===no&&Date.now()-x.ts<24*3600*1000);
   const h=location.hash.replace(/^#/,'');if(!h)return;
   const p=new URLSearchParams(h),no=p.get('no')||'';
   if(!/^L\d{6}-\d{3,}$/.test(no))return;
+  window.__gate={no:no,table:p.get('t')||'',code:p.get('c')||''};   // v23：從連結／LINE 帶進來的單，先顯示「驗證碼確認頁」
   const l=rd(PROG);
   if(!l.some(o=>o&&o.no===no)){l.push({no:no,table:p.get('t')||'',ts:Number(p.get('ts'))||Date.now(),wt:p.get('w')||'',code:p.get('c')||''});wr(PROG,l)}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
@@ -134,12 +135,12 @@ async function keepAwake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wa
 const isEnd=o=>o.s==='DONE'||o.s==='END'||o.s==='EXPIRED'||o.s==='GONE';
 function view(o){
   const dine=!!o.table;
-  const steps=dine?['已送出','店員驗證','等候製作','製作中','完成']:['已送出','等候製作','製作中','完成'];
+  const steps=['已送出',dine?'店員驗證':'驗證碼確認','等候製作','製作中','完成'];   // v23：外帶也要驗證
   const last=steps.length-1;
-  const at={HOLD:1,WAIT:dine?2:1,PREP:dine?3:2,DONE:last,END:last};
+  const at={HOLD:1,WAIT:2,PREP:3,DONE:last,END:last};
   let cur=at[o.s],tone='t-load',title='🔄 正在查詢進度…',sub='',cls=[];
-  if(o.s==='HOLD'){tone='t-wait';title='⏳ 請把驗證碼告訴店員';sub='店員輸入驗證碼後，餐點才會送進廚房'}
-  else if(o.s==='WAIT'){tone='t-wait';title='🕒 '+(dine?'已驗證，等候製作':'訂單已收到，等候製作');sub='廚房很快就會開始，請稍候'}
+  if(o.s==='HOLD'){tone='t-wait';title=dine?'⏳ 請把驗證碼告訴店員':'⏳ 請把驗證碼傳給我們';sub=dine?'店員輸入驗證碼後，餐點才會送進廚房':'請加入本店 LINE 好友，並把驗證碼傳給我們；收到後餐點才會送進廚房'}
+  else if(o.s==='WAIT'){tone='t-wait';title='🕒 已驗證，等候製作';sub='廚房很快就會開始，請稍候'}
   else if(o.s==='PREP'){tone='t-run';title='👨‍🍳 餐點製作中';sub='請稍候，好了會響鈴提醒您'}
   else if(o.s==='DONE'){tone=o.needAck?'t-ok':'t-done';title='🍽️ 餐點好了！';sub=dine?('桌 '+esc(o.table)+' 請取餐並買單。本店不收服務費，用完餐請幫忙回收餐具'):('請到櫃台取餐，取餐號 <b>'+esc(String(o.no).split('-').pop())+'</b>')}
   else if(o.s==='END'){tone='t-done';title='✅ 這張單已完成';sub='感謝您的光臨'}
@@ -149,7 +150,7 @@ function view(o){
   if(cur==null)cur=0;
   const li=steps.map((nm,i)=>{
     let c='';
-    if(o.s==='EXPIRED'||o.s==='GONE'){c=i===0?'d':(i===1&&dine&&o.s==='EXPIRED'?'x':'')}
+    if(o.s==='EXPIRED'||o.s==='GONE'){c=i===0?'d':(i===1&&o.s==='EXPIRED'?'x':'')}
     else if(o.s==null){c=i===0?'c':''}
     else if(o.s==='DONE'||o.s==='END'){c='d'}
     else if(i<cur)c='d';else if(i===cur)c='c'+(o.s==='HOLD'||o.s==='WAIT'?' wt':'');
@@ -366,6 +367,42 @@ $('cpBtn').addEventListener('click',async()=>{
   try{sup=('Notification' in window)&&('serviceWorker' in navigator)&&await isSupported()}catch(e){sup=false}
   ready=true;paint();
   if(sup&&isOn()&&Notification.permission==='granted'){boot();syncPush()}
+})();
+</script>
+<script>
+// v23：驗證碼確認頁。從連結開啟時，先只顯示驗證碼（外帶顯示取餐號）；客人按「確認」後才進入進度頁，並同時進入全螢幕（瀏覽器規定要點一下才能全螢幕）。
+(function(){
+  const g=window.__gate;if(!g)return;
+  const pick=String(g.no).split('-').pop();
+  const o=document.createElement('div');
+  o.style.cssText='position:fixed;inset:0;z-index:9999;background:#fffdf7;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,"Microsoft JhengHei",sans-serif;color:#1c1917';
+  const t=(txt,css)=>{const d=document.createElement('div');d.textContent=txt;d.style.cssText=css||'';o.appendChild(d);return d};
+  t('無名牛排','font-size:20px;font-weight:800;color:#78716c;margin-bottom:6px');
+  if(g.table)t('桌 '+g.table,'font-size:34px;font-weight:900;margin-bottom:14px');
+  if(g.code){
+    t('驗證碼','font-size:18px;color:#78716c;margin-bottom:4px');
+    t(g.code,'font-size:76px;font-weight:900;letter-spacing:12px;color:#b45309;line-height:1.1;margin-bottom:12px');
+    if(g.table)t('請把驗證碼告訴店員，店員輸入後餐點才會送進廚房','font-size:16px;color:#57534e;line-height:1.6;max-width:320px');
+    else{
+      t('請加入本店 LINE 好友，並把這組驗證碼傳給我們；收到後餐點才會開始製作','font-size:16px;color:#57534e;line-height:1.6;max-width:320px;margin-bottom:10px');
+      t('取餐號 '+pick+'（取餐時請出示）','font-size:16px;font-weight:800;color:#1c1917;margin-bottom:10px');
+      const fa=document.createElement('a');fa.href='https://line.me/ti/p/-6M6GfBe6D';fa.textContent='加入好友並傳送驗證碼';
+      fa.style.cssText='display:block;width:100%;max-width:320px;box-sizing:border-box;padding:13px;border-radius:14px;background:#06c755;color:#fff;font-weight:800;font-size:17px;text-decoration:none';
+      o.appendChild(fa);
+    }
+  }else{
+    t('取餐號','font-size:18px;color:#78716c;margin-bottom:4px');
+    t(pick,'font-size:84px;font-weight:900;line-height:1.1;margin-bottom:12px');
+    t('請記下取餐號，取餐時請出示','font-size:16px;color:#57534e;line-height:1.6');
+  }
+  const b=document.createElement('button');b.type='button';b.textContent='確認';
+  b.style.cssText='margin-top:30px;width:100%;max-width:320px;padding:16px;border:0;border-radius:14px;background:#b45309;color:#fff;font:inherit;font-weight:800;font-size:20px;cursor:pointer';
+  b.onclick=()=>{
+    try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el);if(r&&r.catch)r.catch(()=>{})}}catch(e){}
+    o.remove();
+  };
+  o.appendChild(b);
+  document.body.appendChild(o);
 })();
 </script>
 </body>
