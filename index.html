@@ -349,6 +349,7 @@ $('app').addEventListener('click',e=>{
   const t=e.target.closest('[data-cat],[data-item],[data-act],[data-size],[data-gk],[data-add],[data-q],[data-cq],[data-rm],[data-part],[data-ti],[data-sh]');if(!t)return;const d=t.dataset;
   if(d.act==='start'){S.started=true;
     if(KIOSK){try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el);if(r&&r.catch)r.catch(()=>{})}}catch(x){}}   // 只有電腦／平板才進全螢幕，手機不強制
+    if(PHONE){try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}}catch(x){}}   // 手機：盡量隱藏上方手機狀態列；LINE 不允許就維持原樣（退出全螢幕不會關頁面）
     return render()}
   if(d.cat!==undefined){S.cat=d.cat;S.q='';return render()}
   if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,step:0,qty:1,cur:0,sec:0,parts:[newPart()]};S.infoOpen=undefined;S.sheet='item';return sheet()}
