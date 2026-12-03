@@ -336,6 +336,8 @@ async function syncPush(){
   return true;
 }
 window.__cpSync=()=>{paint();syncPush()};
+// v24：驗證碼確認頁按「確認」時自動要求通知權限並登記推播（需要客人點的那一下才能跳出允許通知；已開啟或已被封鎖就不動作，不會誤關）
+window.__cpEnable=()=>{try{if(!sup||Notification.permission==='denied')return;if(isOn()&&Notification.permission==='granted')return;$('cpBtn').click()}catch(e){}};
 $('cpBtn').addEventListener('click',async()=>{
   const b=$('cpBtn'),act=active();
   if(b.dataset.m==='ext'){
@@ -395,9 +397,12 @@ $('cpBtn').addEventListener('click',async()=>{
     t(pick,'font-size:84px;font-weight:900;line-height:1.1;margin-bottom:12px');
     t('請記下取餐號，取餐時請出示','font-size:16px;color:#57534e;line-height:1.6');
   }
+  t('按「確認」後請點「允許」通知，離開此頁也能收到「餐點好了」','font-size:14px;color:#78716c;margin-top:18px;max-width:300px;line-height:1.5');
   const b=document.createElement('button');b.type='button';b.textContent='確認';
   b.style.cssText='margin-top:30px;width:100%;max-width:320px;padding:16px;border:0;border-radius:14px;background:#b45309;color:#fff;font:inherit;font-weight:800;font-size:20px;cursor:pointer';
   b.onclick=()=>{
+    // 順序：先要通知權限（同一個點擊裡同步呼叫），再進全螢幕；兩個都不等對方結果
+    try{window.__cpEnable&&window.__cpEnable()}catch(e){}
     try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el);if(r&&r.catch)r.catch(()=>{})}}catch(e){}
     o.remove();
   };
