@@ -57,6 +57,7 @@ table.rp tfoot td{font-weight:900;background:#fef3c7;border-top:2px solid var(--
 table.rp tr.sel td{background:#eff6ff}
 .del{background:#fee2e2;color:#991b1b;font-weight:700;font-size:13px;padding:4px 10px;border-radius:99px}
 .rp-h{margin:16px 0 8px;font-size:17px}
+.pk{position:relative;display:inline-flex;align-items:center;justify-content:center;width:42px;height:40px;background:#e7e5e4;border-radius:8px;cursor:pointer;font-size:20px;overflow:hidden}.pk input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.pk input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 </style></head><body>
 <div id="login" style="display:none"><h2 style="margin:0">訂單看板</h2><div style="color:#78716c;font-size:14px;margin-top:4px">這台裝置只需輸入一次</div>
 <input id="pw" type="password" placeholder="密鑰" autocomplete="off"><button id="go">進入</button><div id="le" style="color:#dc2626;margin-top:10px;min-height:20px"></div></div>
@@ -80,8 +81,8 @@ table.rp tr.sel td{background:#eff6ff}
   <span style="font-size:12px;color:var(--mut)">月／年檢視請選該月／年的任一天；成本＝未稅金額 × 成本率</span>
 </div><div id="report" style="display:none"></div>
 <div id="rangeBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px">
-  <label style="font-weight:700">從 <input id="rgFrom" placeholder="日/月/年" style="font:inherit;padding:8px;border:1px solid #d6d3d1;border-radius:8px;width:130px"></label>
-  <label style="font-weight:700">至 <input id="rgTo" placeholder="日/月/年" style="font:inherit;padding:8px;border:1px solid #d6d3d1;border-radius:8px;width:130px"></label>
+  <label style="font-weight:700">從 <input id="rgFrom" placeholder="日/月/年" style="font:inherit;padding:8px;border:1px solid #d6d3d1;border-radius:8px;width:130px"><span class="pk" title="選日期">📅<input type="date" id="rgFromP"></span></label>
+  <label style="font-weight:700">至 <input id="rgTo" placeholder="日/月/年" style="font:inherit;padding:8px;border:1px solid #d6d3d1;border-radius:8px;width:130px"><span class="pk" title="選日期">📅<input type="date" id="rgToP"></span></label>
   <button class="hb on" id="rgApply">查詢</button>
   <button class="quiet" data-rg="today">今天</button><button class="quiet" data-rg="yday">昨天</button><button class="quiet" data-rg="w7">近7天</button><button class="quiet" data-rg="month">本月</button><button class="quiet" data-rg="clear">清除</button>
   <span id="rgSum" style="font-weight:800;color:var(--pri)"></span>
@@ -90,7 +91,7 @@ table.rp tr.sel td{background:#eff6ff}
 <div id="toast"></div>
 <script>
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
-const BVER='2026-12-04-v25-daterange';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
+const BVER='2026-12-04-v26-datepicker';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
 let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null;
 try{KEY=localStorage.getItem(KN)||''}catch(e){}
@@ -401,7 +402,7 @@ function setRange(f,t){
   if(f&&t&&f>t){const x=f;f=t;t=x}
   if(f&&(+t.slice(0,4)-+f.slice(0,4))>2){toast('區間最多跨 3 個年度');return}
   rangeFrom=f;rangeTo=t;rangeOrders=[];rangeKey='';batchSel.clear();
-  $('rgFrom').value=f?fmtDMY(f):'';$('rgTo').value=t?fmtDMY(t):'';
+  $('rgFrom').value=f?fmtDMY(f):'';$('rgTo').value=t?fmtDMY(t):'';$('rgFromP').value=f;$('rgToP').value=t;
   load();
 }
 function applyRangeInputs(){
@@ -412,6 +413,9 @@ function applyRangeInputs(){
   setRange(f||t,t||f);   // 只填一個日期就當作單日
 }
 $('rgApply').onclick=applyRangeInputs;
+// 點 📅 用日曆挑日期：選完立刻查詢；起日晚於迄日（或迄日空白）時，迄日跟著起日
+$('rgFromP').addEventListener('change',()=>{const v=$('rgFromP').value;if(!v)return;const t=parseDMY($('rgTo').value);setRange(v,(t&&t>=v)?t:v)});
+$('rgToP').addEventListener('change',()=>{const v=$('rgToP').value;if(!v)return;const f=parseDMY($('rgFrom').value);setRange((f&&f<=v)?f:v,v)});
 ['rgFrom','rgTo'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')applyRangeInputs()}));
 $('rangeBar').addEventListener('click',e=>{const b=e.target.closest('[data-rg]');if(!b)return;const k=b.dataset.rg,td=todayLocal();
   if(k==='today')setRange(td,td);else if(k==='yday'){const y=addDays(td,-1);setRange(y,y)}
