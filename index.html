@@ -526,9 +526,10 @@ function beepFallback(){try{if(ac){ac.resume();[880,1100].forEach((f,i)=>{const 
 async function startRing(){
   clearInterval(vibT);
   const vib=()=>{try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}};vib();vibT=setInterval(vib,2000);
-  try{au.muted=false;au.volume=1;au.currentTime=0;await au.play();return true}catch(e){beepFallback();return false}
+  try{au.muted=false;au.volume=0.6;au.currentTime=0;await au.play();clearTimeout(window.__silT);window.__silT=setTimeout(stopRing,10000);return true}catch(e){beepFallback();return false}   // v25：音量 60%，響 10 秒自動停
 }
 function stopRing(){clearInterval(vibT);try{au.pause();au.currentTime=0}catch(e){}}
+['click','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(!au.paused)stopRing()},true));   // v25：點畫面任何地方先靜音
 // ---- 狀態提示條（點一下＝測試音效）----
 const chip=document.createElement('div');
 chip.style.cssText='position:fixed;left:8px;bottom:78px;z-index:150;background:rgba(28,25,23,.85);color:#fff;font-size:12px;padding:5px 10px;border-radius:99px;display:none;max-width:90vw;cursor:pointer';
