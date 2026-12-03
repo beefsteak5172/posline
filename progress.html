@@ -126,9 +126,12 @@ async function startRing(){
   if(ringing)return;ringing=true;
   const vib=()=>{try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}};vib();vibT=setInterval(vib,2000);
   let n=0;titleT=setInterval(()=>{document.title=n++%2?'餐點進度｜無名牛排':'🍽️ 餐點好了！'},800);
-  try{au.muted=false;au.volume=1;au.currentTime=0;await au.play()}catch(e){beep()}
+  try{au.muted=false;au.volume=0.6;au.currentTime=0;await au.play();clearTimeout(silT);silT=setTimeout(silence,10000)}catch(e){beep()}   // v25：音量 60%，響 10 秒自動停（卡片仍在，要按「知道了」才算確認）
 }
-function stopRing(){ringing=false;clearInterval(vibT);clearInterval(titleT);document.title='餐點進度｜無名牛排';try{au.pause();au.currentTime=0}catch(e){}}
+let silT=null;
+function silence(){clearInterval(vibT);try{au.pause();au.currentTime=0}catch(e){}}   // 只停聲音和震動，不算確認
+['click','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(ringing)silence()},true));   // 點畫面任何地方先靜音
+function stopRing(){clearTimeout(silT);ringing=false;clearInterval(vibT);clearInterval(titleT);document.title='餐點進度｜無名牛排';try{au.pause();au.currentTime=0}catch(e){}}
 async function keepAwake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
 
 // ---- 狀態 → 畫面 ----
