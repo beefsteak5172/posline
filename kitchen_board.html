@@ -82,7 +82,7 @@ table.rp tr.sel td{background:#eff6ff}
 <div id="toast"></div>
 <script>
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
-const BVER='2026-12-03-v20-refresh';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
+const BVER='2026-12-03-v21-void';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
 let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null;
 try{KEY=localStorage.getItem(KN)||''}catch(e){}
@@ -155,13 +155,14 @@ function exportHistory(){
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='LINE已完成訂單_'+$('historyPeriod').value+'_'+$('historyDate').value+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+// v21：後端沒有 delete_line_orders，改用 void_line_orders（軟刪除：單號記進「LINE已刪除」，看板／報表／客人進度都看不到）
 async function delOrders(nos){
   if(!nos.length)return;
   if(!confirm('確定要刪除 '+nos.length+' 筆訂單嗎？\n刪除後無法復原（建議先匯出 CSV 備份）。'))return;
   try{
-    const r=await api('delete_line_orders',{orderNos:nos});
+    const r=await api('void_line_orders',{orderNos:nos});
     if(!r.ok){toast(r.error||'刪除失敗');return}
-    toast('已刪除 '+r.deleted+' 筆'+(r.skipped?'（'+r.skipped+' 筆未完成，未刪）':''));
+    toast('已刪除 '+nos.length+' 筆');
     nos.forEach(x=>selSet.delete(x));
   }catch(e){toast('網路異常');return}
   await load();
@@ -291,25 +292,19 @@ async function setState(no,state){
   }catch(e){toast('網路異常')}
   delete busy[no];await load();
 }
-// 棄單：直接刪除這張新進單。後端的 delete_line_orders 只刪「已完成」的單，所以先靜默標成完成（不通知客人）再刪；
-// 任何一步失敗就把單退回新進單，不會留下半完成的狀態。
+// v21 棄單：直接呼叫後端 void_line_orders（軟刪除，新進單不用先標完成）。
 async function abandon(no){
   if(busy[no])return;
   if(cfg.abandonAsk&&!confirm('確定棄單？這張單會直接刪除，無法復原。'))return;
   busy[no]='ABANDON';render();
   try{
-    const a=await api('set_line_kitchen',{orderNo:no,state:'COMPLETE'});
-    if(!a.ok)toast(a.error||'棄單失敗');
-    else{
-      const r=await api('delete_line_orders',{orderNos:[no]});
-      if(r.ok&&r.deleted>0)toast('已棄單，訂單已刪除');
-      else{await api('set_line_kitchen',{orderNo:no,state:'NEW'}).catch(()=>{});toast((r&&r.error)||'棄單失敗，已退回新進單')}
-    }
-  }catch(e){toast('網路異常，請確認這張單是否還在「新進單」或「已完成」',4500)}
+    const r=await api('void_line_orders',{orderNos:[no]});
+    toast(r.ok?'已棄單':(r.error||'棄單失敗'));
+  }catch(e){toast('網路異常，請確認這張單是否還在「新進單」',4500)}
   delete busy[no];await load();
 }
 // v19 批次操作。一張一張依序送（Google Apps Script 同時多筆容易互搶），畫面上顯示進度。
-// 批次棄單＝先逐張靜默標成完成，再用一次 delete_line_orders 全部刪除；沒刪成的會退回新進單。
+// v21 批次棄單：一次呼叫 void_line_orders 全部處理。
 const BLABEL={COMPLETE:'批次完成',DONE:'批次通知客人',NEW:'批次退回新進',ABANDON:'批次棄單'};
 async function batchRun(act){
   if(batchBusy)return;
@@ -318,27 +313,26 @@ async function batchRun(act){
   if(!ids.length){toast('沒有可處理的單');return}
   if(act==='ABANDON'&&!confirm('確定棄單 '+ids.length+' 張？這些單會直接刪除，無法復原。'))return;
   if(act==='DONE'&&!confirm('將通知 '+ids.length+' 位客人取餐，確定？'))return;
+  if(act==='ABANDON'){
+    batchBusy=true;ids.forEach(no=>busy[no]=act);render();
+    let n=0;
+    try{const r=await api('void_line_orders',{orderNos:ids});if(r.ok)n=ids.length}catch(e){}
+    ids.forEach(no=>delete busy[no]);
+    if(n)ids.forEach(no=>batchSel.delete(no));
+    batchBusy=false;
+    toast(n?'批次棄單：'+n+' 張':'批次棄單失敗（仍勾選，可再試）',4500);
+    await load();return;
+  }
   batchBusy=true;
   const ok=[],fail=[];
   for(let i=0;i<ids.length;i++){
     const no=ids[i];busy[no]=act;render();toast(BLABEL[act]+' 處理中 '+(i+1)+'/'+ids.length,60000);
-    try{const r=await api('set_line_kitchen',{orderNo:no,state:act==='ABANDON'?'COMPLETE':act});(r.ok?ok:fail).push(no)}catch(e){fail.push(no)}
-  }
-  let done=ok.length;
-  if(act==='ABANDON'&&ok.length){
-    let del=0;
-    try{const r=await api('delete_line_orders',{orderNos:ok});if(r.ok)del=r.deleted||0}catch(e){}
-    if(del<ok.length){
-      await load();
-      const left=ok.filter(no=>orders.some(o=>o.orderNo===no));   // 還在的＝沒刪成，退回新進單
-      for(const no of left){try{await api('set_line_kitchen',{orderNo:no,state:'NEW'})}catch(e){}}
-      left.forEach(no=>{fail.push(no);batchSel.add(no)});done=ok.length-left.length;   // 重新勾回，方便重試
-    }
+    try{const r=await api('set_line_kitchen',{orderNo:no,state:act});(r.ok?ok:fail).push(no)}catch(e){fail.push(no)}
   }
   ids.forEach(no=>delete busy[no]);
   ids.filter(no=>!fail.includes(no)).forEach(no=>batchSel.delete(no));   // 成功的取消勾選，失敗的保留勾選方便重試
   batchBusy=false;
-  toast(BLABEL[act]+'：成功 '+done+' 張'+(fail.length?'，失敗 '+fail.length+' 張（仍勾選，可再試）':''),4500);
+  toast(BLABEL[act]+'：成功 '+ok.length+' 張'+(fail.length?'，失敗 '+fail.length+' 張（仍勾選，可再試）':''),4500);
   await load();
 }
 document.addEventListener('click',e=>{
