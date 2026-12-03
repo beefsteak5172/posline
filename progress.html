@@ -161,7 +161,7 @@ function card(o){
   else if(isEnd(o))body+='<button class="btn sec" data-rm="'+esc(o.no)+'" type="button">移除這筆記錄</button>';
   else body+='<div class="note">請保持此頁開啟，餐點好了會響鈴並震動<br>此頁會自動更新，不用重新整理</div>';
   if(o.err&&!isEnd(o))body+='<div class="err">'+esc(o.err)+'</div>';
-  return '<section class="card" data-no="'+esc(o.no)+'"><div class="top"><div><div class="who">'+who+'</div><div class="no">訂單 '+esc(o.no)+'</div></div><div class="wait" data-wait="'+esc(o.no)+'"></div></div>'+body+'</section>';
+  return '<section class="card" data-no="'+esc(o.no)+'"><div class="top"><div><div class="who">'+who+'</div><div class="no">訂單 '+esc(o.no)+'</div>'+(o.code&&o.s!=='HOLD'?'<div class="no">驗證碼 <b style="letter-spacing:2px">'+esc(o.code)+'</b></div>':'')+'</div><div class="wait" data-wait="'+esc(o.no)+'"></div></div>'+body+'</section>';
 }
 let sig='',list=[],off=false,netOk=true,lastOk=0;
 function hintUpdate(){
@@ -244,6 +244,7 @@ $('app').addEventListener('click',e=>{
   }
 });
 $('back').onclick=()=>{
+  if(window.parent!==window){try{window.parent.postMessage('posline-prog-close','*')}catch(e){}return}
   try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){history.back();return}}catch(e){}
   let h='';try{h=localStorage.getItem('posline_home')||''}catch(e){}
   location.href=h||'./';
