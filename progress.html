@@ -175,11 +175,14 @@ function hintUpdate(){
   $('hint').style.display=(active&&!unlocked)?'block':'none';
 }
 function render(){
+  // 逾時(EXPIRED)、靜默完成(END)、找不到(GONE)、餐點好了且已按「知道了」(DONE 且不需再響鈴) 的單：直接移除
+  const gone=load().filter(o=>o.s==='EXPIRED'||o.s==='END'||o.s==='GONE'||(o.s==='DONE'&&!o.needAck)).map(o=>o.no);
+  if(gone.length)wr(PROG,rd(PROG).filter(x=>x&&gone.indexOf(x.no)<0));
   list=load();
   const s=JSON.stringify(list.map(o=>[o.no,o.s,o.needAck,o.err,o.code,o.table]))+off;
   if(s!==sig){
     sig=s;
-    $('app').innerHTML=list.length?list.map(card).join(''):'<div class="empty"><b>目前沒有追蹤中的訂單</b>送出訂單後，這裡就會顯示餐點進度。<br>已完成的單會在 2 小時後自動移除。</div>';
+    $('app').innerHTML=list.length?list.map(card).join(''):'<div class="empty"><b>目前沒有追蹤中的訂單</b>送出訂單後，這裡就會顯示餐點進度。<br>餐點好了或逾時的單會自動移除。</div>';
   }
   $('off').style.display=off?'block':'none';
   hintUpdate();
