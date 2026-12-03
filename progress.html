@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>餐點進度｜無名牛排</title>
+<style>
+:root{--ink:#1c1917;--mut:#78716c;--line:#e7e5e4;--bg:#fafaf9;--pri:#b45309;--ok:#15803d;--bad:#dc2626;--wait:#d97706;--run:#2563eb}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,"Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:17px}header small{display:block;color:#a8a29e;margin-top:2px}
+.live{font-size:12px;color:#a8a29e;display:flex;align-items:center;gap:6px}
+.live i{width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block}
+.live.off i{background:#ef4444}
+#hint{display:none;margin:12px 12px 0;padding:10px 14px;background:#fef3c7;border:1px solid #fcd34d;border-radius:12px;font-size:14px;font-weight:700;color:#92400e;text-align:center}
+#cp{display:none;margin:12px 12px 0;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:12px;text-align:center}
+#cp button{width:100%;padding:11px;border:0;border-radius:10px;font:inherit;font-weight:800;font-size:15px;background:var(--pri);color:#fff;cursor:pointer}
+#cp button.on{background:#f0fdf4;color:var(--ok);border:1px solid #bbf7d0}
+#cp button:disabled{background:#e7e5e4;color:var(--mut)}
+#cp small{display:block;margin-top:6px;font-size:12px;color:var(--mut);line-height:1.5}
+#off{display:none;margin:12px 12px 0;padding:10px 14px;background:#fee2e2;border-radius:12px;font-size:14px;font-weight:700;color:#991b1b;text-align:center}
+main{max-width:560px;margin:0 auto;padding:12px;display:grid;gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px 16px 16px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:12px}
+.who{font-size:26px;font-weight:900;line-height:1.1}
+.no{font-size:12px;color:var(--mut);margin-top:4px}
+.wait{font-size:13px;color:var(--mut);text-align:right;white-space:nowrap}
+.status{border-radius:16px;padding:16px 14px;text-align:center;margin-bottom:16px}
+.status h2{margin:0;font-size:25px;line-height:1.3}
+.status p{margin:8px 0 0;font-size:15px;line-height:1.6}
+.t-wait{background:#fffbeb;color:#92400e}
+.t-run{background:#eff6ff;color:#1d4ed8}
+.t-ok{background:#f0fdf4;color:#166534;animation:glow 1.6s ease-in-out infinite}
+.t-done{background:#f0fdf4;color:#166534}
+.t-bad{background:#fef2f2;color:#991b1b}
+.t-load{background:#f5f5f4;color:#57534e}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(21,128,61,.45)}50%{box-shadow:0 0 0 10px rgba(21,128,61,0)}}
+.code{margin:12px 0 2px;padding:12px;background:#fff;border:2px dashed var(--pri);border-radius:14px}
+.code small{display:block;color:var(--mut);font-size:13px}
+.code b{display:block;font-size:46px;letter-spacing:9px;color:var(--pri);line-height:1.2;padding-left:9px}
+.code .left{font-size:14px;color:var(--mut);margin-top:2px}
+.steps{display:flex;margin:4px 0 0;padding:0;list-style:none}
+.steps li{flex:1;text-align:center;position:relative;font-size:12px;color:var(--mut);line-height:1.35}
+.steps li::before{content:"";position:absolute;top:15px;left:-50%;width:100%;height:4px;background:#e7e5e4;z-index:0}
+.steps li:first-child::before{display:none}
+.steps li.d::before,.steps li.c::before{background:var(--ok)}
+.steps li.x::before{background:var(--bad)}
+.dot{width:34px;height:34px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;background:#e7e5e4;color:#78716c;position:relative;z-index:1}
+.steps li.d .dot{background:var(--ok);color:#fff}
+.steps li.d{color:var(--ink)}
+.steps li.c .dot{background:var(--run);color:#fff;animation:pulse 1.4s ease-in-out infinite}
+.steps li.c.wt .dot{background:var(--wait)}
+.steps li.c{color:var(--ink);font-weight:800}
+.steps li.x .dot{background:var(--bad);color:#fff}
+.steps li.x{color:var(--bad);font-weight:800}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+.note{margin-top:14px;font-size:13px;color:var(--mut);text-align:center;line-height:1.6}
+.err{margin-top:10px;font-size:13px;color:var(--bad);text-align:center}
+.btn{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;font:inherit;font-weight:800;font-size:17px;background:var(--ok);color:#fff;cursor:pointer}
+.btn.sec{background:#fff;color:var(--mut);border:1px solid var(--line);font-size:14px;font-weight:700;padding:10px}
+.empty{text-align:center;color:var(--mut);padding:56px 20px;line-height:1.8}
+.empty b{display:block;font-size:19px;color:var(--ink);margin-bottom:6px}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:6}
+footer button{display:block;width:100%;max-width:560px;margin:0 auto;padding:13px;border:0;border-radius:12px;background:var(--pri);color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <div><b>無名牛排</b><small>餐點進度</small></div>
+  <span class="live" id="live"><i></i><span id="liveTx">連線中</span></span>
+</header>
+<div id="hint">🔔 請點一下畫面任何地方，開啟「餐點好了」的響鈴</div>
+<div id="off">點餐目前暫停，進度暫時無法更新</div>
+<div id="cp"><button id="cpBtn" type="button"></button><small id="cpTx"></small></div>
+<main id="app"></main>
+<footer><button id="back" type="button">← 回到點餐</button></footer>
+
+<script>
+(()=>{
+const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
+// 與點餐頁共用同一個網站的 localStorage：點餐頁送單後會把單記在 PROG；PEND／WATCH／ACK 用來避免兩邊重複響鈴
+const PROG='posline_prog',WATCH='posline_watch',PEND='posline_pickup_pending',ACK='posline_acked';
+const POLL=6000,TTL=12*3600*1000,DONE_KEEP=2*3600*1000,HOLD_MIN=15;
+const $=id=>document.getElementById(id);
+const rd=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}};
+const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=()=>{const n=Date.now();return rd(PROG).filter(o=>o&&o.no&&n-o.ts<TTL&&!(o.doneAt&&n-o.doneAt>DONE_KEEP))};
+const patch=(no,p)=>{const l=rd(PROG),o=l.find(x=>x&&x.no===no);if(!o)return;Object.assign(o,p);wr(PROG,l)};
+const acked=no=>rd(ACK).some(x=>x&&x.no===no&&Date.now()-x.ts<24*3600*1000);
+
+// ---- 從網址帶入單（點餐頁的「查看進度」按鈕會帶）----
+(function(){
+  const h=location.hash.replace(/^#/,'');if(!h)return;
+  const p=new URLSearchParams(h),no=p.get('no')||'';
+  if(!/^L\d{6}-\d{3,}$/.test(no))return;
+  const l=rd(PROG);
+  if(!l.some(o=>o&&o.no===no)){l.push({no:no,table:p.get('t')||'',ts:Number(p.get('ts'))||Date.now(),wt:p.get('w')||'',code:p.get('c')||''});wr(PROG,l)}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+})();
+
+// ---- 提示音（餐點好了才響，按「知道了」停）----
+function makeWav(){
+  const sr=16000,n=sr*1.2,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  ws(0,'RIFF');v.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const t=i/sr,ph=t%0.3,f=Math.floor(t/0.3)%2?1100:880,env=Math.max(0,1-ph/0.3);v.setInt16(44+i*2,Math.sin(2*Math.PI*f*t)*env*0.9*32767,true)}
+  return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+}
+const au=new Audio(makeWav());au.loop=true;au.preload='auto';
+let unlocked=false,ringing=false,vibT=null,titleT=null,wl=null,ac=null;
+function unlock(){
+  if(!unlocked){unlocked=true;
+    try{au.muted=true;const p=au.play();(p&&p.then?p:Promise.resolve()).then(()=>{au.pause();au.currentTime=0;au.muted=false;hintUpdate()}).catch(()=>{au.muted=false;unlocked=false})}catch(e){au.muted=false;unlocked=false}}
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(x){}
+  hintUpdate();
+}
+['click','touchend'].forEach(ev=>document.addEventListener(ev,unlock,true));
+function beep(){try{if(ac){ac.resume();[880,1100].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.3;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.start(t);o.stop(t+.27)})}}catch(e){}}
+async function startRing(){
+  if(ringing)return;ringing=true;
+  const vib=()=>{try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}};vib();vibT=setInterval(vib,2000);
+  let n=0;titleT=setInterval(()=>{document.title=n++%2?'餐點進度｜無名牛排':'🍽️ 餐點好了！'},800);
+  try{au.muted=false;au.volume=1;au.currentTime=0;await au.play()}catch(e){beep()}
+}
+function stopRing(){ringing=false;clearInterval(vibT);clearInterval(titleT);document.title='餐點進度｜無名牛排';try{au.pause();au.currentTime=0}catch(e){}}
+async function keepAwake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+
+// ---- 狀態 → 畫面 ----
+const isEnd=o=>o.s==='DONE'||o.s==='END'||o.s==='EXPIRED'||o.s==='GONE';
+function view(o){
+  const dine=!!o.table;
+  const steps=dine?['已送出','店員驗證','等候製作','製作中','完成']:['已送出','等候製作','製作中','完成'];
+  const last=steps.length-1;
+  const at={HOLD:1,WAIT:dine?2:1,PREP:dine?3:2,DONE:last,END:last};
+  let cur=at[o.s],tone='t-load',title='🔄 正在查詢進度…',sub='',cls=[];
+  if(o.s==='HOLD'){tone='t-wait';title='⏳ 請把驗證碼告訴店員';sub='店員輸入驗證碼後，餐點才會送進廚房'}
+  else if(o.s==='WAIT'){tone='t-wait';title='🕒 '+(dine?'已驗證，等候製作':'訂單已收到，等候製作');sub='廚房很快就會開始，請稍候'}
+  else if(o.s==='PREP'){tone='t-run';title='👨‍🍳 餐點製作中';sub='請稍候，好了會響鈴提醒您'}
+  else if(o.s==='DONE'){tone=o.needAck?'t-ok':'t-done';title='🍽️ 餐點好了！';sub=dine?('桌 '+esc(o.table)+' 請取餐並買單。本店不收服務費，用完餐請幫忙回收餐具'):('請到櫃台取餐，取餐號 <b>'+esc(String(o.no).split('-').pop())+'</b>')}
+  else if(o.s==='END'){tone='t-done';title='✅ 這張單已完成';sub='感謝您的光臨'}
+  else if(o.s==='EXPIRED'){tone='t-bad';title='⚠️ 驗證逾時，訂單已失效';sub='請回到點餐頁，重新下單'}
+  else if(o.s==='GONE'){tone='t-bad';title='找不到這張單';sub='可能已過期，可以移除這筆記錄'}
+  const bad=o.s==='EXPIRED'?1:-1;
+  if(cur==null)cur=0;
+  const li=steps.map((nm,i)=>{
+    let c='';
+    if(o.s==='EXPIRED'||o.s==='GONE'){c=i===0?'d':(i===1&&dine&&o.s==='EXPIRED'?'x':'')}
+    else if(o.s==null){c=i===0?'c':''}
+    else if(o.s==='DONE'||o.s==='END'){c='d'}
+    else if(i<cur)c='d';else if(i===cur)c='c'+(o.s==='HOLD'||o.s==='WAIT'?' wt':'');
+    const mark=c.charAt(0)==='d'?'✓':(c==='x'?'✕':(i+1));
+    return '<li class="'+c+'"><div class="dot">'+mark+'</div>'+esc(nm)+'</li>';
+  }).join('');
+  return {tone:tone,title:title,sub:sub,li:li};
+}
+function card(o){
+  const v=view(o),dine=!!o.table;
+  const who=dine?('桌 '+esc(o.table)):('取餐號 '+esc(String(o.no).split('-').pop()));
+  let body='<div class="status '+v.tone+'"><h2>'+v.title+'</h2>'+(v.sub?'<p>'+v.sub+'</p>':'');
+  if(o.s==='HOLD'&&o.code){body+='<div class="code"><small>驗證碼</small><b>'+esc(o.code)+'</b><div class="left" data-left="'+esc(o.no)+'"></div></div>'}
+  body+='</div><ul class="steps">'+v.li+'</ul>';
+  if(o.s==='DONE'&&o.needAck)body+='<button class="btn" data-ack="'+esc(o.no)+'" type="button">知道了</button>';
+  else if(isEnd(o))body+='<button class="btn sec" data-rm="'+esc(o.no)+'" type="button">移除這筆記錄</button>';
+  else body+='<div class="note">請保持此頁開啟，餐點好了會響鈴並震動<br>此頁會自動更新，不用重新整理</div>';
+  if(o.err&&!isEnd(o))body+='<div class="err">'+esc(o.err)+'</div>';
+  return '<section class="card" data-no="'+esc(o.no)+'"><div class="top"><div><div class="who">'+who+'</div><div class="no">訂單 '+esc(o.no)+'</div>'+(o.code&&o.s!=='HOLD'?'<div class="no">驗證碼 <b style="letter-spacing:2px">'+esc(o.code)+'</b></div>':'')+'</div><div class="wait" data-wait="'+esc(o.no)+'"></div></div>'+body+'</section>';
+}
+let sig='',list=[],off=false,netOk=true,lastOk=0;
+function hintUpdate(){
+  const active=list.some(o=>!isEnd(o));
+  $('hint').style.display=(active&&!unlocked)?'block':'none';
+}
+function render(){
+  // 逾時(EXPIRED)、靜默完成(END)、找不到(GONE)、餐點好了且已按「知道了」(DONE 且不需再響鈴) 的單：直接移除
+  const gone=load().filter(o=>o.s==='EXPIRED'||o.s==='END'||o.s==='GONE'||(o.s==='DONE'&&!o.needAck)).map(o=>o.no);
+  if(gone.length)wr(PROG,rd(PROG).filter(x=>x&&gone.indexOf(x.no)<0));
+  list=load();
+  const s=JSON.stringify(list.map(o=>[o.no,o.s,o.needAck,o.err,o.code,o.table]))+off;
+  if(s!==sig){
+    sig=s;
+    $('app').innerHTML=list.length?list.map(card).join(''):'<div class="empty"><b>目前沒有追蹤中的訂單</b>送出訂單後，這裡就會顯示餐點進度。<br>餐點好了或逾時的單會自動移除。</div>';
+  }
+  $('off').style.display=off?'block':'none';
+  hintUpdate();
+  tickTimers();
+  if(list.some(o=>o.s==='DONE'&&o.needAck))startRing();else if(ringing)stopRing();
+  if(list.some(o=>!isEnd(o)))keepAwake();
+  try{window.__cpSync&&window.__cpSync()}catch(e){}
+}
+function tickTimers(){
+  const n=Date.now();
+  list.forEach(o=>{
+    const w=document.querySelector('[data-wait="'+o.no+'"]');
+    if(w){const m=Math.max(0,Math.floor(((o.doneAt||n)-o.ts)/60000));w.textContent=(o.s==='DONE'||o.s==='END')?('等候 '+m+' 分鐘'):(o.s==='EXPIRED'||o.s==='GONE'?'':'已等候 '+m+' 分鐘')}
+    const l=document.querySelector('[data-left="'+o.no+'"]');
+    if(l){const left=HOLD_MIN*60000-(n-o.ts);if(left>0){const s=Math.floor(left/1000);l.textContent='還剩 '+Math.floor(s/60)+':'+('0'+s%60).slice(-2)+' 有效'}else l.textContent='已超過有效時間，系統確認中…'}
+  });
+  const live=$('live');
+  live.className='live'+(netOk?'':' off');
+  $('liveTx').textContent=netOk?(lastOk?('更新 '+new Date(lastOk).toLocaleTimeString('zh-TW',{hour12:false})):'連線中'):'連線不穩，重試中';
+}
+
+// ---- 向後端查進度 ----
+let busy=false;
+async function ask(o){
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),10000);
+  try{
+    const res=await fetch(GAS,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'line_order_status',orderNo:o.no,idToken:'',watch:o.wt||''})});
+    return await res.json();
+  }catch(e){return null}finally{clearTimeout(to)}
+}
+async function poll(){
+  if(busy)return;busy=true;
+  try{
+    const todo=load().filter(o=>!isEnd(o));
+    for(const o of todo){
+      const r=await ask(o);
+      if(!r){netOk=false;continue}
+      netOk=true;lastOk=Date.now();
+      if(r.off){off=true;continue}
+      off=false;
+      if(!r.ok){
+        if(/找不到|格式/.test(r.error||''))patch(o.no,{s:'GONE',doneAt:Date.now(),err:''});
+        else patch(o.no,{err:/本人/.test(r.error||'')?'這張單無法在此頁追蹤，請回到點餐頁查看':(r.error||'查詢失敗')});
+        continue;
+      }
+      const p={err:''};
+      if(r.state==='HOLD'||r.state==='WAIT'||r.state==='PREP')p.s=r.state;
+      else if(r.state==='DONE'){p.s='DONE';if(!o.doneAt){p.doneAt=Date.now();p.needAck=!acked(o.no)}}
+      else if(r.state==='END'||r.state==='EXPIRED'){p.s=r.state;if(!o.doneAt)p.doneAt=Date.now()}
+      if(r.table&&!o.table)p.table=String(r.table);
+      patch(o.no,p);
+    }
+  }finally{busy=false;render()}
+}
+
+// ---- 按鈕 ----
+$('app').addEventListener('click',e=>{
+  const a=e.target.closest('[data-ack]'),r=e.target.closest('[data-rm]');
+  if(a){
+    const no=a.getAttribute('data-ack');
+    patch(no,{needAck:false});
+    const k=rd(ACK).filter(x=>x&&Date.now()-x.ts<24*3600*1000);k.push({no:no,ts:Date.now()});wr(ACK,k);
+    wr(WATCH,rd(WATCH).filter(x=>x&&x.no!==no));   // 避免點餐頁再響一次
+    wr(PEND,rd(PEND).filter(x=>x&&String(x.no)!==no));
+    stopRing();render();
+  }else if(r){
+    const no=r.getAttribute('data-rm');
+    wr(PROG,rd(PROG).filter(x=>x&&x.no!==no));render();
+  }
+});
+$('back').onclick=()=>{
+  if(window.parent!==window){try{window.parent.postMessage('posline-prog-close','*')}catch(e){}return}
+  try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){history.back();return}}catch(e){}
+  let h='';try{h=localStorage.getItem('posline_home')||''}catch(e){}
+  location.href=h||'./';
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake();poll()}});
+window.addEventListener('storage',render);
+render();poll();
+window.__prog={load:load,isEnd:isEnd,poll:poll};
+setInterval(poll,POLL);setInterval(render,1000);
+})();
+</script>
+<!-- ===== v21 客人推播（FCM）：餐點好了，鎖屏也會響。LINE 內建瀏覽器收不到網頁推播 → 按鈕改用手機瀏覽器開啟。需要 board-push-sw.js 在同一個資料夾。 ===== -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getMessaging, getToken, deleteToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
+const FB={apiKey:"AIzaSyCcZhqRGv5bhB0Wyl6aqxCuFNRnxMPm2dU",authDomain:"wuming-steak-notification.firebaseapp.com",projectId:"wuming-steak-notification",storageBucket:"wuming-steak-notification.firebasestorage.app",messagingSenderId:"885018990674",appId:"1:885018990674:web:d4f54b77d63323f585678b"};
+const VAPID="BL7rfOP85dWTgtH1E0gJ3D5kGcXTHrsuy7JtTTYZ82QFdxLKt39Hu2nrYyHFBWWtDUtBDeXY2LAXgWdJSddbgoQ";
+const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
+const SW='./customer-push-sw.js',FLAG='posline_cp',REGK='posline_cp_reg',TTL=24*3600*1000;
+const $=id=>document.getElementById(id);
+let app=null,msg=null,sup=false,reg=null,hooked=false,busy=false,lastTry=0,ready=false,lastSyncError='';
+const inLine=/Line\//i.test(navigator.userAgent);
+const iosNeedsInstall=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+const isOn=()=>{try{return localStorage.getItem(FLAG)==='1'}catch(e){return false}};
+const setFlag=v=>{try{v?localStorage.setItem(FLAG,'1'):localStorage.removeItem(FLAG)}catch(e){}};
+const regd=()=>{try{const v=JSON.parse(localStorage.getItem(REGK)||'[]');return(Array.isArray(v)?v:[]).filter(x=>x&&Date.now()-x.ts<TTL)}catch(e){return[]}};
+const addReg=no=>{try{const l=regd().filter(x=>x.no!==no);l.push({no:no,ts:Date.now()});localStorage.setItem(REGK,JSON.stringify(l))}catch(e){}};
+const active=()=>window.__prog?window.__prog.load().filter(o=>!window.__prog.isEnd(o)&&o.wt):[];
+const hashFor=o=>new URLSearchParams({no:o.no,t:o.table||'',w:o.wt||'',c:'',ts:String(o.ts||Date.now())}).toString();
+const baseUrl=()=>location.origin+location.pathname;
+async function api(action,p){
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),10000);
+  try{return await (await fetch(GAS,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:action},p))})).json()}
+  catch(e){return null}finally{clearTimeout(to)}
+}
+function boot(){
+  app=app||initializeApp(FB);msg=msg||getMessaging(app);
+  if(!hooked){hooked=true;onMessage(msg,()=>{try{window.__prog&&window.__prog.poll()}catch(e){}})}   // 頁面正開著：直接重新查進度（頁面自己會響鈴）
+}
+async function getTk(){
+  boot();
+  reg=reg||await navigator.serviceWorker.register(SW,{scope:'./customer-push-scope/'});
+  await navigator.serviceWorker.ready;
+  const t=await getToken(msg,{vapidKey:VAPID,serviceWorkerRegistration:reg});
+  if(!t)throw new Error('取不到推播代碼');
+  return t;
+}
+function paint(){
+  const box=$('cp'),b=$('cpBtn'),t=$('cpTx');
+  if(!ready||!active().length){box.style.display='none';return}
+  box.style.display='block';b.className='';b.disabled=false;b.dataset.m='';
+  if(!sup){
+    if(inLine){b.textContent='📲 用手機瀏覽器開啟，鎖屏也能收到通知';t.textContent='LINE 內建瀏覽器收不到鎖屏推播；留在此頁也會響鈴';b.dataset.m='ext'}
+    else if(iosNeedsInstall()){b.textContent='推播：請先加入主畫面';b.disabled=true;t.textContent='iPhone：用 Safari 開啟，按分享 →「加入主畫面」，再從主畫面開啟';}
+    else{b.textContent='此裝置不支援推播';b.disabled=true;t.textContent='請保持此頁開啟，餐點好了會響鈴'}
+    return;
+  }
+  if(Notification.permission==='denied'){b.textContent='推播被瀏覽器封鎖';b.disabled=true;t.textContent='請到網址列左邊的鎖頭，把通知改成允許';return}
+  if(isOn()&&Notification.permission==='granted'){b.textContent='🔔 手機推播已開啟（點此關閉）';b.className='on';t.textContent='餐點好了會推播通知您，即使螢幕鎖住';return}
+  b.textContent='🔔 餐點好了時推播通知我';t.textContent='開啟後，即使關掉此頁或鎖屏也會通知';
+}
+async function syncPush(){
+  if(!sup||!isOn()||Notification.permission!=='granted'||busy||Date.now()-lastTry<15000)return true;
+  const todo=active().filter(o=>!regd().some(x=>x.no===o.no));
+  if(!todo.length)return true;
+  busy=true;lastTry=Date.now();lastSyncError='';let registered=0;
+  try{
+    const tk=await getTk();
+    for(const o of todo){
+      const r=await api('register_customer_push',{orderNo:o.no,watch:o.wt,token:tk,url:baseUrl()+'#'+hashFor(o)});
+      if(r&&(r.ok||r.final)){addReg(o.no);if(r.ok)registered++;}
+      else lastSyncError=(r&&r.error)||'GAS 沒有回應，客人 Token 尚未登記';
+    }
+  }catch(e){lastSyncError=e&&e.message||'無法取得 FCM Token 或連線到 GAS';console.warn('cpSync',e)}
+  busy=false;
+  if(lastSyncError&&!registered) return false;
+  return true;
+}
+window.__cpSync=()=>{paint();syncPush()};
+$('cpBtn').addEventListener('click',async()=>{
+  const b=$('cpBtn'),act=active();
+  if(b.dataset.m==='ext'){
+    if(!act.length)return;
+    const url=baseUrl()+'#'+hashFor(act[0]);
+    if(window.parent!==window){try{window.parent.postMessage({type:'posline-prog-external',url:url},'*');return}catch(e){}}
+    window.open(url,'_blank');return;
+  }
+  if(!sup)return;
+  b.disabled=true;
+  try{
+    if(isOn()&&Notification.permission==='granted'){
+      const tk=await getTk();
+      for(const x of regd())await api('unregister_customer_push',{orderNo:x.no,token:tk});
+      try{localStorage.removeItem(REGK)}catch(e){}
+      try{await deleteToken(msg)}catch(e){}
+      setFlag(false);
+    }else{
+      const p=await Notification.requestPermission();
+      if(p!=='granted'){paint();return}
+      setFlag(true);lastTry=0;
+      const ok=await syncPush();
+      if(!ok){setFlag(false);alert('推播尚未登記：'+(lastSyncError||'請確認 GAS 已部署新版客人推播功能'))}
+    }
+  }catch(e){setFlag(false);console.warn('cp',e);alert('推播設定失敗：'+(e&&e.message||e))}
+  b.disabled=false;paint();
+});
+(async()=>{
+  try{sup=('Notification' in window)&&('serviceWorker' in navigator)&&await isSupported()}catch(e){sup=false}
+  ready=true;paint();
+  if(sup&&isOn()&&Notification.permission==='granted'){boot();syncPush()}
+})();
+</script>
+</body>
+</html>
