@@ -78,15 +78,39 @@ table.rp tr.sel td{background:#eff6ff}
   <button class="hb bad" id="batchDel" disabled>批次刪除（0）</button>
   <span id="historyCount" style="font-size:14px;color:var(--mut)"></span>
   <span style="font-size:12px;color:var(--mut)">月／年檢視請選該月／年的任一天；成本＝未稅金額 × 成本率</span>
-</div><div id="report" style="display:none"></div><div id="batchBar" style="display:none"></div><div id="lst"></div></div></div>
+</div><div id="report" style="display:none"></div>
+<div id="rangeBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px">
+  <label style="font-weight:700">從 <input id="rgFrom" placeholder="日/月/年" style="font:inherit;padding:8px;border:1px solid #d6d3d1;border-radius:8px;width:130px"></label>
+  <label style="font-weight:700">至 <input id="rgTo" placeholder="日/月/年" style="font:inherit;padding:8px;border:1px solid #d6d3d1;border-radius:8px;width:130px"></label>
+  <button class="hb on" id="rgApply">查詢</button>
+  <button class="quiet" data-rg="today">今天</button><button class="quiet" data-rg="yday">昨天</button><button class="quiet" data-rg="w7">近7天</button><button class="quiet" data-rg="month">本月</button><button class="quiet" data-rg="clear">清除</button>
+  <span id="rgSum" style="font-weight:800;color:var(--pri)"></span>
+</div>
+<div id="batchBar" style="display:none"></div><div id="lst"></div></div></div>
 <div id="toast"></div>
 <script>
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
-const BVER='2026-12-04-v24-takeverify';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
+const BVER='2026-12-04-v25-daterange';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
 let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null;
 try{KEY=localStorage.getItem(KN)||''}catch(e){}
 let batchSel=new Set(),batchBusy=false;   // v19 批次操作：勾選的單號／批次處理中旗標
+// v25 已完成分頁：日期區間（日/月/年 至 日/月/年）
+let rangeFrom='',rangeTo='',rangeOrders=[],rangeKey='',rangeAt=0;
+const pad2=n=>String(n).padStart(2,'0');
+const rangeOn=()=>!!(rangeFrom&&rangeTo);
+const fmtDMY=iso=>iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4);
+function parseDMY(s){const m=String(s).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return'';
+  const d=+m[1],mo=+m[2],y=+m[3],t=new Date(y,mo-1,d);
+  if(t.getFullYear()!==y||t.getMonth()!==mo-1||t.getDate()!==d)return'';return y+'-'+pad2(mo)+'-'+pad2(d)}
+function addDays(iso,n){const p=iso.split('-').map(Number),d=new Date(p[0],p[1]-1,p[2]+n);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+const isFinO=o=>o.kitchen==='COMPLETE'||o.kitchen==='DONE';
+const byNew=(a,b)=>String(b.createdAt).localeCompare(String(a.createdAt));
+function actList(){return orders.filter(o=>o.status!=='HOLD'&&!isFinO(o)).sort(byNew)}
+function finList(){
+  if(rangeOn())return rangeOrders.filter(o=>{const d=oDate(o);return d>=rangeFrom&&d<=rangeTo}).sort(byNew);
+  return orders.filter(o=>o.status!=='HOLD'&&isFinO(o)).sort(byNew)}
+const pool=no=>orders.find(o=>o.orderNo===no)||rangeOrders.find(o=>o.orderNo===no);
 function todayLocal(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 $('historyDate').value=todayLocal();
 let rate=35;try{const r=parseFloat(localStorage.getItem('kb_rate'));if(r>=0&&r<=100)rate=r}catch(e){}
@@ -207,7 +231,7 @@ function card(o,done){
   }).join('');
   const waiting=!!busy[o.orderNo];
   const act=done
-    ?`<div class="actions">${o.kitchen==='DONE'?'':`<button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button>`}<button class="rb" data-back="${esc(o.orderNo)}">退回新進</button></div>`
+    ?`<div class="actions">${o.kitchen==='DONE'?'':`<button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button>`}<button class="rb" data-back="${esc(o.orderNo)}">退回新進</button>${c.abandon?`<button class="ab" data-abandon="${esc(o.orderNo)}" ${waiting?'disabled':''}>棄單</button>`:''}</div>`
     :`<div class="actions"><button class="quiet" data-complete="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'完成（靜默）'}</button><button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button>${c.abandon?`<button class="ab" data-abandon="${esc(o.orderNo)}" ${waiting?'disabled':''}>棄單</button>`:''}</div>`;
   const tag=done?(o.kitchen==='DONE'?'<span class="tag ok">已通知客人（客人頁開啟時會顯示浮動提醒）</span>':'<span class="tag bad">已完成，尚未通知客人</span>'):'';
   return `<div class="card ${done?'done':'new'}"><div class="top">${c.batch?`<input type="checkbox" class="bk" data-bsel="${esc(o.orderNo)}" ${batchSel.has(o.orderNo)?'checked':''}>`:''}<span class="tb">${title}</span>${act}${c.price?`<span class="pr">$${o.total}</span>`:''}</div>${sub.length?`<div class="meta">${sub.join('　')}</div>`:''}<div class="ls">${ls}</div>${c.note&&o.note?`<div class="note">備註：${esc(o.note)}</div>`:''}${tag}</div>`;
@@ -229,15 +253,16 @@ function openCfg(){
   document.body.appendChild(d);
 }
 function render(){
-  const isDone=tab==='done',isFin=tab==='finished';   // done＝已完成報表；finished＝已完成（最近 24 小時的單）
+  const isDone=tab==='done',isFin=tab==='finished';   // done＝已完成報表；finished＝已完成（最近 24 小時，或所選日期區間的單）
   const holds=orders.filter(o=>o.status==='HOLD'&&Date.now()-Date.parse(o.createdAt)<=15*60000).length;
   $('hold').style.display=tab==='new'&&holds?'':'none';$('hold').textContent='待驗證 '+holds;
   $('historyTools').style.display=isDone?'flex':'none';
   $('report').style.display=isDone?'block':'none';
   $('lst').style.display=isDone?'none':'';
-  const act=orders.filter(o=>o.status!=='HOLD'&&o.kitchen!=='COMPLETE'&&o.kitchen!=='DONE').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
-  const dn=orders.filter(o=>o.status!=='HOLD'&&(o.kitchen==='COMPLETE'||o.kitchen==='DONE')).sort((a,b)=>a.createdAt<b.createdAt?1:-1);
+  const act=actList(),dn=finList();
   $('cn').textContent=act.length;$('cf').textContent=dn.length;
+  $('rangeBar').style.display=isFin?'flex':'none';
+  if(isFin)$('rgSum').textContent=(rangeOn()?fmtDMY(rangeFrom)+' ～ '+fmtDMY(rangeTo):'最近 24 小時')+'　共 '+dn.length+' 張　合計 $'+fm(dn.reduce((s,o)=>s+oTotal(o),0));
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   if(isDone){$('batchBar').style.display='none';$('cd').style.display='';$('cd').textContent=viewRows().length;renderReport()}
   else{
@@ -245,7 +270,7 @@ function render(){
     $('lst').style.zoom=cfg.zoom||1;
     $('lst').style.setProperty('--cols',String(Math.max(1,Math.min(4,Number(cfg.cols)||1))));
     $('lst').innerHTML=isFin
-      ?(dn.map(o=>card(o,true)).join('')||'<div class="empty">最近 24 小時沒有已完成的單</div>')
+      ?(dn.map(o=>card(o,true)).join('')||(rangeOn()?'<div class="empty">這段期間沒有已完成的單</div>':'<div class="empty">最近 24 小時沒有已完成的單</div>'))
       :(act.map(o=>card(o,false)).join('')||'<div class="empty">目前沒有新進單</div>');
     const bl=isFin?dn:act;
     for(const k of [...batchSel])if(!bl.some(o=>o.orderNo===k))batchSel.delete(k);   // 已不在這個分頁的單不再算選取
@@ -253,8 +278,8 @@ function render(){
     if(cfg.batch&&bl.length){
       const n=batchSel.size,dis=(!n||batchBusy)?'disabled':'';
       bb.style.display='flex';
-      bb.innerHTML=`<label><input type="checkbox" id="bAll" ${n===bl.length?'checked':''}>全選</label><span class="cnt">已選 ${n} / ${bl.length} 張</span>`
-        +(isFin?`<button class="nb" data-bact="DONE" ${dis}>批次通知客人</button><button class="rb" data-bact="NEW" ${dis}>批次退回新進</button>`
+      bb.innerHTML=`<label><input type="checkbox" id="bAll" ${n===bl.length?'checked':''}>全選</label><span class="cnt">已選 ${n} / ${bl.length} 張${n?'　$'+fm(bl.filter(o=>batchSel.has(o.orderNo)).reduce((s,o)=>s+oTotal(o),0)):''}</span>`
+        +(isFin?`<button class="nb" data-bact="DONE" ${dis}>批次通知客人</button><button class="rb" data-bact="NEW" ${dis}>批次退回新進</button>${cfg.abandon?`<button class="ab" data-bact="ABANDON" ${dis}>批次棄單</button>`:''}`
                :`<button class="quiet" data-bact="COMPLETE" ${dis}>批次完成（靜默）</button><button class="nb" data-bact="DONE" ${dis}>批次通知客人</button>${cfg.abandon?`<button class="ab" data-bact="ABANDON" ${dis}>批次棄單</button>`:''}`);
     }else{bb.style.display='none';batchSel.clear()}
   }
@@ -263,7 +288,7 @@ function render(){
     if(known&&sound&&act.some(o=>!known.has(o.orderNo)))chime();
     known=cur}
 }
-async function load(){
+async function load(auto){
   try{
     if(tab==='done'){
       const d=$('historyDate').value||todayLocal();
@@ -273,13 +298,27 @@ async function load(){
     }
     const r=await api('list_line_orders');
     if(!r.ok){if(/密鑰/.test(r.error||'')){logout();showLogin('密鑰錯誤，請重新輸入')}else toast(r.error||'讀取失敗');return false}
-    orders=r.orders||[];render();return true;
+    orders=r.orders||[];
+    // v25：已完成分頁有設日期區間時，另外抓整年資料（跟報表同一個 API）再依區間篩選
+    if(tab==='finished'&&rangeOn()){
+      const key=rangeFrom+'~'+rangeTo;
+      if(!(auto&&key===rangeKey&&Date.now()-rangeAt<60000)){   // 自動更新時，區間資料 60 秒內不重抓
+        const m=new Map();
+        for(let y=+rangeFrom.slice(0,4);y<=+rangeTo.slice(0,4);y++){
+          const q=await api('list_line_orders',{period:'year',date:y+'-01-01'});
+          if(!q.ok){toast(q.error||'讀取失敗');return false}
+          (q.orders||[]).forEach(o=>{if(isFinO(o))m.set(o.orderNo,o)});
+        }
+        rangeOrders=[...m.values()];rangeKey=key;rangeAt=Date.now();
+      }
+    }
+    render();return true;
   }catch(e){toast('網路異常，稍後自動重試');return false}
 }
 async function enter(){
   $('login').style.display='none';$('board').style.display='block';
   if(!(await load()))return;
-  clearInterval(timer);timer=setInterval(()=>{if(tab!=='done')load()},8000);   // 新進單、已完成都自動更新；報表不自動更新
+  clearInterval(timer);timer=setInterval(()=>{if(tab!=='done')load(true)},8000);   // 新進單、已完成都自動更新；報表不自動更新
   if(window.fcmAuto)window.fcmAuto();   // v17：這台裝置如果已開啟推播，登入後自動重新登記
 }
 async function setState(no,state){
@@ -301,18 +340,18 @@ async function abandon(no){
   try{
     const r=await api('void_line_orders',{orderNos:[no]});
     toast(r.ok?'已棄單':(r.error||'棄單失敗'));
-  }catch(e){toast('網路異常，請確認這張單是否還在「新進單」',4500)}
+  }catch(e){toast('網路異常，請確認這張單是否還在清單中',4500)}
   delete busy[no];await load();
 }
 // v19 批次操作。一張一張依序送（Google Apps Script 同時多筆容易互搶），畫面上顯示進度。
-// v21 批次棄單：一次呼叫 void_line_orders 全部處理。
+// v21 批次棄單：一次呼叫 void_line_orders 全部處理。v25：已完成分頁（含日期區間內的歷史單）也能批次棄單。
 const BLABEL={COMPLETE:'批次完成',DONE:'批次通知客人',NEW:'批次退回新進',ABANDON:'批次棄單'};
 async function batchRun(act){
   if(batchBusy)return;
-  let ids=[...batchSel].filter(no=>orders.some(o=>o.orderNo===no));
-  if(act==='DONE')ids=ids.filter(no=>{const o=orders.find(x=>x.orderNo===no);return o&&o.kitchen!=='DONE'});   // 已通知過的不重複通知
+  let ids=[...batchSel].filter(no=>pool(no));
+  if(act==='DONE')ids=ids.filter(no=>{const o=pool(no);return o&&o.kitchen!=='DONE'});   // 已通知過的不重複通知
   if(!ids.length){toast('沒有可處理的單');return}
-  if(act==='ABANDON'&&!confirm('確定棄單 '+ids.length+' 張？這些單會直接刪除，無法復原。'))return;
+  if(act==='ABANDON'&&!confirm('確定棄單 '+ids.length+' 張（合計 $'+fm(ids.reduce((s,no)=>s+oTotal(pool(no)),0))+'）？\n這些單會直接刪除，無法復原。'))return;
   if(act==='DONE'&&!confirm('將通知 '+ids.length+' 位客人取餐，確定？'))return;
   if(act==='ABANDON'){
     batchBusy=true;ids.forEach(no=>busy[no]=act);render();
@@ -347,7 +386,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;batchSel.clear();history.replaceState(null,'',tab==='done'?'#done':tab==='finished'?'#finished':location.pathname);render();load()}
 });
 document.addEventListener('change',e=>{
-  if(e.target.id==='bAll'){const bl=orders.filter(o=>o.status!=='HOLD'&&(tab==='finished'?(o.kitchen==='COMPLETE'||o.kitchen==='DONE'):(o.kitchen!=='COMPLETE'&&o.kitchen!=='DONE')));bl.forEach(o=>e.target.checked?batchSel.add(o.orderNo):batchSel.delete(o.orderNo));render();return}
+  if(e.target.id==='bAll'){const bl=tab==='finished'?finList():actList();bl.forEach(o=>e.target.checked?batchSel.add(o.orderNo):batchSel.delete(o.orderNo));render();return}
   const bs=e.target.dataset&&e.target.dataset.bsel;if(bs){e.target.checked?batchSel.add(bs):batchSel.delete(bs);render();return}
   if(e.target.id==='selAll'){const rows=viewRows();rows.forEach(o=>e.target.checked?selSet.add(o.orderNo):selSet.delete(o.orderNo));renderReport();return}
   const s=e.target.dataset&&e.target.dataset.sel;if(s){e.target.checked?selSet.add(s):selSet.delete(s);renderReport()}
@@ -357,6 +396,26 @@ $('historyPeriod').addEventListener('change',()=>{selSet.clear();if(tab==='done'
 $('historyDate').addEventListener('change',()=>{selSet.clear();if(tab!=='done')return;const y=($('historyDate').value||'').slice(0,4);if(y&&y!==histYear)load();else render()});
 $('costRate').addEventListener('input',()=>{const v=parseFloat($('costRate').value);if(v>=0&&v<=100){rate=v;try{localStorage.setItem('kb_rate',String(v))}catch(e){}if(tab==='done')render()}});
 $('historyExport').addEventListener('click',exportHistory);
+// v25 日期區間（已完成分頁）
+function setRange(f,t){
+  if(f&&t&&f>t){const x=f;f=t;t=x}
+  if(f&&(+t.slice(0,4)-+f.slice(0,4))>2){toast('區間最多跨 3 個年度');return}
+  rangeFrom=f;rangeTo=t;rangeOrders=[];rangeKey='';batchSel.clear();
+  $('rgFrom').value=f?fmtDMY(f):'';$('rgTo').value=t?fmtDMY(t):'';
+  load();
+}
+function applyRangeInputs(){
+  const a=$('rgFrom').value.trim(),b=$('rgTo').value.trim();
+  if(!a&&!b){setRange('','');return}
+  const f=a?parseDMY(a):'',t=b?parseDMY(b):'';
+  if((a&&!f)||(b&&!t)){toast('日期格式請輸入 日/月/年，例如 04/12/2026',4000);return}
+  setRange(f||t,t||f);   // 只填一個日期就當作單日
+}
+$('rgApply').onclick=applyRangeInputs;
+['rgFrom','rgTo'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')applyRangeInputs()}));
+$('rangeBar').addEventListener('click',e=>{const b=e.target.closest('[data-rg]');if(!b)return;const k=b.dataset.rg,td=todayLocal();
+  if(k==='today')setRange(td,td);else if(k==='yday'){const y=addDays(td,-1);setRange(y,y)}
+  else if(k==='w7')setRange(addDays(td,-6),td);else if(k==='month')setRange(td.slice(0,8)+'01',td);else setRange('','')});
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent='提示音 '+(sound?'開':'關');$('snd').classList.toggle('on',sound);if(sound)chime()};
 // v20：手動重新整理要有看得見的回饋（原本只更新標題列的時間，畫面沒變時看起來像沒反應）
 $('ref').onclick=async()=>{const b=$('ref');if(b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent='更新中…';
