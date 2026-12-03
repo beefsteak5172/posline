@@ -22,6 +22,10 @@ header .sp{flex:1}.hb{background:#292524;color:#fff;padding:10px 16px;border-rad
 .nb:disabled{background:#a8a29e}
 .actions{display:flex;gap:6px;flex-wrap:wrap}.quiet{background:#e7e5e4;color:#44403c;font-weight:800;font-size:14px;padding:6px 10px;border-radius:99px;white-space:nowrap}.quiet:disabled{opacity:.65}
 .ab{margin-left:14px;background:#fee2e2;color:#991b1b;font-weight:800;font-size:14px;padding:6px 12px;border-radius:99px;white-space:nowrap}.ab:disabled{opacity:.5}
+.bk{width:24px;height:24px;flex:none;cursor:pointer}
+#batchBar{position:sticky;top:0;z-index:20;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#batchBar label{font-weight:800;display:flex;gap:8px;align-items:center;font-size:17px}#batchBar label input{width:22px;height:22px}#batchBar .cnt{color:var(--mut);font-size:15px;margin-right:auto}
+#batchBar button{font-size:15px;padding:8px 14px}#batchBar button:disabled{opacity:.4;cursor:default}
 .rb{background:#e7e5e4;color:#44403c;font-weight:700;font-size:13px;padding:5px 10px;border-radius:99px}
 .pr{margin-left:auto;font-size:20px;font-weight:800;color:var(--pri)}
 .meta{color:var(--mut);font-size:14px;margin:4px 0 8px}
@@ -74,14 +78,15 @@ table.rp tr.sel td{background:#eff6ff}
   <button class="hb bad" id="batchDel" disabled>批次刪除（0）</button>
   <span id="historyCount" style="font-size:14px;color:var(--mut)"></span>
   <span style="font-size:12px;color:var(--mut)">月／年檢視請選該月／年的任一天；成本＝未稅金額 × 成本率</span>
-</div><div id="report" style="display:none"></div><div id="lst"></div></div></div>
+</div><div id="report" style="display:none"></div><div id="batchBar" style="display:none"></div><div id="lst"></div></div></div>
 <div id="toast"></div>
 <script>
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
-const BVER='2026-12-03-v18-abandon';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
+const BVER='2026-12-03-v19-batch';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
 let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null;
 try{KEY=localStorage.getItem(KN)||''}catch(e){}
+let batchSel=new Set(),batchBusy=false;   // v19 批次操作：勾選的單號／批次處理中旗標
 function todayLocal(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 $('historyDate').value=todayLocal();
 let rate=35;try{const r=parseFloat(localStorage.getItem('kb_rate'));if(r>=0&&r<=100)rate=r}catch(e){}
@@ -164,8 +169,8 @@ async function delOrders(nos){
 function chime(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();[880,660].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.18;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.32)})}catch(e){}}
 function showLogin(msg){clearInterval(timer);$('board').style.display='none';$('login').style.display='block';$('le').textContent=msg||''}
 function logout(){try{localStorage.removeItem(KN)}catch(e){}KEY='';known=null;showLogin('')}
-const FIELDS=[['no','單號'],['time','下單時間'],['pickup','取餐時間（外帶）'],['nameT','外帶姓名'],['nameD','內用姓名（LINE 名稱）'],['phone','電話'],['detail','餐點選項細節'],['note','備註'],['price','金額'],['abandon','顯示「棄單」按鈕（點了直接刪除）'],['abandonAsk','棄單前先跳出確認']];
-const DEF={no:1,time:1,pickup:1,nameT:1,nameD:0,phone:0,detail:1,note:1,price:1,abandon:1,abandonAsk:0,zoom:1,cols:1};
+const FIELDS=[['no','單號'],['time','下單時間'],['pickup','取餐時間（外帶）'],['nameT','外帶姓名'],['nameD','內用姓名（LINE 名稱）'],['phone','電話'],['detail','餐點選項細節'],['note','備註'],['price','金額'],['abandon','顯示「棄單」按鈕（點了直接刪除）'],['abandonAsk','棄單前先跳出確認'],['batch','批次操作（卡片左邊打勾，上方出現批次按鈕）']];
+const DEF={no:1,time:1,pickup:1,nameT:1,nameD:0,phone:0,detail:1,note:1,price:1,abandon:1,abandonAsk:0,batch:1,zoom:1,cols:1};
 let cfg=Object.assign({},DEF);try{Object.assign(cfg,JSON.parse(localStorage.getItem('kb_cfg')||'{}'))}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem('kb_cfg',JSON.stringify(cfg))}catch(e){}};
 function card(o,done){
@@ -203,7 +208,7 @@ function card(o,done){
     ?`<div class="actions">${o.kitchen==='DONE'?'':`<button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button>`}<button class="rb" data-back="${esc(o.orderNo)}">退回新進</button></div>`
     :`<div class="actions"><button class="quiet" data-complete="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'完成（靜默）'}</button><button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button>${c.abandon?`<button class="ab" data-abandon="${esc(o.orderNo)}" ${waiting?'disabled':''}>棄單</button>`:''}</div>`;
   const tag=done?(o.kitchen==='DONE'?'<span class="tag ok">已通知客人（客人頁開啟時會顯示浮動提醒）</span>':'<span class="tag bad">已完成，尚未通知客人</span>'):'';
-  return `<div class="card ${done?'done':'new'}"><div class="top"><span class="tb">${title}</span>${act}${c.price?`<span class="pr">$${o.total}</span>`:''}</div>${sub.length?`<div class="meta">${sub.join('　')}</div>`:''}<div class="ls">${ls}</div>${c.note&&o.note?`<div class="note">備註：${esc(o.note)}</div>`:''}${tag}</div>`;
+  return `<div class="card ${done?'done':'new'}"><div class="top">${c.batch?`<input type="checkbox" class="bk" data-bsel="${esc(o.orderNo)}" ${batchSel.has(o.orderNo)?'checked':''}>`:''}<span class="tb">${title}</span>${act}${c.price?`<span class="pr">$${o.total}</span>`:''}</div>${sub.length?`<div class="meta">${sub.join('　')}</div>`:''}<div class="ls">${ls}</div>${c.note&&o.note?`<div class="note">備註：${esc(o.note)}</div>`:''}${tag}</div>`;
 }
 function openCfg(){
   const old=document.getElementById('cfgov');if(old)old.remove();
@@ -232,7 +237,7 @@ function render(){
   const dn=orders.filter(o=>o.status!=='HOLD'&&(o.kitchen==='COMPLETE'||o.kitchen==='DONE')).sort((a,b)=>a.createdAt<b.createdAt?1:-1);
   $('cn').textContent=act.length;$('cf').textContent=dn.length;
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  if(isDone){$('cd').style.display='';$('cd').textContent=viewRows().length;renderReport()}
+  if(isDone){$('batchBar').style.display='none';$('cd').style.display='';$('cd').textContent=viewRows().length;renderReport()}
   else{
     $('cd').style.display='none';
     $('lst').style.zoom=cfg.zoom||1;
@@ -240,6 +245,16 @@ function render(){
     $('lst').innerHTML=isFin
       ?(dn.map(o=>card(o,true)).join('')||'<div class="empty">最近 24 小時沒有已完成的單</div>')
       :(act.map(o=>card(o,false)).join('')||'<div class="empty">目前沒有新進單</div>');
+    const bl=isFin?dn:act;
+    for(const k of [...batchSel])if(!bl.some(o=>o.orderNo===k))batchSel.delete(k);   // 已不在這個分頁的單不再算選取
+    const bb=$('batchBar');
+    if(cfg.batch&&bl.length){
+      const n=batchSel.size,dis=(!n||batchBusy)?'disabled':'';
+      bb.style.display='flex';
+      bb.innerHTML=`<label><input type="checkbox" id="bAll" ${n===bl.length?'checked':''}>全選</label><span class="cnt">已選 ${n} / ${bl.length} 張</span>`
+        +(isFin?`<button class="nb" data-bact="DONE" ${dis}>批次通知客人</button><button class="rb" data-bact="NEW" ${dis}>批次退回新進</button>`
+               :`<button class="quiet" data-bact="COMPLETE" ${dis}>批次完成（靜默）</button><button class="nb" data-bact="DONE" ${dis}>批次通知客人</button>${cfg.abandon?`<button class="ab" data-bact="ABANDON" ${dis}>批次棄單</button>`:''}`);
+    }else{bb.style.display='none';batchSel.clear()}
   }
   $('upd').textContent='更新 '+new Date().toLocaleTimeString('zh-TW',{hour12:false})+'　'+BVER;
   if(!isDone){const cur=new Set(act.map(o=>o.orderNo));
@@ -293,16 +308,52 @@ async function abandon(no){
   }catch(e){toast('網路異常，請確認這張單是否還在「新進單」或「已完成」',4500)}
   delete busy[no];await load();
 }
+// v19 批次操作。一張一張依序送（Google Apps Script 同時多筆容易互搶），畫面上顯示進度。
+// 批次棄單＝先逐張靜默標成完成，再用一次 delete_line_orders 全部刪除；沒刪成的會退回新進單。
+const BLABEL={COMPLETE:'批次完成',DONE:'批次通知客人',NEW:'批次退回新進',ABANDON:'批次棄單'};
+async function batchRun(act){
+  if(batchBusy)return;
+  let ids=[...batchSel].filter(no=>orders.some(o=>o.orderNo===no));
+  if(act==='DONE')ids=ids.filter(no=>{const o=orders.find(x=>x.orderNo===no);return o&&o.kitchen!=='DONE'});   // 已通知過的不重複通知
+  if(!ids.length){toast('沒有可處理的單');return}
+  if(act==='ABANDON'&&!confirm('確定棄單 '+ids.length+' 張？這些單會直接刪除，無法復原。'))return;
+  if(act==='DONE'&&!confirm('將通知 '+ids.length+' 位客人取餐，確定？'))return;
+  batchBusy=true;
+  const ok=[],fail=[];
+  for(let i=0;i<ids.length;i++){
+    const no=ids[i];busy[no]=act;render();toast(BLABEL[act]+' 處理中 '+(i+1)+'/'+ids.length,60000);
+    try{const r=await api('set_line_kitchen',{orderNo:no,state:act==='ABANDON'?'COMPLETE':act});(r.ok?ok:fail).push(no)}catch(e){fail.push(no)}
+  }
+  let done=ok.length;
+  if(act==='ABANDON'&&ok.length){
+    let del=0;
+    try{const r=await api('delete_line_orders',{orderNos:ok});if(r.ok)del=r.deleted||0}catch(e){}
+    if(del<ok.length){
+      await load();
+      const left=ok.filter(no=>orders.some(o=>o.orderNo===no));   // 還在的＝沒刪成，退回新進單
+      for(const no of left){try{await api('set_line_kitchen',{orderNo:no,state:'NEW'})}catch(e){}}
+      left.forEach(no=>{fail.push(no);batchSel.add(no)});done=ok.length-left.length;   // 重新勾回，方便重試
+    }
+  }
+  ids.forEach(no=>delete busy[no]);
+  ids.filter(no=>!fail.includes(no)).forEach(no=>batchSel.delete(no));   // 成功的取消勾選，失敗的保留勾選方便重試
+  batchBusy=false;
+  toast(BLABEL[act]+'：成功 '+done+' 張'+(fail.length?'，失敗 '+fail.length+' 張（仍勾選，可再試）':''),4500);
+  await load();
+}
 document.addEventListener('click',e=>{
+  const ba=e.target.closest('[data-bact]');if(ba){batchRun(ba.dataset.bact);return}
   const ab=e.target.closest('[data-abandon]');if(ab){abandon(ab.dataset.abandon);return}
   const c=e.target.closest('[data-complete]'),n=e.target.closest('[data-notify]'),b=e.target.closest('[data-back]');
   if(c){if(!busy[c.dataset.complete])setState(c.dataset.complete,'COMPLETE');return}
   if(n){if(!busy[n.dataset.notify])setState(n.dataset.notify,'DONE');return}
   if(b){if(!busy[b.dataset.back])setState(b.dataset.back,'NEW');return}
   const dl=e.target.closest('[data-del]');if(dl){delOrders([dl.dataset.del]);return}
-  const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;history.replaceState(null,'',tab==='done'?'#done':tab==='finished'?'#finished':location.pathname);render();load()}
+  const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;batchSel.clear();history.replaceState(null,'',tab==='done'?'#done':tab==='finished'?'#finished':location.pathname);render();load()}
 });
 document.addEventListener('change',e=>{
+  if(e.target.id==='bAll'){const bl=orders.filter(o=>o.status!=='HOLD'&&(tab==='finished'?(o.kitchen==='COMPLETE'||o.kitchen==='DONE'):(o.kitchen!=='COMPLETE'&&o.kitchen!=='DONE')));bl.forEach(o=>e.target.checked?batchSel.add(o.orderNo):batchSel.delete(o.orderNo));render();return}
+  const bs=e.target.dataset&&e.target.dataset.bsel;if(bs){e.target.checked?batchSel.add(bs):batchSel.delete(bs);render();return}
   if(e.target.id==='selAll'){const rows=viewRows();rows.forEach(o=>e.target.checked?selSet.add(o.orderNo):selSet.delete(o.orderNo));renderReport();return}
   const s=e.target.dataset&&e.target.dataset.sel;if(s){e.target.checked?selSet.add(s):selSet.delete(s);renderReport()}
 });
