@@ -1,414 +1,623 @@
-<!doctype html>
-<html lang="zh-Hant">
-<head>
-<meta charset="utf-8">
+<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>餐點進度｜無名牛排</title>
+<title>無名牛排 LINE 點餐</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
-:root{--ink:#1c1917;--mut:#78716c;--line:#e7e5e4;--bg:#fafaf9;--pri:#b45309;--ok:#15803d;--bad:#dc2626;--wait:#d97706;--run:#2563eb}
-*{box-sizing:border-box}
-html,body{margin:0}
-body{font-family:system-ui,"Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:center}
-header b{font-size:17px}header small{display:block;color:#a8a29e;margin-top:2px}
-.live{font-size:12px;color:#a8a29e;display:flex;align-items:center;gap:6px}
-.live i{width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block}
-.live.off i{background:#ef4444}
-#hint{display:none;margin:12px 12px 0;padding:10px 14px;background:#fef3c7;border:1px solid #fcd34d;border-radius:12px;font-size:14px;font-weight:700;color:#92400e;text-align:center}
-#cp{display:none!important;margin:12px 12px 0;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:12px;text-align:center}
-#cp button{width:100%;padding:11px;border:0;border-radius:10px;font:inherit;font-weight:800;font-size:15px;background:var(--pri);color:#fff;cursor:pointer}
-#cp button.on{background:#f0fdf4;color:var(--ok);border:1px solid #bbf7d0}
-#cp button:disabled{background:#e7e5e4;color:var(--mut)}
-#cp small{display:block;margin-top:6px;font-size:12px;color:var(--mut);line-height:1.5}
-#off{display:none;margin:12px 12px 0;padding:10px 14px;background:#fee2e2;border-radius:12px;font-size:14px;font-weight:700;color:#991b1b;text-align:center}
-main{max-width:560px;margin:0 auto;padding:12px;display:grid;gap:14px}
-.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px 16px 16px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
-.top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:12px}
-.who{font-size:26px;font-weight:900;line-height:1.1}
-.no{font-size:12px;color:var(--mut);margin-top:4px}
-.wait{font-size:13px;color:var(--mut);text-align:right;white-space:nowrap}
-.status{border-radius:16px;padding:16px 14px;text-align:center;margin-bottom:16px}
-.status h2{margin:0;font-size:25px;line-height:1.3}
-.status p{margin:8px 0 0;font-size:15px;line-height:1.6}
-.t-wait{background:#fffbeb;color:#92400e}
-.t-run{background:#eff6ff;color:#1d4ed8}
-.t-ok{background:#f0fdf4;color:#166534;animation:glow 1.6s ease-in-out infinite}
-.t-done{background:#f0fdf4;color:#166534}
-.t-bad{background:#fef2f2;color:#991b1b}
-.t-load{background:#f5f5f4;color:#57534e}
-@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(21,128,61,.45)}50%{box-shadow:0 0 0 10px rgba(21,128,61,0)}}
-.code{margin:12px 0 2px;padding:12px;background:#fff;border:2px dashed var(--pri);border-radius:14px}
-.code small{display:block;color:var(--mut);font-size:13px}
-.code b{display:block;font-size:46px;letter-spacing:9px;color:var(--pri);line-height:1.2;padding-left:9px}
-.code .left{font-size:14px;color:var(--mut);margin-top:2px}
-.steps{display:flex;margin:4px 0 0;padding:0;list-style:none}
-.steps li{flex:1;text-align:center;position:relative;font-size:12px;color:var(--mut);line-height:1.35}
-.steps li::before{content:"";position:absolute;top:15px;left:-50%;width:100%;height:4px;background:#e7e5e4;z-index:0}
-.steps li:first-child::before{display:none}
-.steps li.d::before,.steps li.c::before{background:var(--ok)}
-.steps li.x::before{background:var(--bad)}
-.dot{width:34px;height:34px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;background:#e7e5e4;color:#78716c;position:relative;z-index:1}
-.steps li.d .dot{background:var(--ok);color:#fff}
-.steps li.d{color:var(--ink)}
-.steps li.c .dot{background:var(--run);color:#fff;animation:pulse 1.4s ease-in-out infinite}
-.steps li.c.wt .dot{background:var(--wait)}
-.steps li.c{color:var(--ink);font-weight:800}
-.steps li.x .dot{background:var(--bad);color:#fff}
-.steps li.x{color:var(--bad);font-weight:800}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
-.note{margin-top:14px;font-size:13px;color:var(--mut);text-align:center;line-height:1.6}
-.err{margin-top:10px;font-size:13px;color:var(--bad);text-align:center}
-.btn{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;font:inherit;font-weight:800;font-size:17px;background:var(--ok);color:#fff;cursor:pointer}
-.btn.sec{background:#fff;color:var(--mut);border:1px solid var(--line);font-size:14px;font-weight:700;padding:10px}
-.empty{text-align:center;color:var(--mut);padding:56px 20px;line-height:1.8}
-.empty b{display:block;font-size:19px;color:var(--ink);margin-bottom:6px}
-footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:6}
-footer button{display:block;width:100%;max-width:560px;margin:0 auto;padding:13px;border:0;border-radius:12px;background:var(--pri);color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
-</style>
-</head>
-<body>
-<header>
-  <div><b>無名牛排</b><small>餐點進度</small></div>
-  <span class="live" id="live"><i></i><span id="liveTx">連線中</span></span>
-</header>
-<div id="hint">餐點進度會自動更新，餐點好了會在此頁提醒您</div>
-<div id="off">點餐目前暫停，進度暫時無法更新</div>
-<div id="cp" style="display:none"><div style="font-size:13px;color:#78716c;margin-bottom:6px">可選功能</div><button id="cpBtn" type="button"></button><small id="cpTx"></small></div>
-<main id="app"></main>
-<footer><button id="back" type="button">← 回到點餐</button></footer>
+:root{--ink:#1c1917;--mut:#78716c;--line:#e7e5e4;--bg:#fafaf9;--pri:#b45309;--ok:#15803d;--bad:#dc2626}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink)}
+button{font:inherit;cursor:pointer;border:0}input,textarea{font:inherit;width:100%;border:1px solid #d6d3d1;border-radius:8px;padding:9px}
+.mut{color:var(--mut)}.err{color:var(--bad)}
+header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;z-index:5}header small{display:block;color:#a8a29e;margin-top:2px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:var(--hh,58px);z-index:4}
+.chip{flex:none;padding:7px 16px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:700}.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.list{padding:12px 12px 110px;display:grid;gap:10px;max-width:1100px;margin:auto;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.card{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.card .tx{flex:1;min-width:0}.card .th{width:72px;height:72px;border-radius:10px;object-fit:cover;background:#f5f5f4;flex:none;margin-right:12px}
+.card b{font-size:16px}.card .p{color:var(--pri);font-weight:800;margin-top:4px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:6}
+.btn{width:100%;padding:14px;border-radius:10px;font-weight:800;background:var(--pri);color:#fff}.btn:disabled{background:#d6d3d1;color:#78716c}.btn.ok{background:var(--ok)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column}
+.sh-h{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sh-b{overflow:auto;padding:12px 16px;flex:1}.sh-f{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.grp h4{margin:14px 0 6px}.grp h4 small{color:var(--mut);font-weight:400;margin-left:6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opt{padding:8px 12px;border-radius:10px;border:1px solid #d6d3d1;background:#fff}.opt.on{background:var(--pri);color:#fff;border-color:var(--pri)}.opt small{margin-left:4px;opacity:.8}
+.qb{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 16px;background:#fafaf9;border-bottom:1px solid var(--line)}.qb .c{display:flex;align-items:center;gap:16px}.qb button{width:36px;height:36px;border-radius:50%;background:#e7e5e4;font-size:20px}.qb b{font-size:18px;min-width:20px;text-align:center}
+.ln{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.ln .d{font-size:13px;color:var(--mut)}
+.tot{display:grid;grid-template-columns:1fr auto;gap:4px;margin:12px 0;font-weight:700}.fld{margin-top:10px}.fld label{font-size:13px;color:var(--mut)}
+/* 品項頁：全螢幕。寬螢幕左邊固定顯示圖片＋菜單說明，右邊選項；窄螢幕說明放在選項最上面 */
+.full{position:fixed;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column}
+.fh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));background:var(--ink);color:#fff}
+.fh button{background:transparent;color:#fff;font-size:22px;padding:0 6px}
+.fbody{flex:1;min-height:0;display:flex}
+.side{display:none;width:380px;flex:none;overflow:auto;padding:16px;border-right:1px solid var(--line);background:#fffbeb}
+.main{flex:1;min-width:0}
+.pic{width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:12px;background:#f5f5f4}
+.inl{display:block;margin-bottom:8px}
+@media(min-width:760px){.side{display:block}.inl{display:none}}
+.info{border:1px solid #fde68a;border-radius:12px;background:#fffbeb}.info .hd{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 12px;background:transparent;text-align:left;font-weight:700;color:var(--pri)}.info .hd span{font-weight:400;font-size:13px;color:var(--mut)}
+.info .tx{padding:0 12px 12px;font-size:15px;line-height:1.7}.info .tx .l{margin-top:4px}.info .tx .l b{color:var(--pri);margin-right:6px}.info .tx .g{height:8px}
+/* 進場歡迎畫面（全螢幕，比照 1.html 登入後進全螢幕） */
+.wel{position:fixed;inset:0;z-index:40;background:var(--ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.wel h1{font-size:34px;margin:0 0 4px}.wel .sub{color:#fbbf24;font-weight:800;margin-bottom:48px}
+.wel .hi{font-size:20px;margin-bottom:6px}.wel .tb{display:inline-block;background:#fbbf24;color:#1c1917;font-weight:900;padding:6px 18px;border-radius:99px;margin:8px 0 18px;font-size:20px}
+.wel .tip{color:#a8a29e;font-size:13px;margin:16px 0 26px;line-height:1.7}.wel .btn{max-width:360px;font-size:18px;padding:16px}
+.pt{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;background:#fffbeb;border-bottom:1px solid var(--line)}.pb{flex:none;padding:7px 14px;border-radius:99px;border:1px solid #d6d3d1;background:#fff;font-weight:700}.pb.on{background:var(--pri);color:#fff;border-color:var(--pri)}.pb.cp{border-style:dashed;color:var(--pri)}
+.hdr>div{flex:1;min-width:0}.srch{width:100%;background:#292524;color:#fff;border:1px solid #57534e;border-radius:99px;padding:9px 14px;margin-bottom:4px}.srch::placeholder{color:#a8a29e}
+.hdr{display:flex;justify-content:space-between;align-items:center;gap:8px}.mebtn{flex:none;background:#fbbf24;color:#1c1917;font-weight:800;border-radius:99px;padding:7px 12px}
+.bad{border-color:var(--bad)!important;box-shadow:0 0 0 3px rgba(220,38,38,.2)}.btn.warn{background:#d6d3d1;color:#44403c}.grp.flash{animation:fl 1.4s}@keyframes fl{0%,60%{background:#fee2e2}100%{background:transparent}}
+.grp h4 small.cn{color:var(--pri);font-weight:700}
+/* 一次只顯示一欄的進度列 */
+.stp{display:flex;align-items:center;gap:10px;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line)}.stp button{background:transparent;color:var(--pri);font-weight:700;width:76px;text-align:left}.stp .dots{display:flex;gap:6px;flex:1}.dot{height:6px;flex:1;border-radius:3px;background:#e7e5e4}.dot.done{background:var(--pri);opacity:.45}.dot.on{background:var(--pri)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:9px 16px;border-radius:99px;display:none;z-index:99}
+/* 菜單說明自動往下捲動的開關鈕（只在菜單說明展開時出現） */
+#autoBtn{position:fixed;right:12px;bottom:90px;z-index:60;display:none;background:rgba(28,25,23,.85);color:#fff;padding:9px 14px;border-radius:99px;font-weight:700;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+/* 小螢幕自動收合：往下滑時收起上方列，往上滑再出來 */
+@media(max-width:759px){
+header{transition:transform .25s}.chips{transition:top .25s}
+body.hid header{transform:translateY(-100%)}body.hid .chips{top:0}
+.full .fh,.full .qb{transition:max-height .25s,padding .25s,opacity .2s;max-height:90px;overflow:hidden}
+.full.fold .fh,.full.fold .qb{max-height:0;padding-top:0;padding-bottom:0;opacity:0;border:0}
+}
+/* Kiosk：禁止選取文字、長按選單、拖曳圖片（輸入框例外） */
+html,body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text}
+img{-webkit-user-drag:none;user-drag:none}
+</style></head><body>
+<div id="app"><p style="padding:24px" class="mut">載入中…</p></div><div id="toast"></div>
+<script>
+const LIFF_ID='2012867473-jhWyt7sy';
+const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
+const TAX=0.05, STORE='無名牛排', IMG='./img/';      // 菜單圖片放在 GitHub posline 的 img 資料夾，檔名與店裡後台相同
+// 雲端菜單沒帶圖片檔名的品項（POS 圖片是內嵌的），用 storeItemId 對應 GitHub img 資料夾的檔名。POS 之後有送檔名就優先用 POS 的。
+const IMGMAP={"item-copy-1789341778592-424":"img_a94ee99cd4edfdd2021c2ad6b0bd93b3.jpg","set-2":"img_9a64da8cc79317bc3d64a6fe11fa83b6.jpg","set-3":"img_9a64da8cc79317bc3d64a6fe11fa83b6.jpg","set-5":"img_88238a00efb38284f39650024018ee66.jpg","item-copy-1771368418901-485":"img_88238a00efb38284f39650024018ee66.jpg","item-copy-1771372614585-309":"img_37241d8345a9a90f950f723fa1b5a845.jpg","item-copy-1771410805480-768":"img_37241d8345a9a90f950f723fa1b5a845.jpg","item-copy-1771376779973-220":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1791033653405-253":"img_68a842ba924937d2c3e1cad3f0b38b02.jpg","item-copy-1790764468265-349":"img_68a842ba924937d2c3e1cad3f0b38b02.jpg","item-copy-1790128853167-566":"img_68a842ba924937d2c3e1cad3f0b38b02.jpg","item-copy-1790555093040-214":"img_a94ee99cd4edfdd2021c2ad6b0bd93b3.jpg","item-copy-1780439490014-850":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1780446851637-403":"img_80f8f978b258fb28cbc3af8b431651c0.jpg","item-copy-1780450551245-280":"img_80f8f978b258fb28cbc3af8b431651c0.jpg","item-copy-1780447144486-519":"img_419a40b50c9dffb10968303e298b01f3.jpg","set-6":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1778105285644-291":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1771376907030-290":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","item-copy-1791174008754-412":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","set-7":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","item-copy-1788519519717-629":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","item-copy-1771377168596-851":"img_7df2c156589207f0f7454da4ad308777.jpg","set-16":"img_7df2c156589207f0f7454da4ad308777.jpg","item-copy-1771371986790-546":"img_fa27b3209f93c0e0594db055e29a8bb0.jpg","item-copy-1771372367011-798":"img_fa27b3209f93c0e0594db055e29a8bb0.jpg","set-8":"img_298af3dfd8a282559aef8a77342b4c46.jpg","set-9":"img_640f1eff6e8f0be7ac9555beb2e73bb0.jpg","set-10":"img_f8d915ba5700a7cc66aafb0fad489fe7.jpg","set-11":"img_f90f8061fb85fc892e56edebdff06ccb.jpg","set-12":"img_86422aa41e3ee671eef0203a394e18b6.jpg","set-13":"img_31fb48e046bca93170be20385cf7d5b8.jpg","new-1764137431776":"img_cef6889593bbf814a58696eb35a06251.jpg","item-copy-1771377929934-597":"img_7af893fdcf70ee1762d7d471d2bcf0d7.jpg","item-copy-1771378141619-171":"img_dbe6b5475a17c77b87666894d490cea8.jpg","new-1773366441434":"img_46433046d6f32e10da87536daff0add3.jpg","new-1773367110237":"img_46433046d6f32e10da87536daff0add3.jpg","new-1773367260040":"img_46433046d6f32e10da87536daff0add3.jpg","new-1773367480695":"img_46433046d6f32e10da87536daff0add3.jpg","item-copy-1773382668016-696":"img_ee3549c23262d75170a9253c7325e502.jpg","combo-1":"img_c704b8ad99da4f345c5e1540e7a5cff2.jpg","combo-2":"img_69210bbe93b160d328d8cda1f03a8795.jpg","combo-3":"img_9b0031ec00aa1872960f2bd4f550620a.jpg","combo-4":"img_01e7e383b752197056700c57649db7ab.jpg","item-copy-1771373955462-569":"img_5ee4dd0782d39d94c62d666e320f7030.jpg","item-copy-1771374818059-440":"img_828a7637850ce269eff505ad156db188.jpg","item-copy-1771399623743-676":"img_bbf93ca1cedce1b8e33085ce57e2a804.jpg","item-copy-1791251195531-709":"img_bbf93ca1cedce1b8e33085ce57e2a804.jpg","new-1764055833688":"img_c00859fbd7f194efea1958773812545c.jpg","new-1764113395532":"img_8134e726fbaeca81f9e17614d6d955a8.jpg","new-1764114004553":"img_55f071a8a37bd67cc6daa3269f60397f.jpg","new-1764139296065":"img_0e7a3784b5142c5d761e8ad5cd522a3b.jpg","new-1764142318844":"img_3842ee7cfd15a9133924f41ee0fe2110.jpg","new-1764143588229":"img_e1e52cab423aca5ec387e427e4f7f99b.jpg","new-1764147065700":"img_331547afc1faa8270492ccd74d46500c.jpg","new-1764150725254":"img_2b94479470d0b9212f35540c437fb9a5.jpg","new-1764302517995":"img_e50d7183e772413a31e77f5c3ca5c82f.jpg","new-1764306141529":"img_ccdc02a5019cbcc41a96da55a078d9db.jpg","new-1766012854402":"img_8bc1fc27b3fda2b5fc8a10bbcb21687a.jpg","new-1766018666497":"img_06ea7b2903aa31a07febf6f80058e165.jpg","dessert-choice-single":"img_476578a15d3fe3df1a7e7caae19a3e6b.jpg","dessert-choice-set":"img_d54629a590b6b458d5449221ede7c4c9.jpg","new-1764049861468":"img_73277649029733ae1c40d4120f8382f3.jpg","new-1764051965261":"img_922e360ab75e8868840e436edb6b23b0.jpg","new-1764136677788":"img_5f10efc36a4aa990cf4a23329ee96f55.jpg","new-1764141442929":"img_ee233511f363d6bd4f945debc92b575c.jpg","new-1764144341637":"img_330d5753690e413bd27d18f42255bbab.jpg","new-1764146546912":"img_5d98e1ab27b4e5e10bd8f352e66d3e52.jpg","new-1764147869003":"img_a8f596f2a0914bf0cdda96250feeb207.jpg","new-1764148684647":"img_c8fa77f7aa623678af7a96b8602df589.jpg","new-1764151297304":"img_5b80a1dd2bfcb861d6517eb071b3502b.jpg","new-1764161016739":"img_e876f90bb70f8ebf289610d6749a4c1b.jpg","new-1764161591153":"img_53d215c1580490882617773f9e5889d5.jpg","new-1764294334704":"img_8b142011cda7e3479f9a09afd28a8672.jpg","new-1764301388743":"img_1e465942d909c4cf259ae84c6bd59b27.jpg","new-1764301589550":"img_296a57c579850bd5d459cabe15b525b7.jpg","new-1765354088425":"img_edf355a69452ed85516ed5e0d5624f9d.jpg"};
+// 官方帳號加好友網址（v13 起外帶不再要求加好友，這個只留給「加入好友」按鈕備用）
+const OA_URL='https://line.me/ti/p/-6M6GfBe6D';
+const VER='2026-12-03-v18';   // 版本號：改檔就改這裡，歡迎畫面左下會顯示，用來確認 LINE 載到的是不是新檔
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+Number(n||0).toLocaleString('en-US');
+const toast=(m,ms)=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',ms||2200)};
+const imgUrl=n=>n?IMG+encodeURIComponent(String(n).split('/').pop()):'';
+// 手機＝手機 UA 且螢幕短邊 < 600px。不是手機（電腦、平板）＝ Kiosk 模式：按開始點餐就全螢幕，退出全螢幕就關閉網頁。手機不強制全螢幕。
+const PHONE=/iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent)&&Math.min(screen.width,screen.height)<600;
+const KIOSK=!PHONE;
+const TABLE=(()=>{try{const q=new URLSearchParams(location.search);let t=q.get('table');
+  if(!t){const st=q.get('liff.state');if(st)t=new URLSearchParams(st.replace(/^\/?\??/,'')).get('table')}
+  const okT=x=>/^[A-Za-z0-9-]{1,10}$/.test(x)?x.toUpperCase():'';
+  t=okT((t||'').trim());
+  // 外部瀏覽器要先轉去 LINE 登入，回來時網址常常沒有桌號：讀到桌號就記在這個分頁 30 分鐘，沒讀到再拿記住的
+  try{if(t)sessionStorage.setItem('posline_table',JSON.stringify({t,ts:Date.now()}));
+    else{const m=JSON.parse(sessionStorage.getItem('posline_table')||'null');if(m&&okT(m.t)&&Date.now()-m.ts<30*60*1000)t=okT(m.t)}}catch(e){}
+  return t}catch(e){return ''}})();
+const DEMO=TABLE==='TEST';   // 桌號 TEST＝體驗版：整個流程照跑，但最後不會真的送單，只顯示假的驗證碼
+const S={table:TABLE,menu:null,cat:'',cart:[],sel:null,sheet:'',started:false,busy:false,err:'',done:null,infoOpen:undefined,me:null,friend:null,q:'',fs:false,user:{id:'',name:''},form:{phone:'',date:'',time:'',note:''}};
+const act=a=>(a||[]).filter(x=>x.active!==false&&x.isAvailable!==false&&x.isHidden!==true);
+const cats=()=>[...new Set(S.menu.items.map(i=>i.category||'其他'))];
+// 任選方案（POS 品項的 pickTiers，例：任選3樣$529／任選4樣$629）：規格變成「選 N 樣」，整組固定總價
+const tiers=it=>(Array.isArray(it.pickTiers)?it.pickTiers:[]).map(t=>({n:Math.floor(Number(t.n)),price:Math.round(Number(t.price))})).filter(t=>t.n>=1&&t.price>0).sort((a,b)=>a.n-b.n);
+const isTier=it=>it.sizes.length>0&&tiers(it).length>0;
+const newPart=()=>({size:'',sizes:[],ti:0,opt:{},add:[],share:false});
+// 共享：品項 shareable 且有規格 → 客人可選「共享」；總人數＝1＋sharePeople（預設共2人）；配餐群組每位各選一次；共享加價 shareFee 一套收一次
+const canShare=it=>!!it.shareable&&it.sizes.length>0;
+const heads=it=>1+Math.max(1,Math.min(29,parseInt(it.sharePeople,10)||1));
+const grps=s=>{const it=S.sel.it;if(!(s&&s.share&&canShare(it)))return it.groups;const H=heads(it),o=[];it.groups.forEach(g=>{for(let h=0;h<H;h++)o.push({...g,groupKey:g.groupKey+'#'+h,title:g.title+'（第'+(h+1)+'位）'})});return o};
+const tierOf=s=>{const T=tiers(S.sel.it);return T[Math.min(s.ti||0,T.length-1)]};
+const szShort=s=>isTier(S.sel.it)?(s.sizes.length<tierOf(s).n||!!ruleMiss(s)):!s.size;
+const fromPrice=it=>isTier(it)?Math.min(...tiers(it).map(t=>t.price)):(it.sizes.length?Math.min(...it.sizes.map(s=>s.price)):it.basePrice);
+const sub=()=>S.cart.reduce((s,l)=>s+l.unit*l.qty,0);
+// ===== v16 組合餐加價／群組限制（與 POS 同一套算法）=====
+const sur=z=>Math.max(0,Number(z&&z.comboSurcharge)||0);
+const selZ=(it,s)=>s.sizes.map(id=>it.sizes.find(z=>z.id===id)).filter(Boolean);
+// 有加價的那份＝加價金額（已含它自己那一份），其餘份數照 整組價÷N 分攤。例：任選3樣$529，雞腿＋煎魚＋鴨胸(+200)＝529×2/3＋200＝$553
+const tierPrice=s=>{const it=S.sel.it,t=tierOf(s),zs=selZ(it,s).filter(z=>sur(z)>0);return Math.round(t.price*(t.n-zs.length)/t.n+zs.reduce((a,z)=>a+sur(z),0))};
+// 每套同一群組最多幾樣：有欄位規則用該欄 max，沒有就用 sizeGroupMax（POS 預設 1，例：牛肉最多 1 種）
+const gcap=(it,g)=>{const r=(it.sizeGroupRules||[]).find(x=>x.name===g);return r?(r.max>0?r.max:99):Math.max(1,it.sizeGroupMax||1)};
+const gcnt=(it,s,g)=>selZ(it,s).filter(z=>z.limitGroup===g).length;
+const grpFull=(it,s,id)=>{const z=it.sizes.find(x=>x.id===id);if(!z||!z.limitGroup)return false;const c=gcap(it,z.limitGroup);if(gcnt(it,s,z.limitGroup)<c)return false;toast('「'+z.limitGroup+'」每套最多選 '+c+' 樣，請先取消一項');return true};
+const ruleMiss=s=>{const it=S.sel.it;for(const r of it.sizeGroupRules||[]){if(r.min>0&&it.sizes.some(z=>z.limitGroup===r.name)&&gcnt(it,s,r.name)<r.min)return'「'+r.name+'」每套至少選 '+r.min+' 樣'}return''};
 
+async function init(){
+  console.log('line_1 version',VER,'kiosk',KIOSK);
+  try{
+    await liff.init({liffId:LIFF_ID});
+    // 必須在 LINE App 內開啟：外部瀏覽器一律擋住（體驗版桌號 TEST 放行；不想放行就刪掉 &&!DEMO）
+    if(!liff.isInClient()&&!DEMO){blockOutside();return}
+    const p=await liff.getProfile();S.user={id:p.userId,name:p.displayName};S.form.name=p.displayName;await refreshFriend();
+  }catch(e){
+    console.warn('LIFF',e);
+    if(!DEMO){blockOutside();return}      // LIFF 初始化失敗也不放行
+  }
+  const d=new Date();S.form.date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  await loadMenu();
+}
+function blockOutside(){
+  const url='https://liff.line.me/'+LIFF_ID+(TABLE?'?table='+encodeURIComponent(TABLE):'');
+  $('app').innerHTML=`<div style="padding:48px 24px;text-align:center"><div style="font-size:44px">📱</div><h3>請從 LINE 開啟點餐</h3><p class="mut" style="line-height:1.7">本店只接受在 LINE 內點餐。<br>請用 LINE 掃描桌上的 QR Code，<br>或按下方按鈕用 LINE 開啟。</p><a class="btn" style="display:block;text-decoration:none;max-width:320px;margin:20px auto" href="${esc(url)}">用 LINE 開啟點餐</a><div class="mut" style="font-size:12px;margin-top:24px">版本 ${VER}</div></div>`;
+}
+async function refreshFriend(){try{if(typeof liff!=='undefined'&&liff.isInClient&&liff.isInClient()){const f=await liff.getFriendship();S.friend=!!f.friendFlag}}catch(e){}}   // 查是否已加官方帳號好友（v13：只記錄，不再擋單）
+// ===== v14 菜單自動更新（上架／下架／售完／恢復供應） =====
+// 把雲端菜單整理成頁面用的格式（補圖片檔名、濾掉下架／售完的品項、規格、選項、加購）
+function prepMenu(m){
+  m.items.forEach(it=>{if(!it.image&&IMGMAP[it.storeItemId])it.image=IMGMAP[it.storeItemId]});
+  m.items=act(m.items).map(it=>({...it,sizes:act(it.sizes),groups:it.groups.map(g=>({...g,options:act(g.options)})).filter(g=>g.options.length)}));
+  m.addons=act(m.addons);return m}
+// 購物車裡的這一行，在新菜單裡還點得到嗎？（品項、規格、選項、加購任何一個不見了就算不能點）
+function cartInvalid(l,m){const it=m.items.find(i=>i.id===l.itemId);if(!it)return true;
+  const hasSz=id=>it.sizes.some(z=>z.id===id);
+  if(l.sizeIds&&l.sizeIds.length){if(!l.sizeIds.every(hasSz))return true}else if(it.sizes.length&&!hasSz(l.size))return true;
+  const op=new Set();it.groups.forEach(g=>g.options.forEach(o=>op.add(o.id)));
+  if((l.optionIds||[]).some(id=>!op.has(id)))return true;
+  if((l.addonIds||[]).some(id=>!m.addons.some(a=>a.id===id)))return true;
+  return false}
+// 客人正在選的品項：把已經不存在的規格／選項／加購清掉
+function fixSel(x,it){const sz=new Set(it.sizes.map(z=>z.id)),op=new Set(),ad=new Set(S.menu.addons.map(a=>a.id));it.groups.forEach(g=>g.options.forEach(o=>op.add(o.id)));
+  x.parts.forEach(p=>{if(p.size&&!sz.has(p.size))p.size='';p.sizes=p.sizes.filter(i=>sz.has(i));Object.keys(p.opt).forEach(k=>{p.opt[k]=p.opt[k].filter(i=>op.has(i))});p.add=p.add.filter(i=>ad.has(i))})}
+// 重新讀雲端菜單：版本沒變就什麼都不做；有變就換上新菜單、把購物車裡已下架／售完的拿掉、重畫畫面。
+// 重新上架／恢復供應的品項，換上新菜單後就會自動出現在清單裡。
+// force＝送單前呼叫（不管是否正在送出都要查）。客人正在輸入文字時先跳過，下一輪再更新。
+let _rfBusy=false;
+async function refreshMenu(force){
+  const res={changed:false,removed:[]};
+  if(_rfBusy||!S.menu||(S.busy&&!force))return res;
+  _rfBusy=true;
+  try{
+    const r=await (await fetch(GAS+'?action=get_line_menu&_='+Date.now(),{cache:'no-store'})).json();
+    if(!r||!r.ok||r.ordering===false||!r.menu||r.menu.menuVersion===S.menu.menuVersion)return res;
+    const ae=document.activeElement;if(!force&&ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName))return res;
+    const m=prepMenu(r.menu);S.menu=m;res.changed=true;
+    if(!cats().includes(S.cat))S.cat=cats()[0]||'';
+    S.cart=S.cart.filter(l=>{if(cartInvalid(l,m)){res.removed.push(l.name);return false}return true});
+    let gone='';
+    if(S.sel){const ni=m.items.find(i=>i.id===S.sel.it.id);
+      if(!ni){gone=S.sel.it.name;S.sel=null;if(S.sheet==='item')S.sheet=''}else{S.sel.it=ni;fixSel(S.sel,ni)}}
+    if(!S.cart.length&&S.sheet==='cart')S.sheet='';
+    render();
+    if(gone)toast('「'+gone+'」剛售完或下架，已關閉選擇畫面',4500);
+    else if(res.removed.length)toast('「'+[...new Set(res.removed)].join('、')+'」剛售完或下架，已從購物車移除',4500);
+  }catch(e){}
+  finally{_rfBusy=false}
+  return res}
+async function loadMenu(){
+  try{
+    const r=await (await fetch(GAS+'?action=get_line_menu&_='+Date.now(),{cache:'no-store'})).json();
+    if(!r.ok)throw new Error(r.error||'無菜單');
+    if(r.ordering===false){$('app').innerHTML='<div style="padding:40px 24px;text-align:center"><div style="font-size:44px">⏸️</div><h3>目前暫停 LINE 點餐</h3><p class="mut">請洽店員現場點餐，謝謝您。</p></div>';return}
+    S.menu=prepMenu(r.menu);S.cat=cats()[0]||'';render();
+  }catch(e){$('app').innerHTML='<p style="padding:24px" class="err">菜單載入失敗：'+esc(e.message)+'<br>請稍後重新整理</p>'}
+}
+function welcome(){return `<div class="wel"><h1>${STORE}</h1><div class="sub">LINE 掃碼點餐</div><button class="btn" data-act="start">開始點餐 →</button><div style="position:absolute;left:12px;bottom:calc(10px + env(safe-area-inset-bottom));font-size:12px;color:#78716c">版本 ${VER}　模式：${TABLE?(DEMO?'內用體驗 ':'內用 ')+esc(TABLE):'外帶（沒讀到桌號）'}${KIOSK?'　Kiosk':''}</div></div>`}
+const matches=it=>{const q=S.q.trim().toLowerCase();if(!q)return(it.category||'其他')===S.cat;
+  return(it.name+' '+(it.category||'')+' '+it.sizes.map(z=>z.name).join(' ')+' '+(it.info||'')).toLowerCase().includes(q)};
+function listHtml(){const items=S.menu.items.filter(matches);
+  return items.map(it=>`<button class="card" data-item="${it.id}">${it.image?`<img class="th" loading="lazy" src="${esc(imgUrl(it.image))}" alt="" onerror="this.style.display='none'">`:''}<div class="tx"><b>${esc(it.name)}</b><div class="p">${money(fromPrice(it))}${it.sizes.length>1?' 起':''}${it.info?' <span class="mut" style="font-weight:400;font-size:12px">📖 有說明</span>':''}</div></div><span>＋</span></button>`).join('')||`<p class="mut">${S.q.trim()?'找不到「'+esc(S.q.trim())+'」':'此分類沒有品項'}</p>`}
+function chipsHtml(){const sr=!!S.q.trim();return cats().map(c=>`<button class="chip ${!sr&&c===S.cat?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}
+function fixHh(){const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')}
+function render(){
+  if(!S.started){$('app').innerHTML=welcome();return}
+  const n=S.cart.reduce((s,l)=>s+l.qty,0);
+  $('app').innerHTML=`<header class="hdr"><div><input class="srch" id="q" type="search" placeholder="🔍 搜尋菜單（例如：鴨、魚、牛排）" value="${esc(S.q)}" autocomplete="off"></div><button class="mebtn" data-act="me">👤 我的點數</button></header>
+  ${DEMO?'<div style="background:#fef3c7;color:#92400e;font-weight:700;font-size:14px;text-align:center;padding:7px 12px">🧪 體驗版（桌號 TEST）：送出訂單不會真的送到廚房</div>':''}
+  <nav class="chips" id="chp">${chipsHtml()}</nav>
+  <main class="list" id="lst">${listHtml()}</main>
+  ${n?`<div class="bar"><button class="btn" data-act="cart">🛒 ${n} 件　小計 ${money(sub())}　查看購物車</button></div>`:''}<div id="host"></div>`;
+  fixHh();sheet();
+}
+const P=()=>S.sel.parts[S.sel.cur];
+// 選項群組可複選：limit = 要選幾項（組合餐「選3種主菜」就是 limit 3）。沒設定 limit 就是單選。
+const lim=g=>Math.max(1,Math.floor(Number(g.limit))||1);
+const cnt=(s,g)=>(s.opt[g.groupKey]||[]).length;
+const gShort=(s,g)=>g.required&&cnt(s,g)<lim(g);   // 必選群組要選滿 limit 項才算完成
+function unit(s){s=s||P();const it=S.sel.it;let u=it.basePrice||0;if(isTier(it)){u=tierPrice(s)}else if(it.sizes.length){const z=it.sizes.find(x=>x.id===s.size);u=z?z.price:0}
+  grps(s).forEach(g=>(s.opt[g.groupKey]||[]).forEach(id=>{const o=g.options.find(x=>x.id===id);if(o)u+=o.price}));
+  s.add.forEach(id=>{const a=S.menu.addons.find(x=>x.id===id);if(a)u+=a.price});if(s.share&&canShare(it))u+=Math.max(0,Number(it.shareFee)||0);return u}
+function pMiss(s){const it=S.sel.it;if(isTier(it)){if(szShort(s)){const tn=tierOf(s).n;return s.sizes.length<tn?'請選擇規格（任選 '+tn+' 樣，還差 '+(tn-s.sizes.length)+' 樣）':ruleMiss(s)}}else if(it.sizes.length&&!s.size)return'請選擇規格';
+  for(const g of grps(s))if(gShort(s,g)){const L=lim(g);return L>1?'請選擇 '+g.title+'（還差 '+(L-cnt(s,g))+' 項）':'請選擇 '+g.title}return''}
+function missing(){const ps=S.sel.parts;for(let i=0;i<ps.length;i++){const m=pMiss(ps[i]);if(m)return(ps.length>1?'第'+(i+1)+'份：':'')+m}return''}
+const total=()=>S.sel.parts.reduce((t,p)=>t+unit(p),0);
+function sheet(){
+  const h=$('host');if(!h)return;
+  const top=h.querySelector('.sh-b')?.scrollTop||0,sd=h.querySelector('.side')?.scrollTop||0;   // 重畫前記住兩個捲動位置（選項區＋左側菜單說明區）
+  h.innerHTML=S.sheet==='item'?itemSheet():S.sheet==='cart'?cartSheet():S.sheet==='done'?doneSheet():S.sheet==='me'?meSheet():'';
+  const b=h.querySelector('.sh-b');if(b)b.scrollTop=top;
+  const sdEl=h.querySelector('.side');if(sdEl)sdEl.scrollTop=sd;
+}
+function secList(){const s=P(),it=S.sel.it,L=[];
+  if(it.sizes.length)L.push({k:'sz',req:true,ok:!szShort(s)});
+  if(canShare(it))L.push({k:'sh',req:false,ok:!!s.share});grps(s).forEach((g,i)=>L.push({k:'g'+i,req:!!g.required,ok:g.required?!gShort(s,g):cnt(s,g)>0}));
+  if(S.menu.addons.length)L.push({k:'ad',req:false,ok:s.add.length>0});return L}
+// 一次只顯示一欄（S.sel.sec＝目前第幾欄）。這一欄滿足條件就自動換到下一欄；選填欄用「下一步／略過」按鈕。
+function secMsg(s,k){const it=S.sel.it;
+  if(k==='sz'){if(isTier(it)){if(szShort(s)){const tn=tierOf(s).n;return s.sizes.length<tn?'請選擇規格（任選 '+tn+' 樣，還差 '+(tn-s.sizes.length)+' 樣）':ruleMiss(s)}return''}return s.size?'':'請選擇規格'}
+  if(k&&k[0]==='g'){const g=grps(s)[+k.slice(1)];if(g&&gShort(s,g)){const L=lim(g);return L>1?'請選擇 '+g.title+'（還差 '+(L-cnt(s,g))+' 項）':'請選擇 '+g.title}}
+  return''}
+const toTop=()=>{const b=document.querySelector('#host .sh-b');if(b)b.scrollTop=0};
+// 加入購物車時還有沒選好的：帶到那一份、那一欄
+function goMissing(){const x=S.sel;const i=x.parts.findIndex(p=>pMiss(p));if(i<0)return false;
+  const msg=missing();x.cur=i;
+  const p=x.parts[i],it=x.it;let k=null;
+  if(it.sizes.length&&szShort(p))k='sz';else{const gi=grps(p).findIndex(g=>gShort(p,g));if(gi>=0)k='g'+gi}
+  const ki=secList().map(q=>q.k).indexOf(k);if(ki>=0)x.sec=ki;
+  sheet();toTop();
+  setTimeout(()=>{const el=k&&document.querySelector('#host [data-sec="'+k+'"]');if(el)el.classList.add('flash')},60);
+  toast(msg);return true}
+// 這一欄選滿了：自動到下一欄；已經是最後一欄且有多份，就換到下一份還沒選好的
+function nextStep(k){const x=S.sel,cur0=x.cur,L=secList().map(q=>q.k),i=L.indexOf(k);if(i<0)return;
+  setTimeout(()=>{if(S.sel!==x||S.sheet!=='item'||x.cur!==cur0||(x.sec||0)!==i)return;
+    if(i<L.length-1){x.sec=i+1}
+    else if(x.qty>1&&!pMiss(P())){let j=x.parts.findIndex((q,n)=>n>x.cur&&pMiss(q));if(j<0)j=x.parts.findIndex(q=>pMiss(q));if(j<0)return;x.cur=j;x.sec=0}
+    else return;
+    sheet();toTop()},250)}
+function fmtInfo(s){return String(s||'').split('\n').map(x=>x.trim()).map(x=>{
+  if(!x)return'<div class="g"></div>';
+  const m=/^([^\s：:，。]{1,8})[：:]\s*(.*)$/.exec(x);
+  return m?`<div class="l"><b>${esc(m[1])}</b>${esc(m[2])}</div>`:`<div class="l">${esc(x)}</div>`}).join('')}
+// 菜單說明可收合：電腦／平板寬螢幕（≥760px）預設展開（配合自動往下），手機預設收合；客人點過就照客人的（開新品項時重設）
+const wide=()=>matchMedia('(min-width:760px)').matches;
+const infoIsOpen=()=>S.infoOpen===undefined?wide():S.infoOpen===true;
+function infoBlock(it){if(!it.info)return'';const o=infoIsOpen();return `<div class="info"><button class="hd" data-act="info">📖 菜單說明<span>${o?'收合 ▲':'展開 ▼'}</span></button>${o?`<div class="tx">${fmtInfo(it.info)}</div>`:''}</div>`}
+function picBlock(it){return it.image?`<img class="pic" src="${esc(imgUrl(it.image))}" alt="${esc(it.name)}" onerror="this.style.display='none'">`:''}
+function itemSheet(){
+  const sel=S.sel,s=P(),it=sel.it,miss=missing();
+  const tabs=sel.step===1&&sel.qty>1?`<div class="pt">${sel.parts.map((p,i)=>`<button class="pb ${i===sel.cur?'on':''}" data-part="${i}">第${i+1}份${pMiss(p)?'':' ✓'}</button>`).join('')}${sel.cur>0?'<button class="pb cp" data-act="cp">複製第1份</button>':''}</div>`:'';
+  const T=isTier(it)?tiers(it):null,tn=T?tierOf(s):null,tcur=T?Math.min(s.ti||0,T.length-1):0;
+  const sizes=T?`<div class="grp" data-sec="sz"><h4>任選 ${tn.n} 樣<small>必選</small><small class="cn">已選 ${s.sizes.length}/${tn.n}${s.sizes.length>=tn.n?'・'+money(tierPrice(s)):''}</small></h4>${T.length>1?`<div class="opts" style="margin-bottom:8px">${T.map((t,ti)=>`<button class="opt ${ti===tcur?'on':''}" data-ti="${ti}">任選 ${t.n} 樣<small>${money(t.price)}</small></button>`).join('')}</div>`:`<div class="mut" style="margin-bottom:6px">整組 ${money(tn.price)}${it.sizes.some(z=>sur(z)>0)?'（標示 + 的品項另加價）':''}</div>`}<div class="opts">${it.sizes.map(z=>`<button class="opt ${s.sizes.includes(z.id)?'on':''}" data-size="${z.id}">${esc(z.name)}${sur(z)>0?'<small>+'+money(sur(z))+'</small>':''}</button>`).join('')}</div></div>`:it.sizes.length?`<div class="grp" data-sec="sz"><h4>規格<small>必選</small></h4><div class="opts">${it.sizes.map(z=>`<button class="opt ${s.size===z.id?'on':''}" data-size="${z.id}">${esc(z.name)}<small>${money(z.price)}</small></button>`).join('')}</div></div>`:'';
+  const gArr=grps(s).map((g,gi)=>{const L=lim(g),n=cnt(s,g),tag=L>1?`${g.required?'必選 '+L+' 項':'最多 '+L+' 項'}<small class="cn">已選 ${n}/${L}</small>`:(g.required?'必選':'選填');
+    return `<div class="grp" data-sec="g${gi}"><h4>${esc(g.title)}<small>${tag}</small></h4><div class="opts">${g.options.map(o=>`<button class="opt ${(s.opt[g.groupKey]||[]).includes(o.id)?'on':''}" data-gk="${esc(g.groupKey)}" data-oid="${o.id}">${esc(o.name)}${o.price?`<small>+${money(o.price)}</small>`:''}</button>`).join('')}</div></div>`});
+  const adds=S.menu.addons.length?`<div class="grp" data-sec="ad"><h4>加購<small>選填</small></h4><div class="opts">${S.menu.addons.map(a=>`<button class="opt ${s.add.includes(a.id)?'on':''}" data-add="${a.id}">${esc(a.name)}<small>+${money(a.price)}</small></button>`).join('')}</div></div>`:'';
+  const shareHtml=canShare(it)?`<div class="grp" data-sec="sh"><h4>共享<small>選填</small></h4><div class="opts"><button class="opt ${!s.share?'on':''}" data-sh="0">不共享</button><button class="opt ${s.share?'on':''}" data-sh="1">共享 ${heads(it)} 人${Number(it.shareFee)>0?'<small>+'+money(it.shareFee)+'</small>':''}</button></div>${s.share?`<div class="mut" style="margin-top:8px;line-height:1.6">同一套 ${heads(it)} 人一起吃，請分盤。下一步每位各選一次熟度、飲料等配餐。</div>`:''}</div>`:'';
+  const hasSide=it.info||it.image;
+  const SL=secList(),L=SL.map(x=>x.k),ci=Math.min(sel.sec||0,Math.max(0,L.length-1)),cs=SL[ci]||null,ck=cs?cs.k:'',last=ci>=L.length-1;
+  const secHtml=ck==='sz'?sizes:ck==='sh'?shareHtml:ck==='ad'?adds:ck?gArr[+ck.slice(1)]:'';
+  const stp=sel.step===1&&L.length?`<div class="stp">${ci>0?'<button data-act="prev">← 上一步</button>':'<span style="width:76px"></span>'}<div class="dots">${L.map((k,i)=>`<span class="dot ${i===ci?'on':i<ci?'done':''}"></span>`).join('')}</div><span class="mut">${ci+1}/${L.length}</span></div>`:'';
+  const cm=cs&&cs.req&&!cs.ok?secMsg(s,ck):'';
+  let nextPart=-1;if(sel.qty>1){nextPart=sel.parts.findIndex((q,i)=>i>sel.cur&&pMiss(q));if(nextPart<0)nextPart=sel.parts.findIndex((q,i)=>i!==sel.cur&&pMiss(q))}
+  let foot;
+  if(sel.step===0)foot=`<button class="btn" data-act="step1">下一步 →　共 ${sel.qty} 份</button>`;
+  else if(cm)foot=`<button class="btn warn" data-act="next">${esc(cm)}</button>`;
+  else if(!last)foot=`<button class="btn" data-act="next">${cs&&!cs.req&&!cs.ok?'略過 →':'下一步 →'}</button>`;
+  else if(!pMiss(s)&&nextPart>=0)foot=`<button class="btn" data-act="nextpart">下一份（第 ${nextPart+1} 份）→</button>`;
+  else foot=`<button class="btn ${miss?'warn':''}" data-act="add">${miss?esc(miss):'加入購物車　'+money(total())}</button>`;
+  return `<div class="full"><div class="fh"><b>${esc(it.name)}</b><button data-act="x">✕</button></div>
+  ${sel.step===0?`<div class="qb"><span class="mut">數量</span><div class="c"><button data-q="-1">−</button><b>${sel.qty}</b><button data-q="1">＋</button></div></div>`:`<div class="qb"><span class="mut">共 ${sel.qty} 份</span><span data-act="step0" style="color:var(--pri);font-weight:700;cursor:pointer">← 改數量</span></div>`}${tabs}${stp}
+  <div class="fbody">${hasSide?`<aside class="side">${picBlock(it)}${infoBlock(it)}</aside>`:''}
+  <div class="sh-b main">${hasSide&&ci===0?`<div class="inl">${picBlock(it)}${infoBlock(it)}</div>`:''}${sel.step===0?'<p class="mut" style="margin-top:14px;text-align:center">請先選擇數量，按「下一步」後，依序選每一份的內容</p>':secHtml}</div></div>
+  <div class="sh-f">${foot}</div></div>`;
+}
+function cartSheet(){
+  const t=sub(),tax=Math.round(t*TAX),f=S.form;
+  return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-h"><b>購物車</b><button data-act="x">✕</button></div><div class="sh-b">
+  ${S.cart.map((l,i)=>`<div class="ln"><div><b>${esc(l.name)}</b><div class="d">${esc(l.desc)}</div><div class="d">${money(l.unit)} × ${l.qty}</div></div><div><button class="opt" data-cq="${i}|-1">−</button> <b>${l.qty}</b> <button class="opt" data-cq="${i}|1">＋</button><br><button class="opt err" style="margin-top:6px" data-rm="${i}">移除</button></div></div>`).join('')||'<p class="mut">購物車是空的</p>'}
+  <div class="tot"><span>小計（未稅）</span><span>${money(t)}</span><span>營業稅 ${TAX*100}%</span><span>${money(tax)}</span><span>應付總額</span><span>${money(t+tax)}</span></div>
+  <div class="fld"><label>姓名</label><input data-f="name" value="${esc(f.name||'')}" maxlength="30"></div>
+  ${S.table?'':`<div style="margin-top:14px;padding:8px 10px;background:#fffbeb;border:1px dashed var(--pri);border-radius:8px;color:var(--pri);font-weight:700;font-size:14px">（內用不必填寫以下外帶資訊↓）<div class="mut" style="font-weight:400;font-size:12px;margin-top:2px">內用請掃桌上 QR Code 點餐</div></div>`}
+  ${S.table?'':`<div class="fld"><label>手機（選填，09 開頭 10 碼）</label><input data-f="phone" type="tel" inputmode="numeric" maxlength="10" value="${esc(f.phone)}"></div>`}
+  ${S.table?`<p class="mut">內用：桌號 <b>${esc(S.table)}</b>，同桌的朋友掃同一個 QR 一起點，單會合併給廚房。</p>${DEMO?'<p style="color:#92400e;font-weight:700">🧪 體驗版：按送出只會顯示假的驗證碼，不會真的送單。</p>':''}`:`<div class="fld"><label>取餐日期</label><input data-f="date" type="date" value="${esc(f.date)}"></div>
+  <div class="fld"><label>取餐時間</label><input data-f="time" type="time" value="${esc(f.time)}"></div>`}
+  <div class="fld"><label>備註（選填）</label><textarea data-f="note" rows="2" maxlength="200">${esc(f.note)}</textarea></div>
+  ${S.err?`<p class="err">${esc(S.err)}</p>`:''}</div>
+  <div class="sh-f"><button class="btn ok" data-act="submit" ${S.busy||!S.cart.length?'disabled':''}>${S.busy?'送出中…':'送出訂單'}</button></div></div></div>`;
+}
+const pickNoOf=n=>{n=String(n||'');const p=n.split('-');return p.length>1?p[p.length-1]:''};   // 取餐號＝訂單編號最後一段（跟看板上的「取餐號」一致）
+function doneSheet(){const d=S.done;return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-b" style="text-align:center"><div style="font-size:44px">✅</div><h3>${DEMO?'體驗版：訂單未送出':'訂單已送出'}</h3>${S.table?`<div style="font-weight:800">桌號 ${esc(S.table)}</div>`:''}${pickNoOf(d.orderNumber)?`<div style="font-size:18px;color:var(--mut);font-weight:700;margin-top:6px">取餐號</div><div style="font-size:72px;line-height:1.05;font-weight:900">${esc(pickNoOf(d.orderNumber))}</div><div class="mut" style="font-size:14px">訂單編號 ${esc(d.orderNumber||'')}</div>`:`<div style="font-size:24px;font-weight:800">${esc(d.orderNumber||'')}</div>`}${d.verifyCode?`<div style="margin:12px 0;padding:14px;background:#fffbeb;border:2px dashed var(--pri);border-radius:14px"><div class="mut">${S.table?'驗證碼（請告訴店員）':'驗證碼（請傳給本店 LINE）'}</div><div style="font-size:44px;font-weight:900;letter-spacing:8px;color:var(--pri)">${esc(d.verifyCode)}</div><div class="mut" style="font-size:13px">${S.table?'店員輸入驗證碼後才會開始製作':'收到您傳來的驗證碼後才會開始製作'}，15 分鐘內有效</div>${S.table?'':'<button class="btn" style="margin-top:12px;background:#06c755" data-act="addfriend">加入好友並傳送驗證碼</button>'}</div>`:''}${DEMO?'<div style="margin:10px 0;padding:10px;background:#fef3c7;border-radius:10px;font-weight:700">🧪 這張單沒有真的送出，驗證碼是假的，不用告訴店員</div>':''}<p class="mut">${S.table?'請把驗證碼告訴店員，驗證後餐點才會送進廚房。':'請加入好友並把驗證碼傳給我們，驗證後餐點才會送進廚房；取餐時請出示取餐號。'}<br>餐點進度頁會自動更新，餐點好了會提醒您。</p></div><div class="sh-f" style="display:flex;gap:10px"><button class="btn" style="flex:1" data-act="x">繼續瀏覽菜單</button>${DEMO?'':'<button class="btn ok" style="flex:1" data-act="prog">查看餐點進度</button>'}</div></div></div>`}
+function meSheet(){const m=S.me||{},d=m.data;let b;
+  if(m.loading)b='<p class="mut" style="text-align:center">查詢中…</p>';
+  else if(m.err)b=`<p class="err">${esc(m.err)}</p>`;
+  else{const g=d.goal,n=Math.min(d.stamps,g);
+    b=`<div style="text-align:center"><div class="mut">${esc(d.name||S.user.name||'')}</div>
+    <div style="font-size:26px;letter-spacing:4px;margin:8px 0">${Array.from({length:g},(_,i)=>i<n?'🟠':'⚪').join('')}</div>
+    <div style="font-weight:800">${d.stamps>=g?'🎁 已集滿！下次來店請告訴店員兌換':'目前 '+d.stamps+' 點，再 '+(g-d.stamps)+' 點送 1 份'}</div>
+    <div class="mut" style="margin-top:6px">來店 ${d.visits} 次・累計集點 ${d.earned}・已兌換 ${d.redeemed} 次</div></div>
+    <h4 style="margin:16px 0 4px">最近訂單</h4>${d.orders.map(o=>`<div class="ln"><div><b>${esc(o.orderNo)}</b> <span class="mut">${o.table?'桌 '+esc(o.table):'外帶'}</span><div class="d">${esc(o.items.join('、'))}</div></div><div style="text-align:right"><div>${money(o.total)}</div><div class="d">${esc(new Date(o.at).toLocaleDateString('zh-TW'))}</div></div></div>`).join('')||'<p class="mut">還沒有訂單</p>'}`}
+  return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-h"><b>👤 我的點數・訂單</b><button data-act="x">✕</button></div><div class="sh-b">${b}</div></div></div>`}
+async function openMe(){S.me={loading:true};S.sheet='me';sheet();
+  try{const tk=(typeof liff!=='undefined'&&liff.getIDToken&&liff.getIDToken())||'';
+    if(!tk)S.me={err:'請從 LINE 開啟本頁才能查詢。若已從 LINE 開啟仍看到這個訊息，請店家到 LINE Developers 把 LIFF 的 openid 權限打開。'};
+    else{const r=await (await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'my_loyalty',idToken:tk})})).json();
+      S.me=r.ok?{data:r}:{err:r.message||r.error||'查詢失敗'}}
+  }catch(e){S.me={err:'網路異常，請稍後再試'}}
+  if(S.sheet==='me')sheet()}
+async function submit(){
+  const f=S.form;S.err='';
+  let bad='';
+  if(!(f.name||'').trim()){S.err='請填寫姓名';bad='name'}else if(f.phone.trim()&&!/^09\d{8}$/.test(f.phone.trim())){S.err='手機須為 09 開頭的 10 碼（也可以不填）';bad='phone'}else if(!S.table&&(!f.date||!f.time)){S.err='請選擇取餐日期與時間';bad=!f.date?'date':'time'}
+  if(S.err){sheet();setTimeout(()=>{const el=document.querySelector('#host [data-f="'+bad+'"]');if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('bad');try{el.focus({preventScroll:true})}catch(x){}},60);return}
+  if(DEMO){S.busy=true;sheet();await new Promise(r=>setTimeout(r,700));      // 體驗版：不送後端，直接給假單號、假驗證碼
+    S.done={ok:true,orderNumber:'體驗-'+Math.floor(100+Math.random()*900),verifyCode:String(Math.floor(1000+Math.random()*9000))};
+    S.cart=[];S.sheet='done';S.busy=false;return render()}
+  S.busy=true;sheet();
+  try{
+    const rr=await refreshMenu(true);       // v14：送單前再確認一次菜單。有品項剛下架／售完就先擋下來，讓客人看過購物車再送
+    if(rr.changed){S.busy=false;S.err=(rr.removed.length?'「'+[...new Set(rr.removed)].join('、')+'」剛售完或下架，已從購物車移除。':'菜單剛更新。')+'請確認購物車後，再按一次送出。';sheet();return}
+    // text/plain 避免 CORS 預檢；GAS 端以 e.postData.contents 解析
+    const res=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({
+      action:'submit_line_order',idToken:(typeof liff!=='undefined'&&liff.getIDToken&&liff.getIDToken())||'',menuVersion:S.menu.menuVersion,lineUserId:S.user.id,lineName:S.user.name,
+      table:S.table,customerName:f.name,customerPhone:f.phone,pickupDate:f.date,pickupTime:f.time,note:f.note,
+      lines:S.cart.map(l=>({itemId:l.itemId,sizeId:l.size,sizeIds:l.sizeIds||undefined,optionIds:l.optionIds,addonIds:l.addonIds,share:l.share||undefined,quantity:l.qty}))})});
+    const r=await res.json();
+    if(r.ok){S.done=r;recProg(r);S.cart=[];S.sheet='';S.busy=false;render();setTimeout(goProgress,250);return}
+    S.err=r.message||r.error||'送出失敗';
+    if(/菜單已更新/.test(S.err)){S.cart=[];S.sheet='';S.busy=false;await loadMenu();alert('菜單剛更新過，購物車已清空，請重新點餐。');return}
+  }catch(e){S.err='網路異常，請稍後再試'}
+  S.busy=false;sheet();
+}
+// ===== 餐點進度頁（progress.html）：送單後把單記進 posline_prog，進度頁與點餐頁共用 =====
+function progUrl(no,table,wt,code,ts){return './progress.html#'+new URLSearchParams({no:String(no||''),t:table||'',w:wt||'',c:code||'',ts:String(ts||Date.now())}).toString()}
+function recProg(d){try{if(!d||!d.orderNumber||DEMO)return;const K='posline_prog';let l=JSON.parse(localStorage.getItem(K)||'[]');if(!Array.isArray(l))l=[];
+  if(!l.some(o=>o&&o.no===d.orderNumber)){l.push({no:d.orderNumber,table:S.table||'',ts:Date.now(),wt:d.watch||'',code:d.verifyCode||''});localStorage.setItem(K,JSON.stringify(l))}}catch(e){}}
+function openProg(url){if(window.__progOpen)return;window.__progOpen=true;
+  const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;z-index:100000;background:#fafaf9';
+  w.innerHTML='<iframe src="'+url+'" allow="autoplay; screen-wake-lock; vibrate" style="width:100%;height:100%;border:0;display:block"></iframe>';
+  document.body.appendChild(w);
+  const off=ev=>{if(ev.data!=='posline-prog-close')return;window.removeEventListener('message',off);window.__progOpen=false;w.remove()};
+  window.addEventListener('message',off)}
+window.addEventListener('message',ev=>{const m=ev.data;if(!m||m.type!=='posline-prog-external'||typeof m.url!=='string')return;   // v21：進度頁請求用手機瀏覽器開啟（LINE 內建瀏覽器收不到鎖屏推播）
+  try{const u=new URL(m.url,location.href);if(u.origin!==location.origin)return;
+    if(typeof liff!=='undefined'&&liff.openWindow){liff.openWindow({url:u.href,external:true})}else window.open(u.href,'_blank')}catch(e){}});
+// v22：在 LINE 內建瀏覽器裡，進度頁一律自動用手機瀏覽器開啟（內建瀏覽器收不到鎖屏推播）；開不了才退回原本的頁內進度頁
+function openProgSmart(url){
+  if(!KIOSK&&/Line\//i.test(navigator.userAgent)&&typeof liff!=='undefined'&&liff.openWindow){
+    try{liff.openWindow({url:new URL(url,location.href).href,external:true});try{toast('已用手機瀏覽器開啟餐點進度')}catch(x){}return}catch(e){}
+  }
+  openProg(url);
+}
+function goProgress(){const d=S.done||{};recProg(d);openProgSmart(progUrl(d.orderNumber,S.table,d.watch,d.verifyCode,Date.now()))}
+$('app').addEventListener('click',e=>{
+  const t=e.target.closest('[data-cat],[data-item],[data-act],[data-size],[data-gk],[data-add],[data-q],[data-cq],[data-rm],[data-part],[data-ti],[data-sh]');if(!t)return;const d=t.dataset;
+  if(d.act==='start'){S.started=true;
+    if(KIOSK){try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el);if(r&&r.catch)r.catch(()=>{})}}catch(x){}}   // 只有電腦／平板才進全螢幕，手機不強制
+    if(PHONE){try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}}catch(x){}}   // 手機：盡量隱藏上方手機狀態列；LINE 不允許就維持原樣（退出全螢幕不會關頁面）
+    return render()}
+  if(d.cat!==undefined){S.cat=d.cat;S.q='';return render()}
+  if(d.item!==undefined){const it=S.menu.items.find(i=>i.id===d.item);S.sel={it,step:0,qty:1,cur:0,sec:0,parts:[newPart()]};S.infoOpen=undefined;S.sheet='item';return sheet()}
+  if(d.act==='prog'){goProgress();return}
+  if(d.act==='me')return openMe();
+  if(d.act==='info'){S.infoOpen=!infoIsOpen();return sheet()}
+  if(d.act==='close'){if(e.target!==t)return;S.sheet='';S.err='';return render()}
+  if(d.act==='x'){S.sheet='';S.err='';return render()}
+  if(d.act==='cart'){S.sheet='cart';return sheet()}
+  if(d.act==='step1'){S.sel.step=1;S.sel.cur=0;S.sel.sec=0;S.infoOpen=undefined;sheet();toTop();return}
+  if(d.act==='next'){const SL=secList(),i=Math.min(S.sel.sec||0,Math.max(0,SL.length-1)),c=SL[i];if(c&&c.req&&!c.ok){toast(secMsg(P(),c.k));return}if(i<SL.length-1){S.sel.sec=i+1;sheet();toTop()}return}
+  if(d.act==='prev'){S.sel.sec=Math.max(0,(S.sel.sec||0)-1);sheet();toTop();return}
+  if(d.act==='nextpart'){const x=S.sel;if(pMiss(P())){goMissing();return}let j=x.parts.findIndex((q,n)=>n>x.cur&&pMiss(q));if(j<0)j=x.parts.findIndex((q,n)=>n!==x.cur&&pMiss(q));if(j<0)return;x.cur=j;x.sec=0;sheet();toTop();return}
+  if(d.act==='step0'){S.sel.step=0;S.infoOpen=undefined;sheet();return}
+  if(d.part!==undefined){S.sel.cur=+d.part;const SL=secList(),bad=SL.findIndex(q=>q.req&&!q.ok);S.sel.sec=bad>=0?bad:0;sheet();toTop();return}
+  if(d.act==='cp'){const a0=S.sel.parts[0],c=P();c.size=a0.size;c.sizes=a0.sizes.slice();c.ti=a0.ti;c.share=a0.share;c.opt=JSON.parse(JSON.stringify(a0.opt));c.add=a0.add.slice();S.sel.sec=Math.max(0,secList().length-1);return sheet()}
+  if(d.act==='add'){if(goMissing())return;const sel=S.sel,it=sel.it;           // 每一份各自一行（選項相同的自動合併數量）
+    sel.parts.forEach(s=>{const T=isTier(it),tn=T?tierOf(s):null,z=T?null:it.sizes.find(x=>x.id===s.size),nm=[];if(T)s.sizes.forEach(id=>nm.push(it.sizes.find(x=>x.id===id).name));
+      grps(s).forEach(g=>(s.opt[g.groupKey]||[]).forEach(id=>nm.push(g.options.find(o=>o.id===id).name)));
+      s.add.forEach(id=>nm.push('加購 '+S.menu.addons.find(a=>a.id===id).name));
+      const ln={itemId:it.id,size:s.size,sizeIds:T?s.sizes.slice():null,pickN:T?tn.n:0,optionIds:[].concat(...grps(s).map(g=>s.opt[g.groupKey]||[])),addonIds:s.add.slice(),qty:1,unit:unit(s),name:it.name+(T?' 任選'+tn.n+'樣':z?' '+z.name:''),desc:((s.share&&canShare(it))?'【共享'+heads(it)+'人】':'')+nm.join('、'),share:(s.share&&canShare(it))?1:0};
+      const same=S.cart.find(l=>l.itemId===ln.itemId&&l.size===ln.size&&JSON.stringify(l.sizeIds)===JSON.stringify(ln.sizeIds)&&l.desc===ln.desc&&JSON.stringify(l.optionIds)===JSON.stringify(ln.optionIds)&&JSON.stringify(l.addonIds)===JSON.stringify(ln.addonIds)&&l.qty<10);
+      same?same.qty++:S.cart.push(ln)});
+    S.sheet='';S.sel=null;render();return toast('已加入購物車')}
+  if(d.act==='addfriend'){if(OA_URL){try{liff.openWindow({url:OA_URL,external:false})}catch(x){location.href=OA_URL}}else toast('請在 LINE 搜尋本店官方帳號並加入好友');return}
+  if(d.act==='submit')return submit();
+  if(d.sh!==undefined){const s=P(),on=d.sh==='1';if(!!s.share!==on){s.share=on;s.opt={}}sheet();nextStep('sh');return}
+  if(d.ti!==undefined){const s=P();s.ti=+d.ti;s.sizes.length=Math.min(s.sizes.length,tierOf(s).n);return sheet()}
+  if(d.size!==undefined){const s=P();
+    if(isTier(S.sel.it)){const n=tierOf(s).n,i=s.sizes.indexOf(d.size);       // 任選：點一下選、再點取消，選滿才自動跳下一欄
+      if(i>=0)s.sizes.splice(i,1);else if(s.sizes.length>=n){toast('最多選 '+n+' 樣，請先取消一項');return}else if(grpFull(S.sel.it,s,d.size)){return}else s.sizes.push(d.size);
+      sheet();if(s.sizes.length>=n)nextStep('sz');return}
+    s.size=d.size;sheet();nextStep('sz');return}
+  if(d.gk!==undefined){const k=d.gk,GR=grps(P()),gi=GR.findIndex(g=>g.groupKey===k),g=GR[gi],o=P().opt,c=o[k]||[],L=lim(g);
+    if(L===1){o[k]=c.includes(d.oid)?(g.required?c:[]):[d.oid]}                      // 單選：點別的就換，必選不能取消
+    else if(c.includes(d.oid)){o[k]=c.filter(x=>x!==d.oid)}                           // 複選：再點一次取消
+    else if(c.length>=L){toast('「'+g.title+'」最多選 '+L+' 項，請先取消一項');}
+    else{o[k]=c.concat(d.oid)}
+    sheet();if(cnt(P(),g)>=L)nextStep('g'+gi);return}                                 // 選滿才自動跳下一欄／下一份
+  if(d.add!==undefined){const a=P().add,i=a.indexOf(d.add);i>=0?a.splice(i,1):a.push(d.add);return sheet()}
+  if(d.q!==undefined){const x=S.sel,n=Math.min(10,Math.max(1,x.qty+Number(d.q)));x.qty=n;while(x.parts.length<n)x.parts.push(newPart());x.parts.length=n;if(x.cur>=n)x.cur=n-1;return sheet()}
+  if(d.cq!==undefined){const[i,v]=d.cq.split('|'),l=S.cart[+i];l.qty=Math.min(10,Math.max(1,l.qty+Number(v)));return sheet()}
+  if(d.rm!==undefined){S.cart.splice(+d.rm,1);if(!S.cart.length)S.sheet='';return S.sheet?sheet():render()}
+});
+$('app').addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('lst').innerHTML=listHtml();$('chp').innerHTML=chipsHtml();return}
+  const k=e.target.dataset.f;if(k)S.form[k]=e.target.value});
+
+// ===== Kiosk 模式 =====
+// 右鍵、長按選單、選取文字、拖曳：全部禁止（輸入框例外，客人要打字）
+['contextmenu','dragstart','selectstart'].forEach(ev=>document.addEventListener(ev,e=>{
+  if(e.target.closest&&e.target.closest('input,textarea'))return;e.preventDefault()}));
+// 電腦／平板：進過全螢幕、之後退出（按 ESC、F11 等）→ 關閉網頁
+function leaveKiosk(){
+  try{if(typeof liff!=='undefined'&&liff.isInClient())liff.closeWindow()}catch(e){}
+  try{window.close()}catch(e){}
+  document.body.innerHTML='<div style="padding:60px 24px;text-align:center;font-family:system-ui;color:#78716c">已結束點餐，請關閉此頁</div>';   // 瀏覽器不准 JS 關窗時的備案
+}
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{
+  if(!KIOSK)return;
+  const on=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  if(on)S.fs=true;
+  else if(S.fs&&S.started)leaveKiosk();     // 確實進過全螢幕才會觸發，不支援全螢幕的裝置不會被誤關
+}));
+// 小螢幕自動收合：主頁往下滑收起搜尋列＋分類列；品項頁往下滑收起標題列＋數量列（往上滑／回到頂端再出現）
+(function(){const small=()=>innerWidth<760;let y0=0;
+  addEventListener('scroll',()=>{if(!small()){document.body.classList.remove('hid');return}
+    const y=scrollY,d=y-y0;if(Math.abs(d)<8)return;y0=y;
+    if(d>0&&y>90)document.body.classList.add('hid');else if(d<0||y<30)document.body.classList.remove('hid')},{passive:true});
+  const last=new WeakMap();
+  document.addEventListener('scroll',e=>{const m=e.target;if(!small()||!m||!m.classList||!m.classList.contains('main'))return;
+    const f=m.closest('.full');if(!f)return;const t=m.scrollTop,p=last.get(m)||0;last.set(m,t);
+    if(t>p+4&&t>40&&m.scrollHeight-m.clientHeight>160)f.classList.add('fold');else if(t<p-4||t<8)f.classList.remove('fold')},true)})();
+init();
+// v14 菜單自動更新：每 60 秒、以及從別的 App 切回來時，重新讀一次雲端菜單（店裡上架／下架／設今日售完，客人開著頁面也會自己更新）
+setInterval(()=>{if(!document.hidden)refreshMenu()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMenu()});
+</script>
+<!-- ===== 菜單說明自動往下（只限電腦／平板寬螢幕，手機不啟用）：
+     進入品項頁，左側「📖 菜單說明」預設展開，1.5 秒後自動往下；捲到底停 4 秒再回頂端重新往下。
+     點說明文字、左側空白處或右下按鈕＝暫停，再點＝繼續；滑鼠滑輪／手指滑動可上下移動（先讓出 2 秒）。
+     菜單清單頁、其他畫面都不會自動捲動。 ===== -->
 <script>
 (()=>{
-const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
-// 與點餐頁共用同一個網站的 localStorage：點餐頁送單後會把單記在 PROG；PEND／WATCH／ACK 用來避免兩邊重複響鈴
-const PROG='posline_prog',WATCH='posline_watch',PEND='posline_pickup_pending',ACK='posline_acked';
-const POLL=6000,TTL=12*3600*1000,DONE_KEEP=2*3600*1000,HOLD_MIN=15;
-const $=id=>document.getElementById(id);
-const rd=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}};
-const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const FRESH=90*60*1000;   // v22：下單超過 90 分鐘的舊單，就算查到「完成」也不響鈴、不提醒（避免舊測試單一開頁就響）
-const load=()=>{const n=Date.now();return rd(PROG).filter(o=>o&&o.no&&n-o.ts<TTL&&!(o.doneAt&&n-o.doneAt>DONE_KEEP)).map(o=>{if(o.needAck&&n-o.ts>=FRESH)o.needAck=false;return o})};
-const patch=(no,p)=>{const l=rd(PROG),o=l.find(x=>x&&x.no===no);if(!o)return;Object.assign(o,p);wr(PROG,l)};
-const acked=no=>rd(ACK).some(x=>x&&x.no===no&&Date.now()-x.ts<24*3600*1000);
-
-// ---- 從網址帶入單（點餐頁的「查看進度」按鈕會帶）----
-(function(){
-  const h=location.hash.replace(/^#/,'');if(!h)return;
-  const p=new URLSearchParams(h),no=p.get('no')||'';
-  if(!/^L\d{6}-\d{3,}$/.test(no))return;
-  window.__gate={no:no,table:p.get('t')||'',code:p.get('c')||''};   // v23：從連結／LINE 帶進來的單，先顯示「驗證碼確認頁」
-  const l=rd(PROG);
-  if(!l.some(o=>o&&o.no===no)){l.push({no:no,table:p.get('t')||'',ts:Number(p.get('ts'))||Date.now(),wt:p.get('w')||'',code:p.get('c')||''});wr(PROG,l)}
-  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+const AS={on:true,pause:0,spd:30,acc:0,last:0,key:null,endAt:0,wait:4000};   // spd＝每秒往下幾個像素；wait＝捲到底停幾毫秒再回頂端
+const now=()=>performance.now();
+const btn=document.createElement('button');btn.id='autoBtn';document.body.appendChild(btn);
+// 目前看得到的菜單說明文字，以及它的捲動容器（左側 .side，只有寬螢幕才有；手機看不到就不啟用）
+const box=()=>{const tx=[...document.querySelectorAll('#host .side .info .tx')].find(x=>x.getClientRects().length>0);
+  if(!tx)return null;const c=tx.closest('.side');return c?{tx,c}:null};
+const canScroll=c=>c.scrollHeight-c.clientHeight>2;
+const atEnd=c=>c.scrollTop>=c.scrollHeight-c.clientHeight-2;
+const toggle=()=>{const b=box();if(!b)return;
+  if(AS.on)AS.on=false;else{if(atEnd(b.c))b.c.scrollTop=0;AS.on=true;AS.pause=now()+300;AS.endAt=0}};
+btn.addEventListener('click',e=>{e.stopPropagation();toggle()});
+document.addEventListener('click',e=>{                 // 捕獲階段，不影響原本的點擊處理
+  const t=e.target;
+  if(t.closest('#autoBtn'))return;
+  if(t.closest('[data-act="info"]')){                  // 展開／收合菜單說明：展開時從頭開始自動往下
+    AS.on=true;AS.pause=now()+1200;AS.acc=0;AS.endAt=0;
+    setTimeout(()=>{const b=box();if(b)b.c.scrollTop=0},0);return}
+  if(S.sheet==='item'&&box()&&t.closest('.info .tx, .side')&&!t.closest('button'))toggle();   // 點說明文字或左側空白處：暫停／繼續
+},true);
+const hold=()=>{AS.pause=now()+2000};                  // 滑鼠輪／手指滑動／鍵盤時，先讓出 2 秒，手動捲動不會被搶
+addEventListener('wheel',hold,{passive:true});addEventListener('touchmove',hold,{passive:true});addEventListener('keydown',hold);
+let lastTxt='';
+const loop=ts=>{requestAnimationFrame(loop);
+  const k=S.sheet==='item'?S.sel:null;
+  if(k!==AS.key){AS.key=k;if(k){AS.on=true;AS.pause=ts+1500;AS.acc=0;AS.endAt=0}}   // 每開一個新品項，自動往下重新開始
+  const b=k?box():null,can=!!b&&canScroll(b.c);
+  btn.style.display=can?'block':'none';
+  const tx=AS.on?'⏸ 暫停自動往下':'▶ 自動往下';if(tx!==lastTxt){btn.textContent=tx;lastTxt=tx}
+  const dt=Math.min(64,ts-(AS.last||ts));AS.last=ts;
+  if(!can||!AS.on||ts<AS.pause)return;
+  if(atEnd(b.c)){                                      // 捲到底：停 wait 毫秒，再回頂端重新往下
+    if(!AS.endAt)AS.endAt=ts;
+    else if(ts-AS.endAt>=AS.wait){b.c.scrollTop=0;AS.endAt=0;AS.acc=0;AS.pause=ts+1500}
+    return}
+  AS.endAt=0;
+  AS.acc+=AS.spd*dt/1000;const px=Math.floor(AS.acc);if(px>=1){AS.acc-=px;b.c.scrollTop+=px}
+};
+requestAnimationFrame(loop);
 })();
-
-// ---- 提示音（餐點好了才響，按「知道了」停）----
+</script>
+<!-- ===== 餐點完成通知（客人端，v13）：
+     送出訂單後，把單號＋追蹤碼記在這支手機，每 8 秒背景查「自己這張單」的進度；
+     店員在看板按「通知客人」→ 這裡跳全螢幕「餐點好了」＋震動＋循環鈴聲，直到客人按「知道了」。
+     鈴聲用 <audio>（不受 iPhone 靜音開關影響），客人第一次點螢幕時先解鎖播放權限。
+     左下角小提示條顯示追蹤狀態，點一下可測試音效。
+     v15：fetch 加 10 秒逾時，避免 busy 卡死。 ===== -->
+<script>
+(()=>{
+const KEY='posline_watch',POLL=8000,TTL=6*3600*1000;
+const load=()=>{try{return(JSON.parse(localStorage.getItem(KEY)||'[]')||[]).filter(w=>Date.now()-w.ts<TTL)}catch(e){return[]}};
+const save=l=>{try{localStorage.setItem(KEY,JSON.stringify(l))}catch(e){}};
+let busy=false,ac=null,titleT=null,vibT=null;
+const canN=()=>'Notification' in window;
+// ---- 提示音：<audio> 播放自己產生的雙音 WAV，循環到客人按「知道了」 ----
 function makeWav(){
   const sr=16000,n=sr*1.2,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
   const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   ws(0,'RIFF');v.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
   v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,n*2,true);
-  for(let i=0;i<n;i++){const t=i/sr,ph=t%0.3,f=Math.floor(t/0.3)%2?1100:880,env=Math.max(0,1-ph/0.3);v.setInt16(44+i*2,Math.sin(2*Math.PI*f*t)*env*0.9*32767,true)}
+  for(let i=0;i<n;i++){const t=i/sr,ph=t%0.3,f=Math.floor(t/0.3)%2?1100:880,env=Math.max(0,1-ph/0.3);
+    v.setInt16(44+i*2,Math.sin(2*Math.PI*f*t)*env*0.9*32767,true)}
   return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
 }
 const au=new Audio(makeWav());au.loop=true;au.preload='auto';
-let unlocked=false,ringing=false,vibT=null,titleT=null,wl=null,ac=null;
-function unlock(){
+let unlocked=false;
+const unlock=()=>{
   if(!unlocked){unlocked=true;
-    try{au.muted=true;const p=au.play();(p&&p.then?p:Promise.resolve()).then(()=>{au.pause();au.currentTime=0;au.muted=false;hintUpdate()}).catch(()=>{au.muted=false;unlocked=false})}catch(e){au.muted=false;unlocked=false}}
+    try{au.muted=true;const p=au.play();(p&&p.then?p:Promise.resolve()).then(()=>{au.pause();au.currentTime=0;au.muted=false}).catch(()=>{au.muted=false;unlocked=false})}catch(e){au.muted=false;unlocked=false}}
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(x){}
-  hintUpdate();
-}
-['click','touchend'].forEach(ev=>document.addEventListener(ev,unlock,true));
-function beep(){try{if(ac){ac.resume();[880,1100].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.3;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.start(t);o.stop(t+.27)})}}catch(e){}}
-async function startRing(){
-  if(ringing)return;ringing=true;
-  const vib=()=>{try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}};vib();vibT=setInterval(vib,2000);
-  let n=0;titleT=setInterval(()=>{document.title=n++%2?'餐點進度｜無名牛排':'🍽️ 餐點好了！'},800);
-  try{au.muted=false;au.volume=1;au.currentTime=0;await au.play()}catch(e){beep()}
-}
-function stopRing(){ringing=false;clearInterval(vibT);clearInterval(titleT);document.title='餐點進度｜無名牛排';try{au.pause();au.currentTime=0}catch(e){}}
-async function keepAwake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
-
-// ---- 狀態 → 畫面 ----
-const isEnd=o=>o.s==='DONE'||o.s==='END'||o.s==='EXPIRED'||o.s==='GONE';
-function view(o){
-  const dine=!!o.table;
-  const steps=['已送出',dine?'店員驗證':'驗證碼確認','等候製作','製作中','完成'];   // v23：外帶也要驗證
-  const last=steps.length-1;
-  const at={HOLD:1,WAIT:2,PREP:3,DONE:last,END:last};
-  let cur=at[o.s],tone='t-load',title='🔄 正在查詢進度…',sub='',cls=[];
-  if(o.s==='HOLD'){tone='t-wait';title=dine?'⏳ 請把驗證碼告訴店員':'⏳ 請把驗證碼傳給我們';sub=dine?'店員輸入驗證碼後，餐點才會送進廚房':'請加入本店 LINE 好友，並把驗證碼傳給我們；收到後餐點才會送進廚房'}
-  else if(o.s==='WAIT'){tone='t-wait';title='🕒 已驗證，等候製作';sub='廚房很快就會開始，請稍候'}
-  else if(o.s==='PREP'){tone='t-run';title='👨‍🍳 餐點製作中';sub='請稍候，好了會響鈴提醒您'}
-  else if(o.s==='DONE'){tone=o.needAck?'t-ok':'t-done';title='🍽️ 餐點好了！';sub=dine?('桌 '+esc(o.table)+' 請取餐並買單。本店不收服務費，用完餐請幫忙回收餐具'):('請到櫃台取餐，取餐號 <b>'+esc(String(o.no).split('-').pop())+'</b>')}
-  else if(o.s==='END'){tone='t-done';title='✅ 這張單已完成';sub='感謝您的光臨'}
-  else if(o.s==='EXPIRED'){tone='t-bad';title='⚠️ 驗證逾時，訂單已失效';sub='請回到點餐頁，重新下單'}
-  else if(o.s==='GONE'){tone='t-bad';title='找不到這張單';sub='可能已過期，可以移除這筆記錄'}
-  const bad=o.s==='EXPIRED'?1:-1;
-  if(cur==null)cur=0;
-  const li=steps.map((nm,i)=>{
-    let c='';
-    if(o.s==='EXPIRED'||o.s==='GONE'){c=i===0?'d':(i===1&&o.s==='EXPIRED'?'x':'')}
-    else if(o.s==null){c=i===0?'c':''}
-    else if(o.s==='DONE'||o.s==='END'){c='d'}
-    else if(i<cur)c='d';else if(i===cur)c='c'+(o.s==='HOLD'||o.s==='WAIT'?' wt':'');
-    const mark=c.charAt(0)==='d'?'✓':(c==='x'?'✕':(i+1));
-    return '<li class="'+c+'"><div class="dot">'+mark+'</div>'+esc(nm)+'</li>';
-  }).join('');
-  return {tone:tone,title:title,sub:sub,li:li};
-}
-function card(o){
-  const v=view(o),dine=!!o.table;
-  const who=dine?('桌 '+esc(o.table)):('取餐號 '+esc(String(o.no).split('-').pop()));
-  let body='<div class="status '+v.tone+'"><h2>'+v.title+'</h2>'+(v.sub?'<p>'+v.sub+'</p>':'');
-  if(o.s==='HOLD'&&o.code){body+='<div class="code"><small>驗證碼</small><b>'+esc(o.code)+'</b><div class="left" data-left="'+esc(o.no)+'"></div></div>'}
-  body+='</div><ul class="steps">'+v.li+'</ul>';
-  if(o.s==='DONE'&&o.needAck)body+='<button class="btn" data-ack="'+esc(o.no)+'" type="button">知道了</button>';
-  else if(isEnd(o))body+='<button class="btn sec" data-rm="'+esc(o.no)+'" type="button">移除這筆記錄</button>';
-  else body+='<div class="note">請保持此頁開啟，餐點好了會響鈴並震動<br>此頁會自動更新，不用重新整理</div>';
-  if(o.err&&!isEnd(o))body+='<div class="err">'+esc(o.err)+'</div>';
-  return '<section class="card" data-no="'+esc(o.no)+'"><div class="top"><div><div class="who">'+who+'</div><div class="no">訂單 '+esc(o.no)+'</div>'+(o.code&&o.s!=='HOLD'?'<div class="no">驗證碼 <b style="letter-spacing:2px">'+esc(o.code)+'</b></div>':'')+'</div><div class="wait" data-wait="'+esc(o.no)+'"></div></div>'+body+'</section>';
-}
-let sig='',list=[],off=false,netOk=true,lastOk=0;
-function hintUpdate(){
-  const active=list.some(o=>!isEnd(o));
-  $('hint').style.display=(active&&!unlocked)?'block':'none';
-}
-function render(){
-  // 逾時(EXPIRED)、靜默完成(END)、找不到(GONE)、餐點好了且已按「知道了」(DONE 且不需再響鈴) 的單：直接移除
-  const gone=load().filter(o=>o.s==='EXPIRED'||o.s==='END'||o.s==='GONE'||(o.s==='DONE'&&!o.needAck)).map(o=>o.no);
-  if(gone.length)wr(PROG,rd(PROG).filter(x=>x&&gone.indexOf(x.no)<0));
-  list=load();
-  const s=JSON.stringify(list.map(o=>[o.no,o.s,o.needAck,o.err,o.code,o.table]))+off;
-  if(s!==sig){
-    sig=s;
-    $('app').innerHTML=list.length?list.map(card).join(''):'<div class="empty"><b>目前沒有追蹤中的訂單</b>送出訂單後，這裡就會顯示餐點進度。<br>餐點好了或逾時的單會自動移除。</div>';
-  }
-  $('off').style.display=off?'block':'none';
-  hintUpdate();
-  tickTimers();
-  if(list.some(o=>o.s==='DONE'&&o.needAck))startRing();else if(ringing)stopRing();
-  if(list.some(o=>!isEnd(o)))keepAwake();
-  try{window.__cpSync&&window.__cpSync()}catch(e){}
-}
-function tickTimers(){
-  const n=Date.now();
-  list.forEach(o=>{
-    const w=document.querySelector('[data-wait="'+o.no+'"]');
-    if(w){const m=Math.max(0,Math.floor(((o.doneAt||n)-o.ts)/60000));w.textContent=(o.s==='DONE'||o.s==='END')?('等候 '+m+' 分鐘'):(o.s==='EXPIRED'||o.s==='GONE'?'':'已等候 '+m+' 分鐘')}
-    const l=document.querySelector('[data-left="'+o.no+'"]');
-    if(l){const left=HOLD_MIN*60000-(n-o.ts);if(left>0){const s=Math.floor(left/1000);l.textContent='還剩 '+Math.floor(s/60)+':'+('0'+s%60).slice(-2)+' 有效'}else l.textContent='已超過有效時間，系統確認中…'}
-  });
-  const live=$('live');
-  live.className='live'+(netOk?'':' off');
-  $('liveTx').textContent=netOk?(lastOk?('更新 '+new Date(lastOk).toLocaleTimeString('zh-TW',{hour12:false})):'連線中'):'連線不穩，重試中';
-}
-
-// ---- 向後端查進度 ----
-let busy=false;
-async function ask(o){
-  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),10000);
-  try{
-    const res=await fetch(GAS,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'line_order_status',orderNo:o.no,idToken:'',watch:o.wt||''})});
-    return await res.json();
-  }catch(e){return null}finally{clearTimeout(to)}
-}
-async function poll(){
-  if(busy)return;busy=true;
-  try{
-    const todo=load().filter(o=>!isEnd(o));
-    for(const o of todo){
-      const r=await ask(o);
-      if(!r){netOk=false;continue}
-      netOk=true;lastOk=Date.now();
-      if(r.off){off=true;continue}
-      off=false;
-      if(!r.ok){
-        if(/找不到|格式/.test(r.error||''))patch(o.no,{s:'GONE',doneAt:Date.now(),err:''});
-        else patch(o.no,{err:/本人/.test(r.error||'')?'這張單無法在此頁追蹤，請回到點餐頁查看':(r.error||'查詢失敗')});
-        continue;
-      }
-      const p={err:''};
-      if(r.state==='HOLD'||r.state==='WAIT'||r.state==='PREP')p.s=r.state;
-      else if(r.state==='DONE'){p.s='DONE';if(!o.doneAt){p.doneAt=Date.now();p.needAck=!acked(o.no)&&Date.now()-o.ts<FRESH}}
-      else if(r.state==='END'||r.state==='EXPIRED'){p.s=r.state;if(!o.doneAt)p.doneAt=Date.now()}
-      if(r.table&&!o.table)p.table=String(r.table);
-      patch(o.no,p);
-    }
-  }finally{busy=false;render()}
-}
-
-// ---- 按鈕 ----
-$('app').addEventListener('click',e=>{
-  const a=e.target.closest('[data-ack]'),r=e.target.closest('[data-rm]');
-  if(a){
-    const no=a.getAttribute('data-ack');
-    patch(no,{needAck:false});
-    const k=rd(ACK).filter(x=>x&&Date.now()-x.ts<24*3600*1000);k.push({no:no,ts:Date.now()});wr(ACK,k);
-    wr(WATCH,rd(WATCH).filter(x=>x&&x.no!==no));   // 避免點餐頁再響一次
-    wr(PEND,rd(PEND).filter(x=>x&&String(x.no)!==no));
-    stopRing();render();
-  }else if(r){
-    const no=r.getAttribute('data-rm');
-    wr(PROG,rd(PROG).filter(x=>x&&x.no!==no));render();
-  }
-});
-$('back').onclick=()=>{
-  if(window.parent!==window){try{window.parent.postMessage('posline-prog-close','*')}catch(e){}return}
-  try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){history.back();return}}catch(e){}
-  let h='';try{h=localStorage.getItem('posline_home')||''}catch(e){}
-  location.href=h||'./';
 };
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake();poll()}});
-window.addEventListener('storage',render);
-render();poll();
-window.__prog={load:load,isEnd:isEnd,poll:poll};
-setInterval(poll,POLL);setInterval(render,1000);
+['click','touchend'].forEach(ev=>document.addEventListener(ev,unlock,true));
+function beepFallback(){try{if(ac){ac.resume();[880,1100].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.3;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.start(t);o.stop(t+.27)})}}catch(e){}}
+async function startRing(){
+  clearInterval(vibT);
+  const vib=()=>{try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}};vib();vibT=setInterval(vib,2000);
+  try{au.muted=false;au.volume=1;au.currentTime=0;await au.play();return true}catch(e){beepFallback();return false}
+}
+function stopRing(){clearInterval(vibT);try{au.pause();au.currentTime=0}catch(e){}}
+// ---- 狀態提示條（點一下＝測試音效）----
+const chip=document.createElement('div');
+chip.style.cssText='position:fixed;left:8px;bottom:78px;z-index:150;background:rgba(28,25,23,.85);color:#fff;font-size:12px;padding:5px 10px;border-radius:99px;display:none;max-width:90vw;cursor:pointer';
+chip.onclick=()=>{startRing();setTimeout(stopRing,1500)};
+const tm=()=>new Date().toLocaleTimeString('zh-TW',{hour12:false});
+const say=()=>{};   // 已移除左下角「點我測試音效」提示條
+document.addEventListener('click',e=>{
+  if(!e.target.closest('[data-act="submit"]'))return;
+  if(canN()&&Notification.permission==='default'){try{const r=Notification.requestPermission();if(r&&r.catch)r.catch(()=>{})}catch(x){}}
+},true);
+// 訂單送出成功（S.done 出現，體驗版 TEST 不追）→ 記到監看清單（含追蹤碼）
+let lastNo='';
+setInterval(()=>{
+  try{if(S.done&&S.done.orderNumber&&!DEMO&&S.done.orderNumber!==lastNo){
+    lastNo=S.done.orderNumber;const l=load();
+    if(!l.some(w=>w.no===lastNo)){l.push({no:lastNo,table:S.table||'',ts:Date.now(),wt:S.done.watch||''});save(l);check()}}}catch(e){}
+},800);
+async function check(){
+  if(busy||window.__progOpen)return;const l=load();if(!l.length){say('');return}busy=true;
+  try{
+    const tk=(typeof liff!=='undefined'&&liff.getIDToken&&liff.getIDToken())||'';
+    for(const w of l.slice()){
+      let r;const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),10000);
+      try{r=await (await fetch(GAS,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'line_order_status',orderNo:w.no,idToken:tk,watch:w.wt||''})})).json()}catch(e){say('🔔 '+w.no+'：連線失敗 '+tm());continue}finally{clearTimeout(to)}
+      if(r.off){say('🔔 點餐已暫停，通知暫停 '+tm());continue}
+      if(!r.ok){say('🔔 '+w.no+'：'+(r.error||'錯誤')+' '+tm());if(/找不到|格式/.test(r.error||''))save(load().filter(x=>x.no!==w.no));continue}
+      say('🔔 追蹤 '+w.no+'：'+({WAIT:'等待中',PREP:'準備中',DONE:'完成'}[r.state]||r.state)+'（'+tm()+'）'+(w.wt?'':' [無追蹤碼]'));
+      if(r.state==='DONE'){save(load().filter(x=>x.no!==w.no));if(Date.now()-w.ts<90*60*1000)ready(w.no,r.table||w.table)}   // v22：超過 90 分鐘的舊單不再響
+    }
+  }finally{busy=false}
+}
+// 取餐通知佇列：即使重新整理／暫時離開頁面，尚未按「知道了」的通知仍會保留。
+const PENDING_KEY='posline_pickup_pending',PENDING_TTL=24*3600*1000;
+const pendingLoad=()=>{try{return(JSON.parse(localStorage.getItem(PENDING_KEY)||'[]')||[]).filter(x=>x&&Date.now()-x.ts<PENDING_TTL)}catch(e){return[]}};
+const pendingSave=a=>{try{localStorage.setItem(PENDING_KEY,JSON.stringify(a))}catch(e){}};
+const ackMark=no=>{try{const K='posline_acked';let k=JSON.parse(localStorage.getItem(K)||'[]');if(!Array.isArray(k))k=[];k=k.filter(x=>x&&Date.now()-x.ts<24*3600*1000);k.push({no:String(no),ts:Date.now()});localStorage.setItem(K,JSON.stringify(k))}catch(e){}};
+const wasAcked=no=>{try{return(JSON.parse(localStorage.getItem('posline_acked')||'[]')||[]).some(x=>x&&x.no===String(no)&&Date.now()-x.ts<24*3600*1000)}catch(e){return false}};
+let toastBox=null,ringing=false;
+function pendingToast(){
+  let a=pendingLoad();
+  if(!a.length){if(toastBox)toastBox.remove();toastBox=null;stopRing();ringing=false;clearInterval(titleT);document.title='無名牛排 LINE 點餐';return}
+  const x=a[0],pickupNo=String(x.no||'').split('-').pop();
+  const msg=x.table?('桌 '+esc(x.table)+' 請取餐並買單。本店不收服務費，用完餐請幫忙回收餐具'):'您的餐點好了，請來取餐';
+  const ref=x.table?('訂單 '+esc(x.no)):('取餐號 '+esc(pickupNo));
+  if(!toastBox){
+    toastBox=document.createElement('div');
+    toastBox.style.cssText='position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:99999;width:min(370px,calc(100vw - 28px));background:#fff;color:#1c1917;border:2px solid #b45309;border-radius:18px;padding:17px 16px 14px;box-shadow:0 8px 32px rgba(0,0,0,.28);font-family:system-ui,"Microsoft JhengHei",sans-serif;';
+    document.body.appendChild(toastBox);
+  }
+  toastBox.innerHTML='<div style="display:flex;align-items:center;gap:9px;font-weight:900;font-size:19px;color:#92400e"><span style="font-size:27px">🍽️</span><span>餐點好了！</span></div>'
+    +'<div style="font-size:16px;line-height:1.65;margin:8px 0 12px">'+msg+'<br><b>'+ref+'</b>'+(a.length>1?'<br><small style="color:#78716c">另有 '+(a.length-1)+' 筆待確認通知</small>':'')+'</div>'
+    +'<button type="button" data-pickup-ack style="width:100%;padding:12px;border:0;border-radius:11px;background:#b45309;color:#fff;font-size:16px;font-weight:800">知道了</button>'
+    +'<div style="font-size:11px;color:#78716c;text-align:center;margin-top:7px">按下「知道了」即可停止鈴聲</div>';
+  const ack=toastBox.querySelector('[data-pickup-ack]');
+  ack.onclick=()=>{const now=pendingLoad();const gone=now.shift();if(gone)ackMark(gone.no);pendingSave(now);if(now.length){pendingToast()}else{if(toastBox)toastBox.remove();toastBox=null;stopRing();ringing=false;clearInterval(titleT);document.title='無名牛排 LINE 點餐'}};
+}
+function presentPending(sendSystem){
+  const a=pendingLoad();pendingSave(a);if(!a.length)return;
+  const x=a[0],pickupNo=String(x.no||'').split('-').pop();
+  const msg=x.table?('桌 '+x.table+' 請取餐並買單。本店不收服務費，用完餐請幫忙回收餐具'):'您的餐點好了，請來取餐';
+  const ref=x.table?('訂單 '+x.no):('取餐號 '+pickupNo);
+  if(sendSystem&&!x.notified){
+    try{if(canN()&&Notification.permission==='granted'){new Notification('🍽️ 餐點好了',{body:msg+'\n'+ref,tag:'pickup-'+x.no});x.notified=true;pendingSave(a)}}catch(e){}
+  }
+  pendingToast();
+  if(!ringing){ringing=true;startRing()}
+  clearInterval(titleT);let n=0;titleT=setInterval(()=>{document.title=n++%2?'無名牛排 LINE 點餐':'🍽️ 餐點好了！'},800);
+}
+async function ready(no,table){
+  if(wasAcked(no))return;   // 已在進度頁按過「知道了」就不再響
+  const a=pendingLoad();
+  if(!a.some(x=>String(x.no)===String(no))){a.push({no:String(no),table:table||'',ts:Date.now(),notified:false});pendingSave(a)}
+  presentPending(true);
+}
+// 重新開啟／回到點餐頁時，恢復尚未確認的取餐通知。
+if(pendingLoad().length)presentPending(false);
+setInterval(check,POLL);setTimeout(check,2000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();if(pendingLoad().length){ringing=false;presentPending(false)}}});
 })();
 </script>
-<!-- ===== v21 客人推播（FCM）：餐點好了，鎖屏也會響。LINE 內建瀏覽器收不到網頁推播 → 按鈕改用手機瀏覽器開啟。需要 board-push-sw.js 在同一個資料夾。 ===== -->
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getMessaging, getToken, deleteToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
-const FB={apiKey:"AIzaSyCcZhqRGv5bhB0Wyl6aqxCuFNRnxMPm2dU",authDomain:"wuming-steak-notification.firebaseapp.com",projectId:"wuming-steak-notification",storageBucket:"wuming-steak-notification.firebasestorage.app",messagingSenderId:"885018990674",appId:"1:885018990674:web:d4f54b77d63323f585678b"};
-const VAPID="BL7rfOP85dWTgtH1E0gJ3D5kGcXTHrsuy7JtTTYZ82QFdxLKt39Hu2nrYyHFBWWtDUtBDeXY2LAXgWdJSddbgoQ";
-const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
-const SW='./customer-push-sw.js',FLAG='posline_cp',REGK='posline_cp_reg',TTL=24*3600*1000;
-const $=id=>document.getElementById(id);
-let app=null,msg=null,sup=false,reg=null,hooked=false,busy=false,lastTry=0,ready=false,lastSyncError='';
-const inLine=/Line\//i.test(navigator.userAgent);
-const iosNeedsInstall=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
-const isOn=()=>{try{return localStorage.getItem(FLAG)==='1'}catch(e){return false}};
-const setFlag=v=>{try{v?localStorage.setItem(FLAG,'1'):localStorage.removeItem(FLAG)}catch(e){}};
-const regd=()=>{try{const v=JSON.parse(localStorage.getItem(REGK)||'[]');return(Array.isArray(v)?v:[]).filter(x=>x&&Date.now()-x.ts<TTL)}catch(e){return[]}};
-const addReg=no=>{try{const l=regd().filter(x=>x.no!==no);l.push({no:no,ts:Date.now()});localStorage.setItem(REGK,JSON.stringify(l))}catch(e){}};
-const active=()=>window.__prog?window.__prog.load().filter(o=>!window.__prog.isEnd(o)&&o.wt):[];
-const hashFor=o=>new URLSearchParams({no:o.no,t:o.table||'',w:o.wt||'',c:'',ts:String(o.ts||Date.now())}).toString();
-const baseUrl=()=>location.origin+location.pathname;
-async function api(action,p){
-  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),10000);
-  try{return await (await fetch(GAS,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:action},p))})).json()}
-  catch(e){return null}finally{clearTimeout(to)}
-}
-function boot(){
-  app=app||initializeApp(FB);msg=msg||getMessaging(app);
-  if(!hooked){hooked=true;onMessage(msg,()=>{try{window.__prog&&window.__prog.poll()}catch(e){}})}   // 頁面正開著：直接重新查進度（頁面自己會響鈴）
-}
-async function getTk(){
-  boot();
-  reg=reg||await navigator.serviceWorker.register(SW,{scope:'./customer-push-scope/'});
-  await navigator.serviceWorker.ready;
-  const t=await getToken(msg,{vapidKey:VAPID,serviceWorkerRegistration:reg});
-  if(!t)throw new Error('取不到推播代碼');
-  return t;
-}
-function paint(){
-  const box=$('cp'),b=$('cpBtn'),t=$('cpTx');
-  if(!ready||!active().length){box.style.display='none';return}
-  box.style.display='block';b.className='';b.disabled=false;b.dataset.m='';
-  if(!sup){
-    if(inLine){b.textContent='📲 想離開頁面仍收到通知？用手機瀏覽器開啟';t.textContent='不需要通知也能正常點餐；留在此頁會自動更新並提醒';b.dataset.m='ext'}
-    else if(iosNeedsInstall()){b.textContent='📲 iPhone：開啟手機通知';b.disabled=true;t.textContent='請用 Safari 加入主畫面後，再回來按此功能；不設定也能正常查看進度';}
-    else{b.textContent='此裝置不支援推播';b.disabled=true;t.textContent='請保持此頁開啟，餐點好了會響鈴'}
-    return;
-  }
-  if(Notification.permission==='denied'){b.textContent='推播被瀏覽器封鎖';b.disabled=true;t.textContent='請到網址列左邊的鎖頭，把通知改成允許';return}
-  if(isOn()&&Notification.permission==='granted'){b.textContent='🔔 手機推播已開啟（點此關閉）';b.className='on';t.textContent='餐點好了會推播通知您，即使螢幕鎖住';return}
-  b.textContent='🔔 餐點好了時推播通知我';t.textContent='開啟後，即使關掉此頁或鎖屏也會通知';
-}
-async function syncPush(){
-  if(!sup||!isOn()||Notification.permission!=='granted'||busy||Date.now()-lastTry<15000)return true;
-  const todo=active().filter(o=>!regd().some(x=>x.no===o.no));
-  if(!todo.length)return true;
-  busy=true;lastTry=Date.now();lastSyncError='';let registered=0;
-  try{
-    const tk=await getTk();
-    for(const o of todo){
-      const r=await api('register_customer_push',{orderNo:o.no,watch:o.wt,token:tk,url:baseUrl()+'#'+hashFor(o)});
-      if(r&&(r.ok||r.final)){addReg(o.no);if(r.ok)registered++;}
-      else lastSyncError=(r&&r.error)||'GAS 沒有回應，客人 Token 尚未登記';
-    }
-  }catch(e){lastSyncError=e&&e.message||'無法取得 FCM Token 或連線到 GAS';console.warn('cpSync',e)}
-  busy=false;
-  if(lastSyncError&&!registered) return false;
-  return true;
-}
-window.__cpSync=()=>{paint();syncPush()};
-// v24：驗證碼確認頁按「確認」時自動要求通知權限並登記推播（需要客人點的那一下才能跳出允許通知；已開啟或已被封鎖就不動作，不會誤關）
-window.__cpEnable=()=>{try{if(!sup||Notification.permission==='denied')return;if(isOn()&&Notification.permission==='granted')return;$('cpBtn').click()}catch(e){}};
-$('cpBtn').addEventListener('click',async()=>{
-  const b=$('cpBtn'),act=active();
-  if(b.dataset.m==='ext'){
-    if(!act.length)return;
-    const url=baseUrl()+'#'+hashFor(act[0]);
-    if(window.parent!==window){try{window.parent.postMessage({type:'posline-prog-external',url:url},'*');return}catch(e){}}
-    window.open(url,'_blank');return;
-  }
-  if(!sup)return;
-  b.disabled=true;
-  try{
-    if(isOn()&&Notification.permission==='granted'){
-      const tk=await getTk();
-      for(const x of regd())await api('unregister_customer_push',{orderNo:x.no,token:tk});
-      try{localStorage.removeItem(REGK)}catch(e){}
-      try{await deleteToken(msg)}catch(e){}
-      setFlag(false);
-    }else{
-      const p=await Notification.requestPermission();
-      if(p!=='granted'){paint();return}
-      setFlag(true);lastTry=0;
-      const ok=await syncPush();
-      if(!ok){setFlag(false);alert('推播尚未登記：'+(lastSyncError||'請確認 GAS 已部署新版客人推播功能'))}
-    }
-  }catch(e){setFlag(false);console.warn('cp',e);alert('推播設定失敗：'+(e&&e.message||e))}
-  b.disabled=false;paint();
-});
-(async()=>{
-  try{sup=('Notification' in window)&&('serviceWorker' in navigator)&&await isSupported()}catch(e){sup=false}
-  ready=true;paint();
-  if(sup&&isOn()&&Notification.permission==='granted'){boot();syncPush()}
-})();
-</script>
+<!-- v23：已移除左下角「⏳ 餐點製作中」等候小視窗；只保留「有追蹤中的單時保持螢幕常亮」 -->
 <script>
-// v23：驗證碼確認頁。從連結開啟時，先只顯示驗證碼（外帶顯示取餐號）；客人按「確認」後才進入進度頁，並同時進入全螢幕（瀏覽器規定要點一下才能全螢幕）。
-(function(){
-  const g=window.__gate;if(!g)return;
-  const pick=String(g.no).split('-').pop();
-  const o=document.createElement('div');
-  o.style.cssText='position:fixed;inset:0;z-index:9999;background:#fffdf7;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,"Microsoft JhengHei",sans-serif;color:#1c1917';
-  const t=(txt,css)=>{const d=document.createElement('div');d.textContent=txt;d.style.cssText=css||'';o.appendChild(d);return d};
-  t('無名牛排','font-size:20px;font-weight:800;color:#78716c;margin-bottom:6px');
-  if(g.table)t('桌 '+g.table,'font-size:34px;font-weight:900;margin-bottom:14px');
-  if(g.code){
-    t('驗證碼','font-size:18px;color:#78716c;margin-bottom:4px');
-    t(g.code,'font-size:76px;font-weight:900;letter-spacing:12px;color:#b45309;line-height:1.1;margin-bottom:12px');
-    if(g.table)t('請把驗證碼告訴店員，店員輸入後餐點才會送進廚房','font-size:16px;color:#57534e;line-height:1.6;max-width:320px');
-    else{
-      t('請加入本店 LINE 好友，並把這組驗證碼傳給我們；收到後餐點才會開始製作','font-size:16px;color:#57534e;line-height:1.6;max-width:320px;margin-bottom:10px');
-      t('取餐號 '+pick+'（取餐時請出示）','font-size:16px;font-weight:800;color:#1c1917;margin-bottom:10px');
-      const fa=document.createElement('a');fa.href='https://line.me/ti/p/-6M6GfBe6D';fa.textContent='加入好友並傳送驗證碼';
-      fa.style.cssText='display:block;width:100%;max-width:320px;box-sizing:border-box;padding:13px;border-radius:14px;background:#06c755;color:#fff;font-weight:800;font-size:17px;text-decoration:none';
-      o.appendChild(fa);
-    }
-  }else{
-    t('取餐號','font-size:18px;color:#78716c;margin-bottom:4px');
-    t(pick,'font-size:84px;font-weight:900;line-height:1.1;margin-bottom:12px');
-    t('請記下取餐號，取餐時請出示','font-size:16px;color:#57534e;line-height:1.6');
-  }
-  t('按「確認」後請點「允許」通知，離開此頁也能收到「餐點好了」','font-size:14px;color:#78716c;margin-top:18px;max-width:300px;line-height:1.5');
-  const b=document.createElement('button');b.type='button';b.textContent='確認';
-  b.style.cssText='margin-top:30px;width:100%;max-width:320px;padding:16px;border:0;border-radius:14px;background:#b45309;color:#fff;font:inherit;font-weight:800;font-size:20px;cursor:pointer';
-  b.onclick=()=>{
-    // 順序：先要通知權限（同一個點擊裡同步呼叫），再進全螢幕；兩個都不等對方結果
-    try{window.__cpEnable&&window.__cpEnable()}catch(e){}
-    try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el);if(r&&r.catch)r.catch(()=>{})}}catch(e){}
-    o.remove();
-  };
-  o.appendChild(b);
-  document.body.appendChild(o);
+(()=>{
+const KEY='posline_watch',TTL=6*3600*1000;
+const list=()=>{try{return(JSON.parse(localStorage.getItem(KEY)||'[]')||[]).filter(w=>Date.now()-w.ts<TTL)}catch(e){return[]}};
+let wl=null;
+async function keepAwake(){try{if(list().length&&navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+setInterval(keepAwake,5000);keepAwake();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepAwake()});
 })();
 </script>
-</body>
-</html>
+</body></html>
