@@ -87,7 +87,8 @@ const $=id=>document.getElementById(id);
 const rd=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}};
 const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const load=()=>{const n=Date.now();return rd(PROG).filter(o=>o&&o.no&&n-o.ts<TTL&&!(o.doneAt&&n-o.doneAt>DONE_KEEP))};
+const FRESH=90*60*1000;   // v22：下單超過 90 分鐘的舊單，就算查到「完成」也不響鈴、不提醒（避免舊測試單一開頁就響）
+const load=()=>{const n=Date.now();return rd(PROG).filter(o=>o&&o.no&&n-o.ts<TTL&&!(o.doneAt&&n-o.doneAt>DONE_KEEP)).map(o=>{if(o.needAck&&n-o.ts>=FRESH)o.needAck=false;return o})};
 const patch=(no,p)=>{const l=rd(PROG),o=l.find(x=>x&&x.no===no);if(!o)return;Object.assign(o,p);wr(PROG,l)};
 const acked=no=>rd(ACK).some(x=>x&&x.no===no&&Date.now()-x.ts<24*3600*1000);
 
@@ -230,7 +231,7 @@ async function poll(){
       }
       const p={err:''};
       if(r.state==='HOLD'||r.state==='WAIT'||r.state==='PREP')p.s=r.state;
-      else if(r.state==='DONE'){p.s='DONE';if(!o.doneAt){p.doneAt=Date.now();p.needAck=!acked(o.no)}}
+      else if(r.state==='DONE'){p.s='DONE';if(!o.doneAt){p.doneAt=Date.now();p.needAck=!acked(o.no)&&Date.now()-o.ts<FRESH}}
       else if(r.state==='END'||r.state==='EXPIRED'){p.s=r.state;if(!o.doneAt)p.doneAt=Date.now()}
       if(r.table&&!o.table)p.table=String(r.table);
       patch(o.no,p);
