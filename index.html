@@ -351,6 +351,9 @@ function openProg(url){if(window.__progOpen)return;window.__progOpen=true;
   document.body.appendChild(w);
   const off=ev=>{if(ev.data!=='posline-prog-close')return;window.removeEventListener('message',off);window.__progOpen=false;w.remove()};
   window.addEventListener('message',off)}
+window.addEventListener('message',ev=>{const m=ev.data;if(!m||m.type!=='posline-prog-external'||typeof m.url!=='string')return;   // v21：進度頁請求用手機瀏覽器開啟（LINE 內建瀏覽器收不到鎖屏推播）
+  try{const u=new URL(m.url,location.href);if(u.origin!==location.origin)return;
+    if(typeof liff!=='undefined'&&liff.openWindow){liff.openWindow({url:u.href,external:true})}else window.open(u.href,'_blank')}catch(e){}});
 function goProgress(){const d=S.done||{};recProg(d);openProg(progUrl(d.orderNumber,S.table,d.watch,d.verifyCode,Date.now()))}
 $('app').addEventListener('click',e=>{
   const t=e.target.closest('[data-cat],[data-item],[data-act],[data-size],[data-gk],[data-add],[data-q],[data-cq],[data-rm],[data-part],[data-ti],[data-sh]');if(!t)return;const d=t.dataset;
