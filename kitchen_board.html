@@ -82,7 +82,7 @@ table.rp tr.sel td{background:#eff6ff}
 <div id="toast"></div>
 <script>
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
-const BVER='2026-12-03-v19-batch';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
+const BVER='2026-12-03-v20-refresh';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
 let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null;
 try{KEY=localStorage.getItem(KN)||''}catch(e){}
@@ -363,7 +363,10 @@ $('historyDate').addEventListener('change',()=>{selSet.clear();if(tab!=='done')r
 $('costRate').addEventListener('input',()=>{const v=parseFloat($('costRate').value);if(v>=0&&v<=100){rate=v;try{localStorage.setItem('kb_rate',String(v))}catch(e){}if(tab==='done')render()}});
 $('historyExport').addEventListener('click',exportHistory);
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent='提示音 '+(sound?'開':'關');$('snd').classList.toggle('on',sound);if(sound)chime()};
-$('ref').onclick=load;$('cfg').onclick=openCfg;$('out').onclick=logout;
+// v20：手動重新整理要有看得見的回饋（原本只更新標題列的時間，畫面沒變時看起來像沒反應）
+$('ref').onclick=async()=>{const b=$('ref');if(b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent='更新中…';
+  const ok=await load();b.disabled=false;b.textContent=t;
+  if(ok)toast(tab==='done'?'已更新報表':'已更新：新進單 '+$('cn').textContent+' 張、已完成 '+$('cf').textContent+' 張',2200)};$('cfg').onclick=openCfg;$('out').onclick=logout;
 $('go').onclick=async()=>{const v=$('pw').value.trim();if(!v)return;KEY=v;
   const r=await api('list_line_orders').catch(()=>({ok:false,error:'網路異常'}));
   if(r.ok){try{localStorage.setItem(KN,KEY)}catch(e){}$('pw').value='';enter()}else{KEY='';$('le').textContent=r.error||'失敗'}};
