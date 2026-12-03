@@ -82,7 +82,7 @@ table.rp tr.sel td{background:#eff6ff}
 <div id="toast"></div>
 <script>
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
-const BVER='2026-12-04-v23-kiosk';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
+const BVER='2026-12-04-v24-takeverify';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
 let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null;
 try{KEY=localStorage.getItem(KN)||''}catch(e){}
@@ -231,7 +231,7 @@ function openCfg(){
 function render(){
   const isDone=tab==='done',isFin=tab==='finished';   // done＝已完成報表；finished＝已完成（最近 24 小時的單）
   const holds=orders.filter(o=>o.status==='HOLD'&&Date.now()-Date.parse(o.createdAt)<=15*60000).length;
-  $('hold').style.display=tab==='new'&&holds?'':'none';$('hold').textContent='內用待驗證 '+holds;
+  $('hold').style.display=tab==='new'&&holds?'':'none';$('hold').textContent='待驗證 '+holds;
   $('historyTools').style.display=isDone?'flex':'none';
   $('report').style.display=isDone?'block':'none';
   $('lst').style.display=isDone?'none':'';
