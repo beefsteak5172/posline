@@ -53,6 +53,13 @@ header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:9px 16px;border-radius:99px;display:none;z-index:99}
 /* 菜單說明自動往下捲動的開關鈕（只在菜單說明展開時出現） */
 #autoBtn{position:fixed;right:12px;bottom:90px;z-index:60;display:none;background:rgba(28,25,23,.85);color:#fff;padding:9px 14px;border-radius:99px;font-weight:700;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+/* 小螢幕自動收合：往下滑時收起上方列，往上滑再出來 */
+@media(max-width:759px){
+header{transition:transform .25s}.chips{transition:top .25s}
+body.hid header{transform:translateY(-100%)}body.hid .chips{top:0}
+.full .fh,.full .qb{transition:max-height .25s,padding .25s,opacity .2s;max-height:90px;overflow:hidden}
+.full.fold .fh,.full.fold .qb{max-height:0;padding-top:0;padding-bottom:0;opacity:0;border:0}
+}
 /* Kiosk：禁止選取文字、長按選單、拖曳圖片（輸入框例外） */
 html,body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text}
@@ -413,6 +420,15 @@ function leaveKiosk(){
   if(on)S.fs=true;
   else if(S.fs&&S.started)leaveKiosk();     // 確實進過全螢幕才會觸發，不支援全螢幕的裝置不會被誤關
 }));
+// 小螢幕自動收合：主頁往下滑收起搜尋列＋分類列；品項頁往下滑收起標題列＋數量列（往上滑／回到頂端再出現）
+(function(){const small=()=>innerWidth<760;let y0=0;
+  addEventListener('scroll',()=>{if(!small()){document.body.classList.remove('hid');return}
+    const y=scrollY,d=y-y0;if(Math.abs(d)<8)return;y0=y;
+    if(d>0&&y>90)document.body.classList.add('hid');else if(d<0||y<30)document.body.classList.remove('hid')},{passive:true});
+  const last=new WeakMap();
+  document.addEventListener('scroll',e=>{const m=e.target;if(!small()||!m||!m.classList||!m.classList.contains('main'))return;
+    const f=m.closest('.full');if(!f)return;const t=m.scrollTop,p=last.get(m)||0;last.set(m,t);
+    if(t>p+4&&t>40&&m.scrollHeight-m.clientHeight>160)f.classList.add('fold');else if(t<p-4||t<8)f.classList.remove('fold')},true)})();
 init();
 // v14 菜單自動更新：每 60 秒、以及從別的 App 切回來時，重新讀一次雲端菜單（店裡上架／下架／設今日售完，客人開著頁面也會自己更新）
 setInterval(()=>{if(!document.hidden)refreshMenu()},60000);
