@@ -443,7 +443,7 @@ const inFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 function enterFs(){const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f&&!inFs()){try{const p=f.call(el);if(p&&p.catch)p.catch(()=>{})}catch(e){}}}
 function exitFs(){const f=document.exitFullscreen||document.webkitExitFullscreen;if(f&&inFs()){try{f.call(document)}catch(e){}}}
 function paintFs(){$('fsb').textContent=inFs()?'退出全螢幕':'全螢幕'}
-document.addEventListener('click',e=>{if(fsWant&&!inFs()&&!e.target.closest('#fsb'))enterFs()},true);
+document.addEventListener('click',e=>{if(fsWant&&!inFs()&&!e.target.closest('#fsb')&&$('login').style.display==='none')enterFs()},true);
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,paintFs));
 $('fsb').onclick=()=>{if(inFs()){fsWant=false;try{localStorage.setItem(FSK,'0')}catch(e){}exitFs()}else{fsWant=true;try{localStorage.removeItem(FSK)}catch(e){}enterFs()}setTimeout(paintFs,150)};
 if(KEY)enter();else showLogin('');
@@ -532,4 +532,5 @@ window.fcmAuto=async()=>{
   if(sup&&isOn()&&Notification.permission==='granted'){boot();if(KEY&&document.getElementById('board').style.display==='block')window.fcmAuto()}
 })();
 </script>
+<script src="./kiosk-guard.js"></script>
 </body></html>
