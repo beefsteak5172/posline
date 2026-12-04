@@ -65,6 +65,7 @@ main{max-width:560px;margin:0 auto;padding:12px;display:grid;gap:14px}
 footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:6}
 footer button{display:block;width:100%;max-width:560px;margin:0 auto;padding:13px;border:0;border-radius:12px;background:var(--pri);color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 </style>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 </head>
 <body>
 <header>
@@ -261,7 +262,11 @@ $('app').addEventListener('click',e=>{
 // v27：已移除底部「回到點餐」列。按「知道了」後，如果沒有其他追蹤中的單，就關閉頁面
 function closePage(){
   if(window.parent!==window){try{window.parent.postMessage('posline-prog-close','*')}catch(e){}return}   // 在點餐頁裡開啟：交給點餐頁關閉
+  // v28：在 LINE 內建瀏覽器開啟時，用 LIFF 真的關掉視窗；其他瀏覽器試 window.close()，不行才蓋「已結束」畫面
+  (/Line\//i.test(navigator.userAgent)&&window.liff?liff.init({liffId:'2012867473-jhWyt7sy'}).then(()=>{if(liff.isInClient()){liff.closeWindow();return true}return false}).catch(()=>false):Promise.resolve(false)).then(ok=>{
+  if(ok)return;
   try{window.close()}catch(e){}
+  try{window.open('','_self');window.close()}catch(e){}
   setTimeout(()=>{   // 瀏覽器不准程式關閉時的備案：蓋一層「已結束」畫面
     if(document.getElementById('byeOv'))return;
     const o=document.createElement('div');o.id='byeOv';
@@ -269,6 +274,7 @@ function closePage(){
     o.innerHTML='<div style="font-size:44px">👋</div><div style="font-size:20px;font-weight:800;color:#1c1917;margin:8px 0">已結束，請關閉此頁</div><div style="font-size:14px">感謝您的光臨</div>';
     document.body.appendChild(o);
   },300);
+  });
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake();poll()}});
 window.addEventListener('storage',render);
