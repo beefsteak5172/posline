@@ -2304,7 +2304,7 @@ var qrcode = function() {
 <script>
 (function(){
 function fill(){var q=document.getElementById('vqr');if(!q||q.dataset.done===q.dataset.v)return;
- try{var g=qrcode(0,'M');g.addData(String(q.dataset.v||''));g.make();q.innerHTML=g.createSvgTag({cellSize:6,margin:0,scalable:true});
+ try{var g=qrcode(0,'M');g.addData(String(q.dataset.v||''));g.make();q.innerHTML=g.createSvgTag({cellSize:5,margin:20,scalable:true});
  var sv=q.querySelector('svg');if(sv){sv.style.width='100%';sv.style.height='100%';sv.removeAttribute('width');sv.removeAttribute('height')}q.dataset.done=q.dataset.v}catch(e){q.style.display='none'}}
 function start(){new MutationObserver(fill).observe(document.body,{childList:true,subtree:true});fill()}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
