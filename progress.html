@@ -75,7 +75,7 @@ footer button{display:block;width:100%;max-width:560px;margin:0 auto;padding:13p
 <div id="off">點餐目前暫停，進度暫時無法更新</div>
 <div id="cp" style="display:none"><div style="font-size:13px;color:#78716c;margin-bottom:6px">可選功能</div><button id="cpBtn" type="button"></button><small id="cpTx"></small></div>
 <main id="app"></main>
-<footer><button id="back" type="button">← 回到點餐</button></footer>
+<footer><button id="back" type="button">關閉頁面</button></footer>
 
 <script>
 (()=>{
@@ -258,11 +258,18 @@ $('app').addEventListener('click',e=>{
     wr(PROG,rd(PROG).filter(x=>x&&x.no!==no));render();
   }
 });
+// v26：底部按鈕改成「關閉頁面」
 $('back').onclick=()=>{
-  if(window.parent!==window){try{window.parent.postMessage('posline-prog-close','*')}catch(e){}return}
-  try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){history.back();return}}catch(e){}
-  let h='';try{h=localStorage.getItem('posline_home')||''}catch(e){}
-  location.href=h||'./';
+  if(window.parent!==window){try{window.parent.postMessage('posline-prog-close','*')}catch(e){}return}   // 在點餐頁裡開啟：交給點餐頁關閉
+  try{window.close()}catch(e){}
+  setTimeout(()=>{   // 瀏覽器不准程式關閉時的備案：蓋一層「已結束」畫面
+    if(document.getElementById('byeOv'))return;
+    const o=document.createElement('div');o.id='byeOv';
+    o.style.cssText='position:fixed;inset:0;z-index:99999;background:#fafaf9;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,"Microsoft JhengHei",sans-serif;color:#78716c;line-height:1.8';
+    o.innerHTML='<div style="font-size:44px">👋</div><div style="font-size:20px;font-weight:800;color:#1c1917;margin:8px 0">已結束，請關閉此頁</div><div style="font-size:14px">若已開啟推播，餐點好了仍會通知您</div><button type="button" id="byeBack" style="margin-top:26px;padding:10px 20px;border:1px solid #e7e5e4;border-radius:10px;background:#fff;font:inherit;font-weight:700;color:#78716c">返回餐點進度</button>';
+    document.body.appendChild(o);
+    document.getElementById('byeBack').onclick=()=>o.remove();
+  },300);
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake();poll()}});
 window.addEventListener('storage',render);
