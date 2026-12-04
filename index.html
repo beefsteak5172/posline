@@ -353,7 +353,7 @@ function openProg(url){if(window.__progOpen)return;window.__progOpen=true;
   const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;z-index:100000;background:#fafaf9';
   w.innerHTML='<iframe src="'+url+'" allow="autoplay; screen-wake-lock; vibrate" style="width:100%;height:100%;border:0;display:block"></iframe>';
   document.body.appendChild(w);
-  const off=ev=>{if(ev.data!=='posline-prog-close')return;window.removeEventListener('message',off);window.__progOpen=false;w.remove();if(!(S.cart&&S.cart.length))setTimeout(leaveKiosk,300)};   // 進度頁按「知道了」且沒有其他追蹤中的單 → 連點餐頁一起關閉
+  const off=ev=>{if(ev.data!=='posline-prog-close')return;window.removeEventListener('message',off);window.__progOpen=false;w.remove();setTimeout(leaveKiosk,300)};   // 進度頁按「知道了」即關閉進度視窗並結束點餐頁
   window.addEventListener('message',off)}
 window.addEventListener('message',ev=>{const m=ev.data;if(!m||m.type!=='posline-prog-external'||typeof m.url!=='string')return;   // v21：進度頁請求用手機瀏覽器開啟（LINE 內建瀏覽器收不到鎖屏推播）
   try{const u=new URL(m.url,location.href);if(u.origin!==location.origin)return;
@@ -426,7 +426,7 @@ $('app').addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$
 function leaveKiosk(){
   try{if(typeof liff!=='undefined'&&liff.isInClient())liff.closeWindow()}catch(e){}
   try{window.close()}catch(e){}
-  document.body.innerHTML='<div style="padding:60px 24px;text-align:center;font-family:system-ui;color:#78716c">已結束點餐，請關閉此頁</div>';   // 瀏覽器不准 JS 關窗時的備案
+  setTimeout(()=>{try{location.replace('about:blank')}catch(e){try{document.body.replaceChildren()}catch(x){}}},700);   // 一般瀏覽器不准 JS 關窗時，改顯示空白頁
 }
 const COARSE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 function reFs(){try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el);if(r&&r.catch)r.catch(()=>{})}}catch(x){}}

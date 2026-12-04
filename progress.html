@@ -253,28 +253,22 @@ $('app').addEventListener('click',e=>{
     wr(WATCH,rd(WATCH).filter(x=>x&&x.no!==no));   // 避免點餐頁再響一次
     wr(PEND,rd(PEND).filter(x=>x&&String(x.no)!==no));
     stopRing();render();
-    if(!load().some(o=>!isEnd(o)))closePage();
+    closePage();   // 客人按「知道了」即結束進度頁，不受其他追蹤中訂單影響
   }else if(r){
     const no=r.getAttribute('data-rm');
     wr(PROG,rd(PROG).filter(x=>x&&x.no!==no));render();
   }
 });
-// v27：已移除底部「回到點餐」列。按「知道了」後，如果沒有其他追蹤中的單，就關閉頁面
+// 按「知道了」後關閉進度頁；若內嵌於點餐頁，交由父頁一併結束
 function closePage(){
   if(window.parent!==window){try{window.parent.postMessage('posline-prog-close','*')}catch(e){}return}   // 在點餐頁裡開啟：交給點餐頁關閉
-  // v28：在 LINE 內建瀏覽器開啟時，用 LIFF 真的關掉視窗；其他瀏覽器試 window.close()，不行才蓋「已結束」畫面
-  (/Line\//i.test(navigator.userAgent)&&window.liff?liff.init({liffId:'2012867473-jhWyt7sy'}).then(()=>{if(liff.isInClient()){liff.closeWindow();return true}return false}).catch(()=>false):Promise.resolve(false)).then(ok=>{
-  if(ok)return;
-  try{window.close()}catch(e){}
-  try{window.open('','_self');window.close()}catch(e){}
-  setTimeout(()=>{   // 瀏覽器不准程式關閉時的備案：蓋一層「已結束」畫面
-    if(document.getElementById('byeOv'))return;
-    const o=document.createElement('div');o.id='byeOv';
-    o.style.cssText='position:fixed;inset:0;z-index:99999;background:#fafaf9;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,"Microsoft JhengHei",sans-serif;color:#78716c;line-height:1.8';
-    o.innerHTML='<div style="font-size:44px">👋</div><div style="font-size:20px;font-weight:800;color:#1c1917;margin:8px 0">已結束，請關閉此頁</div><div style="font-size:14px">感謝您的光臨</div>';
-    document.body.appendChild(o);
-  },300);
-  });
+  const blank=()=>{try{location.replace('about:blank')}catch(e){try{document.body.replaceChildren()}catch(x){}}};
+  const tryClose=()=>{try{window.close()}catch(e){}setTimeout(blank,700)};
+  if(/Line\//i.test(navigator.userAgent)&&window.liff){
+    Promise.resolve().then(()=>liff.init({liffId:'2012867473-jhWyt7sy'})).then(()=>{
+      if(liff.isInClient()){try{liff.closeWindow()}catch(e){}setTimeout(blank,700)}else tryClose();
+    }).catch(tryClose);
+  }else tryClose();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepAwake();poll()}});
 window.addEventListener('storage',render);
