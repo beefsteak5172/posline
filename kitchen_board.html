@@ -470,6 +470,9 @@ function paint(){
   btn.textContent=o?'推播通知 開':'推播通知 關';btn.className='hb'+(o?' on':'');tbtn.style.display=o?'':'none';
 }
 const devName=()=>{const u=navigator.userAgent;return(/Android/i.test(u)?'Android':/iPhone|iPad|iPod/i.test(u)?'iOS':/Windows/i.test(u)?'Windows':/Mac/i.test(u)?'Mac':'其他')+' '+(/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'')};
+// v23：打開看板或切回看板時，請 service worker 把「不是今天」的舊推播通知清掉（不用手動一則一則關）
+function cleanNotes(){try{if(!navigator.serviceWorker)return;navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{try{r.active&&r.active.postMessage('clean')}catch(e){}}))}catch(e){}}
+cleanNotes();document.addEventListener('visibilitychange',()=>{if(!document.hidden)cleanNotes()});
 function boot(){
   app=app||initializeApp(FB);msg=msg||getMessaging(app);
   if(!hooked){hooked=true;onMessage(msg,()=>{try{load()}catch(e){}})}   // 看板正開著時收到推播：直接重新讀取訂單（原本的提示音會響）
