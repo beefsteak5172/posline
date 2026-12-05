@@ -2712,19 +2712,18 @@ var qrcode = function() {
     t(pick,'font-size:84px;font-weight:900;line-height:1.1;margin-bottom:12px');
     t('請記下取餐號，取餐時請出示','font-size:16px;color:#57534e;line-height:1.6');
   }
-  t('按「確認」後請點「允許」通知，離開此頁也能收到「餐點好了」','font-size:14px;color:#78716c;margin-top:18px;max-width:300px;line-height:1.5');
-  const b=document.createElement('button');b.type='button';b.textContent='確認';
+  t('按下按鈕後，請在瀏覽器提示中選「允許」通知，餐點好了即可收到提醒','font-size:14px;color:#78716c;margin-top:18px;max-width:300px;line-height:1.5');
+  const b=document.createElement('button');b.type='button';b.textContent='請QR CODE送店員確認';
   b.style.cssText='margin-top:30px;width:100%;max-width:320px;padding:16px;border:0;border-radius:14px;background:#b45309;color:#fff;font:inherit;font-weight:800;font-size:20px;cursor:pointer';
-  // Firebase SDK 由外部模組載入，可能比確認頁慢；避免按鈕先關頁、通知功能卻尚未就緒。
+  // 等推播模組就緒，確保客人這次點擊可同步觸發瀏覽器通知授權。
   if(!window.__cpModuleReady){
     b.disabled=true;b.textContent='通知功能準備中…';b.style.opacity='.65';
-    const unlock=()=>{b.disabled=false;b.textContent='確認';b.style.opacity='1'};
+    const unlock=()=>{b.disabled=false;b.textContent='請QR CODE送店員確認';b.style.opacity='1'};
     window.addEventListener('posline-cp-module-ready',unlock,{once:true});
-    // 網路或 CDN 故障時不阻斷點餐；此時瀏覽器推播本身也可能不可用。
     setTimeout(()=>{if(!window.__cpModuleReady)unlock()},12000);
   }
   b.onclick=()=>{
-    // 順序：先要通知權限（同一個點擊裡同步呼叫），再進全螢幕；兩個都不等對方結果
+    // 由這次使用者點擊觸發通知授權；客人同意後即登記推播。
     try{window.__cpEnable&&window.__cpEnable()}catch(e){}
     try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const r=f.call(el);if(r&&r.catch)r.catch(()=>{})}}catch(e){}
     o.remove();
