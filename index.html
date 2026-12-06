@@ -2445,7 +2445,7 @@ async function init(){
 }
 function blockOutside(){
   const url='https://liff.line.me/'+LIFF_ID+(TABLE?'?table='+encodeURIComponent(TABLE):'');
-  $('app').innerHTML=`<div style="padding:40px 24px;text-align:center"><div style="font-size:44px">📱</div><h3>請從 LINE 開啟點餐</h3><p class="mut" style="line-height:1.7">本店只接受在 LINE 內點餐。<br>可先按下方按鈕嘗試開啟 LINE。</p><a class="btn" style="display:block;text-decoration:none;max-width:320px;margin:20px auto" href="${esc(url)}">再試一次用 LINE 開啟點餐</a><p class="mut" style="max-width:360px;margin:18px auto 0;line-height:1.7">如果按下後仍回到這個畫面，代表 Facebook 內建瀏覽器沒有切換到 LINE。請點 Facebook 右上角「⋯」，選「在瀏覽器中開啟」（Safari／Chrome），再重新點開點餐連結。</p><div class="mut" style="font-size:12px;margin-top:24px">版本 ${VER}</div></div>`;
+  $('app').innerHTML=`<div style="padding:40px 24px;text-align:center"><div style="font-size:44px">📱</div><h3>請從 LINE 開啟點餐</h3><p class="mut" style="line-height:1.7">本店只接受在 LINE 內點餐。<br>可先按下方按鈕嘗試開啟 LINE。</p><a class="btn" style="display:block;text-decoration:none;max-width:320px;margin:20px auto" href="${esc(url)}">再試一次用 LINE 開啟點餐</a><p class="mut" style="max-width:360px;margin:18px auto 0;line-height:1.7">請點右上角「⋯」，選「在瀏覽器中開啟點餐連結」</p><div class="mut" style="font-size:12px;margin-top:24px">版本 ${VER}</div></div>`;
 }
 async function refreshFriend(){try{if(typeof liff!=='undefined'&&liff.isInClient&&liff.isInClient()){const f=await liff.getFriendship();S.friend=!!f.friendFlag}}catch(e){}}   // 查是否已加官方帳號好友（v13：只記錄，不再擋單）
 // ===== v14 菜單自動更新（上架／下架／售完／恢復供應） =====
