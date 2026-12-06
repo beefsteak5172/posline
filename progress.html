@@ -137,17 +137,18 @@ function stopRing(){clearTimeout(silT);ringing=false;clearInterval(vibT);clearIn
 async function keepAwake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
 
 // ---- 狀態 → 畫面 ----
-const isEnd=o=>o.s==='DONE'||o.s==='END'||o.s==='EXPIRED'||o.s==='GONE';
+const isEnd=o=>o.s==='DONE'||o.s==='END'||o.s==='EXPIRED'||o.s==='GONE'||o.s==='HANDED';
 function view(o){
   const dine=!!o.table;
   const steps=['已送出',dine?'店員驗證':'驗證碼確認','等候製作','製作中','完成'];   // v23：外帶也要驗證
   const last=steps.length-1;
-  const at={HOLD:1,WAIT:2,PREP:3,DONE:last,END:last};
+  const at={HOLD:1,WAIT:2,PREP:3,DONE:last,END:last,HANDED:last},dlv=o.ty==='delivery';
   let cur=at[o.s],tone='t-load',title='🔄 正在查詢進度…',sub='',cls=[];
   if(o.s==='HOLD'){tone='t-wait';title=dine?'⏳ 請把驗證碼告訴店員':'⏳ 請把驗證碼傳給我們';sub=dine?'店員輸入驗證碼後，餐點才會送進廚房':'請加入本店 LINE 好友，並把驗證碼傳給我們；收到後餐點才會送進廚房'}
   else if(o.s==='WAIT'){tone='t-wait';title='🕒 已驗證，等候製作';sub='廚房很快就會開始，請稍候'}
   else if(o.s==='PREP'){tone='t-run';title='👨‍🍳 餐點製作中';sub='請稍候，好了會響鈴提醒您'}
-  else if(o.s==='DONE'){tone=o.needAck?'t-ok':'t-done';title='🍽️ 餐點好了！';sub=dine?('桌 '+esc(o.table)+' 請取餐並買單。本店不收服務費，用完餐請幫忙回收餐具'):('請到櫃台取餐，取餐號 <b>'+esc(String(o.no).split('-').pop())+'</b>')}
+  else if(o.s==='HANDED'){tone='t-done';title='🛵 已交給外送員';sub='餐點已由外送員取走，感謝您的訂購'}
+  else if(o.s==='DONE'){tone=o.needAck?'t-ok':'t-done';title='🍽️ 餐點好了！';sub=dlv?'餐點已備妥，請等候外送員取餐':dine?('桌 '+esc(o.table)+' 請取餐並買單。本店不收服務費，用完餐請幫忙回收餐具'):('請到櫃台取餐，取餐號 <b>'+esc(String(o.no).split('-').pop())+'</b>')}
   else if(o.s==='END'){tone='t-done';title='✅ 這張單已完成';sub='感謝您的光臨'}
   else if(o.s==='EXPIRED'){tone='t-bad';title='⚠️ 驗證逾時，訂單已失效';sub='請回到點餐頁，重新下單'}
   else if(o.s==='GONE'){tone='t-bad';title='找不到這張單';sub='可能已過期，可以移除這筆記錄'}
@@ -157,7 +158,7 @@ function view(o){
     let c='';
     if(o.s==='EXPIRED'||o.s==='GONE'){c=i===0?'d':(i===1&&o.s==='EXPIRED'?'x':'')}
     else if(o.s==null){c=i===0?'c':''}
-    else if(o.s==='DONE'||o.s==='END'){c='d'}
+    else if(o.s==='DONE'||o.s==='END'||o.s==='HANDED'){c='d'}
     else if(i<cur)c='d';else if(i===cur)c='c'+(o.s==='HOLD'||o.s==='WAIT'?' wt':'');
     const mark=c.charAt(0)==='d'?'✓':(c==='x'?'✕':(i+1));
     return '<li class="'+c+'"><div class="dot">'+mark+'</div>'+esc(nm)+'</li>';
@@ -184,7 +185,7 @@ function hintUpdate(){
 }
 function render(){
   // 逾時(EXPIRED)、靜默完成(END)、找不到(GONE)、餐點好了且已按「知道了」(DONE 且不需再響鈴) 的單：直接移除
-  const gone=load().filter(o=>o.s==='EXPIRED'||o.s==='END'||o.s==='GONE'||(o.s==='DONE'&&!o.needAck)).map(o=>o.no);
+  const gone=load().filter(o=>o.s==='EXPIRED'||o.s==='END'||o.s==='GONE'||(o.s==='DONE'&&!o.needAck&&!(o.ty==='delivery')) || (o.s==='HANDED'&&Date.now()-(o.doneAt||0)>30*60000)).map(o=>o.no);
   if(gone.length)wr(PROG,rd(PROG).filter(x=>x&&gone.indexOf(x.no)<0));
   list=load();
   const s=JSON.stringify(list.map(o=>[o.no,o.s,o.needAck,o.err,o.code,o.table]))+off;
@@ -203,9 +204,9 @@ function tickTimers(){
   const n=Date.now();
   list.forEach(o=>{
     const w=document.querySelector('[data-wait="'+o.no+'"]');
-    if(w){const m=Math.max(0,Math.floor(((o.doneAt||n)-o.ts)/60000));w.textContent=(o.s==='DONE'||o.s==='END')?('等候 '+m+' 分鐘'):(o.s==='EXPIRED'||o.s==='GONE'?'':'已等候 '+m+' 分鐘')}
+    if(w){const m=Math.max(0,Math.floor(((o.doneAt||n)-o.ts)/60000));w.textContent=(o.s==='DONE'||o.s==='END'||o.s==='HANDED')?('等候 '+m+' 分鐘'):(o.s==='EXPIRED'||o.s==='GONE'?'':'已等候 '+m+' 分鐘')}
     const l=document.querySelector('[data-left="'+o.no+'"]');
-    if(l){const left=HOLD_MIN*60000-(n-o.ts);if(left>0){const s=Math.floor(left/1000);l.textContent='還剩 '+Math.floor(s/60)+':'+('0'+s%60).slice(-2)+' 有效'}else l.textContent='已超過有效時間，系統確認中…'}
+    if(l){const left=(o.hm||HOLD_MIN)*60000-(n-o.ts);if(left>0){const s=Math.floor(left/1000);l.textContent='還剩 '+Math.floor(s/60)+':'+('0'+s%60).slice(-2)+' 有效'}else l.textContent='已超過有效時間，系統確認中…'}
   });
   const live=$('live');
   live.className='live'+(netOk?'':' off');
@@ -217,7 +218,7 @@ let busy=false;
 async function ask(o){
   const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),10000);
   try{
-    const res=await fetch(GAS,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'line_order_status',orderNo:o.no,idToken:'',watch:o.wt||''})});
+    const res=await fetch(GAS,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'line_order_status',orderNo:o.no,idToken:'',watch:o.wt||'',v:2})});
     return await res.json();
   }catch(e){return null}finally{clearTimeout(to)}
 }
@@ -239,7 +240,8 @@ async function poll(){
       const p={err:''};
       if(r.state==='HOLD'||r.state==='WAIT'||r.state==='PREP')p.s=r.state;
       else if(r.state==='DONE'){p.s='DONE';if(!o.doneAt){p.doneAt=Date.now();p.needAck=!acked(o.no)&&Date.now()-o.ts<FRESH}}
-      else if(r.state==='END'||r.state==='EXPIRED'){p.s=r.state;if(!o.doneAt)p.doneAt=Date.now()}
+      else if(r.state==='END'||r.state==='EXPIRED'||r.state==='HANDED'){p.s=r.state;if(!o.doneAt)p.doneAt=Date.now()}
+      if(r.orderType)p.ty=r.orderType;if(r.holdMin)p.hm=Number(r.holdMin)||undefined;
       if(r.table&&!o.table)p.table=String(r.table);
       patch(o.no,p);
       if(window.__gate&&window.__gate.no===o.no&&['WAIT','PREP','DONE'].includes(r.state)){

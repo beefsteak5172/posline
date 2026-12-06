@@ -166,7 +166,7 @@ function renderReport(){
   <th class="n">未稅</th><th class="n">稅額</th><th class="n">含稅</th><th class="n">成本</th><th class="n">毛利</th><th>狀態</th><th>操作</th></tr></thead><tbody>`;
   h+=rows.map(o=>{const dt=oDate(o),c=oCost(o),s=oSub(o);
     return `<tr class="${selSet.has(o.orderNo)?'sel':''}"><td><input type="checkbox" data-sel="${esc(o.orderNo)}" ${selSet.has(o.orderNo)?'checked':''}></td>
-    <td>${dt}</td><td>${oTime(o)}</td><td>${dt.slice(0,4)}</td><td>${dt.slice(5,7)}</td><td>${esc(o.orderNo)}</td><td>${o.table?'桌 '+esc(o.table):'外帶'}</td><td>${esc(pickNo(o))}</td><td>${esc(o.name||'')}</td>
+    <td>${dt}</td><td>${oTime(o)}</td><td>${dt.slice(0,4)}</td><td>${dt.slice(5,7)}</td><td>${esc(o.orderNo)}</td><td>${o.table?'桌 '+esc(o.table):(o.orderType==='delivery'?'外送':'外帶')}</td><td>${esc(pickNo(o))}</td><td>${esc(o.name||'')}</td>
     <td class="it">${esc(itemText(o))}</td><td class="it">${esc(o.note||'')}</td>
     <td class="n">${fm(s)}</td><td class="n">${fm(oTax(o))}</td><td class="n">${fm(oTotal(o))}</td><td class="n">${fm(c)}</td><td class="n">${fm(s-c)}</td><td>${stText(o)}</td>
     <td><button class="del" data-del="${esc(o.orderNo)}">刪除</button></td></tr>`}).join('')||'<tr><td colspan="18" class="empty">這段期間沒有已完成訂單</td></tr>';
@@ -210,7 +210,7 @@ if(!(cfg.v>=22)){cfg.detail=0;cfg.v=22;saveCfg()}   // v22：餐點選項細節�
 function card(o,done){
   const c=cfg;
   const pickupNo=String(o.orderNo||'').split('-').pop();
-  const title=o.table?'桌 '+esc(o.table)+'<span class="pn">取餐號 '+esc(pickupNo)+'</span>':'外帶'+(c.nameT&&o.name?' '+esc(o.name):'');
+  const title=o.table?'桌 '+esc(o.table)+'<span class="pn">取餐號 '+esc(pickupNo)+'</span>':(o.orderType==='delivery'?'🛵外送'+(o.courierCompany?' '+esc(o.courierCompany):''):'外帶')+(c.nameT&&o.name?' '+esc(o.name):'');
   const sub=[];if(c.no)sub.push(esc(o.orderNo));if(c.time)sub.push(hm(o.createdAt)+' 下單');
   if(o.table){if(c.nameD&&o.name)sub.push(esc(o.name))}
   else{if(c.pickup&&o.pickup)sub.push('取餐 '+esc(o.pickup));if(c.phone&&o.phone)sub.push(esc(o.phone))}
@@ -242,7 +242,7 @@ function card(o,done){
     ?`<div class="actions">${o.kitchen==='DONE'?'':`<button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button>`}<button class="rb" data-back="${esc(o.orderNo)}">退回新進</button>${c.abandon?`<button class="ab" data-abandon="${esc(o.orderNo)}" ${waiting?'disabled':''}>棄單</button>`:''}</div>`
     :`<div class="actions"><button class="quiet" data-complete="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'完成（靜默）'}</button><button class="nb" data-notify="${esc(o.orderNo)}" ${waiting?'disabled':''}>${waiting?'處理中…':'通知客人'}</button>${c.abandon?`<button class="ab" data-abandon="${esc(o.orderNo)}" ${waiting?'disabled':''}>棄單</button>`:''}</div>`;
   const tag=done?(o.kitchen==='DONE'?'<span class="tag ok">已通知客人（客人頁開啟時會顯示浮動提醒）</span>':'<span class="tag bad">已完成，尚未通知客人</span>'):'';
-  return `<div class="card ${done?'done':'new'}"><div class="top">${c.batch?`<input type="checkbox" class="bk" data-bsel="${esc(o.orderNo)}" ${batchSel.has(o.orderNo)?'checked':''}>`:''}<span class="tb">${title}</span>${act}${c.price?`<span class="pr">$${o.total}</span>`:''}</div>${sub.length?`<div class="meta">${sub.join('　')}</div>`:''}<div class="ls">${ls}</div>${c.note&&o.note?`<div class="note">備註：${esc(o.note)}</div>`:''}${tag}</div>`;
+  return `<div class="card ${done?'done':'new'}"><div class="top">${c.batch?`<input type="checkbox" class="bk" data-bsel="${esc(o.orderNo)}" ${batchSel.has(o.orderNo)?'checked':''}>`:''}<span class="tb">${title}</span>${act}${c.price?`<span class="pr">$${o.total}</span>`:''}</div>${sub.length?`<div class="meta">${sub.join('　')}</div>`:''}<div class="ls">${ls}</div>${deliveryBlock(o)}${c.note&&o.note?`<div class="note">備註：${esc(o.note)}</div>`:''}${tag}</div>`;
 }
 function openCfg(){
   const old=document.getElementById('cfgov');if(old)old.remove();
@@ -262,7 +262,7 @@ function openCfg(){
 }
 function render(){
   const isDone=tab==='done',isFin=tab==='finished';   // done＝已完成報表；finished＝已完成（最近 24 小時，或所選日期區間的單）
-  const holds=orders.filter(o=>o.status==='HOLD'&&Date.now()-Date.parse(o.createdAt)<=15*60000).length;
+  const holds=orders.filter(o=>o.status==='HOLD'&&Date.now()-Date.parse(o.createdAt)<=(o.orderType&&o.orderType!=='dine'?30:15)*60000).length;
   $('hold').style.display=tab==='new'&&holds?'':'none';$('hold').textContent='待驗證 '+holds;
   $('historyTools').style.display=isDone?'flex':'none';
   $('report').style.display=isDone?'block':'none';
@@ -384,7 +384,61 @@ async function batchRun(act){
   toast(BLABEL[act]+'：成功 '+ok.length+' 張'+(fail.length?'，失敗 '+fail.length+' 張（仍勾選，可再試）':''),4500);
   await load();
 }
+
+/* ===== v24：外送交接 ===== */
+function deliveryBlock(o){
+  if(o.table||o.orderType!=='delivery')return '';
+  const info=[];
+  if(o.courierCompany)info.push('外送公司：'+esc(o.courierCompany));
+  if(o.platformNo)info.push('平台單號：'+esc(o.platformNo));
+  if(o.driver)info.push('司機：'+esc(o.driver));
+  if(o.plate)info.push('車牌：'+esc(o.plate));
+  if(o.driverPhone)info.push('電話：'+esc(o.driverPhone));
+  const st=o.handedAt
+    ?'<span class="tag ok">已交接 '+hm(o.handedAt)+(o.handedBy?'（'+esc(o.handedBy)+'）':'')+'</span>'
+    :(o.status==='HOLD'?'<span class="tag bad">尚未收款放行</span>':'<button class="nb" data-hand="'+esc(o.orderNo)+'">外送交接</button>');
+  const hb=o.holdbacks?'<span class="tag bad">暫不放行 '+o.holdbacks+' 次</span> ':'';
+  return '<div class="dv" style="margin:8px 0;padding:8px 10px;background:#fff7ed;border:1px solid #fdba74;border-radius:10px;font-size:14px">'+(info.length?info.join('　'):'<span style="color:#9a3412">尚未填平台單號／司機資料</span>')+'<div style="margin-top:6px">'+hb+st+'</div></div>';
+}
+function openHandover(no){
+  const o=orders.find(x=>x.orderNo===no);if(!o||document.getElementById('hvBox'))return;
+  const box=document.createElement('div');box.id='hvBox';
+  box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
+  const S='width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d6d3d1;border-radius:8px;font-size:15px;margin:3px 0 8px';
+  const plat=o.courierKind==='platform';
+  let staff='';try{staff=localStorage.getItem('kb_staff')||''}catch(e){}
+  box.innerHTML='<div style="background:#fff;border-radius:16px;width:min(420px,96vw);max-height:92vh;overflow:auto;padding:18px">'+
+    '<h3 style="margin:0 0 6px">外送交接　'+esc(o.orderNo)+'</h3>'+
+    '<div style="color:#78716c;font-size:13px;margin-bottom:8px">'+esc(o.courierCompany||'')+(plat?'（平台：必填平台單號）':'（需填司機姓名、車牌或電話其中一項）')+'</div>'+
+    '<div id="hvMsg" style="min-height:18px;font-weight:700;color:#dc2626"></div>'+
+    '<label>平台單號</label><input id="hvPn" style="'+S+'" value="'+esc(o.platformNo||'')+'">'+
+    '<label>司機姓名</label><input id="hvDr" style="'+S+'" value="'+esc(o.driver||'')+'">'+
+    '<label>車牌</label><input id="hvPl" style="'+S+'" value="'+esc(o.plate||'')+'">'+
+    '<label>司機電話</label><input id="hvPh" style="'+S+'" value="'+esc(o.driverPhone||'')+'">'+
+    '<label>核對方式</label><select id="hvMe" style="'+S+'"><option>核對平台單號</option><option>核對司機證件／車牌</option><option>電話確認</option><option>其他</option></select>'+
+    '<label>經手店員</label><input id="hvSt" style="'+S+'" value="'+esc(staff)+'">'+
+    '<label>備註</label><input id="hvNo" style="'+S+'">'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="hvOk" class="nb" style="flex:1;padding:10px">交接完成</button><button id="hvSave" class="quiet">只存資料</button><button id="hvHold" class="ab">暫不放行</button><button id="hvX" class="quiet">取消</button></div></div>';
+  document.body.appendChild(box);
+  const g=id=>box.querySelector('#'+id),msg=t=>{g('hvMsg').textContent=t||''};
+  const body=()=>({orderNo:no,platformNo:g('hvPn').value.trim(),driver:g('hvDr').value.trim(),plate:g('hvPl').value.trim(),driverPhone:g('hvPh').value.trim(),staff:g('hvSt').value.trim(),method:g('hvMe').value,note:g('hvNo').value.trim()});
+  const remember=()=>{try{localStorage.setItem('kb_staff',g('hvSt').value.trim())}catch(e){}};
+  async function go(action,extra,done){
+    const b=Object.assign(body(),extra||{});
+    box.querySelectorAll('button').forEach(x=>x.disabled=true);msg('');
+    try{
+      const r=await api(action,b);
+      if(r&&r.ok){remember();box.remove();toast(done(r),4000);await load()}
+      else{msg((r&&(r.error||r.message))||'失敗');box.querySelectorAll('button').forEach(x=>x.disabled=false)}
+    }catch(e){msg('網路異常，請再試一次');box.querySelectorAll('button').forEach(x=>x.disabled=false)}
+  }
+  g('hvX').onclick=()=>box.remove();
+  g('hvSave').onclick=()=>go('update_line_delivery',{},()=>'已儲存外送資料');
+  g('hvOk').onclick=()=>go('handover_line_order',{result:'OK'},r=>r.alreadyHanded?'這張單之前已交接過':('已交接'+(r.warn?'（'+r.warn+'）':'')));
+  g('hvHold').onclick=()=>{if(!confirm('確定暫不放行？（已聯絡客人再按確定）'))return;go('handover_line_order',{result:'HOLD'},()=>'已記錄：暫不放行')};
+}
 document.addEventListener('click',e=>{
+  const hv=e.target.closest('[data-hand]');if(hv){openHandover(hv.dataset.hand);return}
   const ba=e.target.closest('[data-bact]');if(ba){batchRun(ba.dataset.bact);return}
   const ab=e.target.closest('[data-abandon]');if(ab){abandon(ab.dataset.abandon);return}
   const c=e.target.closest('[data-complete]'),n=e.target.closest('[data-notify]'),b=e.target.closest('[data-back]');
