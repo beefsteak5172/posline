@@ -2444,7 +2444,8 @@ async function init(){
   await loadMenu();
 }
 function blockOutside(){
-  $('app').innerHTML='<div style="padding:48px 24px;text-align:center;font-size:18px;line-height:1.7">請點右上角「⋯」，選「在瀏覽器中開啟點餐連結」</div>';
+  const url='https://liff.line.me/'+LIFF_ID+(TABLE?'?table='+encodeURIComponent(TABLE):'');
+  $('app').innerHTML='<div style="padding:48px 24px;text-align:center;font-size:18px;line-height:1.7">請按<a href="'+esc(url)+'" style="color:#b45309;text-decoration:underline;font-weight:700">點餐連結</a>&lt;限外帶&gt;</div>';
 }
 async function refreshFriend(){try{if(typeof liff!=='undefined'&&liff.isInClient&&liff.isInClient()){const f=await liff.getFriendship();S.friend=!!f.friendFlag}}catch(e){}}   // 查是否已加官方帳號好友（v13：只記錄，不再擋單）
 // ===== v14 菜單自動更新（上架／下架／售完／恢復供應） =====
