@@ -242,6 +242,10 @@ async function poll(){
       else if(r.state==='END'||r.state==='EXPIRED'){p.s=r.state;if(!o.doneAt)p.doneAt=Date.now()}
       if(r.table&&!o.table)p.table=String(r.table);
       patch(o.no,p);
+      if(window.__gate&&window.__gate.no===o.no&&['WAIT','PREP','DONE'].includes(r.state)){
+        location.replace('https://www.facebook.com/ilovebeefsteak2');
+        return;
+      }
     }
   }finally{busy=false;render()}
 }
