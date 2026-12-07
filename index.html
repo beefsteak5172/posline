@@ -2719,7 +2719,7 @@ async function submit(){
       orderType:S.table?undefined:f.orderType,agreeVer:S.table?undefined:((S.opts.agree||{})[f.orderType]||''),courierCompany:(!S.table&&f.orderType==='delivery')?f.courier:undefined,courierOther:(!S.table&&f.orderType==='delivery'&&f.courier==='其他')?f.courierOther:undefined,
       lines:S.cart.map(l=>({itemId:l.itemId,sizeId:l.size,sizeIds:l.sizeIds||undefined,optionIds:l.optionIds,addonIds:l.addonIds,share:l.share||undefined,quantity:l.qty}))})});
     const r=await res.json();
-    if(r.ok){S.done=r;recProg(r);S.cart=[];S.sheet='';S.busy=false;render();setTimeout(goProgress,250);return}
+    if(r.ok){S.done=r;recProg(r);S.cart=[];S.sheet='';S.busy=false;render();return}   // v26：送單後停在「訂單已送出＋驗證碼」畫面，不再自動跳去外部進度頁（那頁在 LINE 外會變成加好友頁、看不到驗證碼）
     S.err=r.message||r.error||'送出失敗';
     if(r.slot&&S.opts){S.opts.open=true;S.opts.slot=r.slot}   // v24：取餐時段滾動了，改顯示新的，請客人重新確認
     if(/菜單已更新/.test(S.err)){S.cart=[];S.sheet='';S.busy=false;await loadMenu();alert('菜單剛更新過，購物車已清空，請重新點餐。');return}
@@ -2746,7 +2746,7 @@ function openProgSmart(url){
   }
   openProg(url);
 }
-function goProgress(){const d=S.done||{};recProg(d);openProgSmart(progUrl(d.orderNumber,S.table,d.watch,d.verifyCode,Date.now()))}
+function goProgress(){const d=S.done||{};recProg(d);openProgSheet()}   // v26：「查看餐點進度」改在 LINE 內直接顯示
 $('app').addEventListener('click',e=>{
   const t=e.target.closest('[data-cat],[data-item],[data-act],[data-ot],[data-size],[data-gk],[data-add],[data-q],[data-cq],[data-rm],[data-part],[data-ti],[data-sh]');if(!t)return;const d=t.dataset;
   if(d.act==='start'){S.started=true;
