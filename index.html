@@ -2406,12 +2406,25 @@ const TABLE=(()=>{try{const q=new URLSearchParams(location.search);let t=q.get('
 const GOME=(()=>{try{const q=new URLSearchParams(location.search);let g=q.get('go');
   if(!g){const st=q.get('liff.state');if(st)g=new URLSearchParams(st.replace(/^\/?\??/,'')).get('go')}
   return g==='me'}catch(e){return false}})();
-// v26：?go=prog＝客人從聊天室／圖文選單點進來查餐點進度，直接開進度網頁，不再停在點餐頁讓他自己找按鈕
+// v26：?go=prog＝從店家網頁／聊天室點「查餐點進度」，直接在 LIFF 內顯示進度，不用加好友、不用回聊天室、不跳外部瀏覽器
 const GOPROG=(()=>{try{const q=new URLSearchParams(location.search);let g=q.get('go');
   if(!g){const st=q.get('liff.state');if(st)g=new URLSearchParams(st.replace(/^\/?\??/,'')).get('go')}
   return g==='prog'}catch(e){return false}})();
-function latestProg(){try{const l=JSON.parse(localStorage.getItem('posline_prog')||'[]');if(!Array.isArray(l))return null;
-  const ok=l.filter(o=>o&&o.no&&Date.now()-(o.ts||0)<24*3600*1000).sort((x,y)=>(y.ts||0)-(x.ts||0));return ok[0]||null}catch(e){return null}}
+const PROG_TXT={HOLD:['⏳','待驗證','請把驗證碼傳給本店 LINE，驗證後才會開始製作'],WAIT:['🧾','已收到，等待製作',''],PREP:['👨‍🍳','製作中','請稍候'],DONE:['🍽️','餐點好了！','請憑取餐號取餐'],HANDED:['🛵','已交給外送員',''],END:['✅','已完成',''],EXPIRED:['⌛','已逾時失效','請重新下單']};
+function progList(){try{const l=JSON.parse(localStorage.getItem('posline_prog')||'[]');return(Array.isArray(l)?l:[]).filter(o=>o&&o.no&&Date.now()-(o.ts||0)<24*3600*1000).sort((x,y)=>(y.ts||0)-(x.ts||0)).slice(0,5)}catch(e){return[]}}
+function progSheet(){const p=S.prog||{},rows=p.rows||[];let b;
+  if(!rows.length)b='<p class="mut" style="text-align:center">'+(p.loading?'查詢中…':'目前沒有進行中的訂單')+'</p>';
+  else b=rows.map(r=>{const t=PROG_TXT[r.state]||['🧾',r.err||'查詢中…',''];const pk=pickNoOf(r.no);
+    return `<div style="margin:0 0 14px;padding:14px;border:1px solid #e7e5e4;border-radius:14px;text-align:center"><div style="font-size:40px">${t[0]}</div><div style="font-size:22px;font-weight:900">${esc(t[1])}</div>${pk?`<div class="mut" style="margin-top:6px">取餐號</div><div style="font-size:48px;font-weight:900;line-height:1.1">${esc(pk)}</div>`:''}<div class="mut" style="font-size:13px">訂單編號 ${esc(r.no)}${r.table?'・桌 '+esc(r.table):''}</div>${t[2]?`<div style="margin-top:6px">${esc(t[2])}</div>`:''}${r.state==='HOLD'&&r.code?`<div style="margin-top:8px;font-size:34px;font-weight:900;letter-spacing:6px;color:var(--pri)">${esc(r.code)}</div><div class="mut" style="font-size:12px">驗證碼</div>`:''}</div>`}).join('');
+  return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-h"><b>🍽️ 餐點進度</b><button data-act="x">✕</button></div><div class="sh-b">${b}<p class="mut" style="font-size:12px;text-align:center">每 8 秒自動更新</p></div><div class="sh-f"><button class="btn" data-act="progr">立即更新</button></div></div></div>`}
+let progT=null;
+async function progFetch(){const p=S.prog;if(!p||!p.rows)return;p.loading=true;
+  const tk=(typeof liff!=='undefined'&&liff.getIDToken&&liff.getIDToken())||'';
+  for(const r of p.rows){try{const j=await (await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'line_order_status',orderNo:r.no,idToken:tk,watch:r.wt||'',v:2})})).json();
+    if(j.off){r.state='';r.err='點餐已暫停'}else if(!j.ok){r.state='';r.err=j.error||'查詢失敗'}else{r.state=j.state;r.err='';if(j.table)r.table=j.table}}catch(e){r.err='連線失敗，稍後自動重試'}}
+  p.loading=false;if(S.sheet==='prog')sheet()}
+function openProgSheet(){const l=progList();S.prog={loading:true,rows:l.map(o=>({no:o.no,table:o.table||'',wt:o.wt||'',code:o.code||'',state:'',err:''}))};S.sheet='prog';sheet();progFetch();
+  clearInterval(progT);progT=setInterval(()=>{if(S.sheet!=='prog'){clearInterval(progT);return}progFetch()},8000)}
 const DEMO=TABLE==='TEST';   // 桌號 TEST＝體驗版：整個流程照跑，但最後不會真的送單，只顯示假的驗證碼
 const S={table:TABLE,menu:null,cat:'',cart:[],sel:null,sheet:'',started:false,busy:false,err:'',done:null,infoOpen:undefined,me:null,friend:null,offer:null,q:'',fs:false,user:{id:'',name:''},form:{phone:'',date:'',time:'',note:'',orderType:'pickup',agree:false,courier:'',courierOther:''},opts:null};
 const act=a=>(a||[]).filter(x=>x.active!==false&&x.isAvailable!==false&&x.isHidden!==true);
@@ -2451,11 +2464,9 @@ async function init(){
     if(!DEMO){blockOutside();return}      // LIFF 初始化失敗也不放行
   }
   const d=new Date();S.form.date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  let progOpened=false;
-  if(GOPROG&&!DEMO){const o=latestProg();if(o){progOpened=true;openProgSmart(progUrl(o.no,o.table,o.wt,o.code,Date.now()))}}   // v26：有進行中的單就直接開進度頁
   loadSlot();
   await loadMenu();
-  if(GOPROG&&!progOpened&&S.menu){S.started=true;render();openMe();try{toast('找不到進行中的訂單，這裡是您最近的訂單')}catch(x){}return}   // 這支手機沒有進度紀錄：改顯示「我的點數・訂單」
+  if(GOPROG&&S.menu&&!DEMO){S.started=true;render();if(progList().length)openProgSheet();else{openMe();try{toast('找不到進行中的訂單，這裡是您最近的訂單')}catch(x){}}return}   // v26：?go=prog
   if(GOME&&S.menu){S.started=true;render();openMe()}   // ?go=me：略過歡迎畫面，直接看點數與訂單（關掉後就是菜單）
 }
 function blockOutside(){
@@ -2544,7 +2555,7 @@ const total=()=>S.sel.parts.reduce((t,p)=>t+unit(p),0);
 function sheet(){
   const h=$('host');if(!h)return;
   const top=h.querySelector('.sh-b')?.scrollTop||0,sd=h.querySelector('.side')?.scrollTop||0;   // 重畫前記住兩個捲動位置（選項區＋左側菜單說明區）
-  h.innerHTML=S.sheet==='item'?itemSheet():S.sheet==='cart'?cartSheet():S.sheet==='done'?doneSheet():S.sheet==='me'?meSheet():'';
+  h.innerHTML=S.sheet==='item'?itemSheet():S.sheet==='cart'?cartSheet():S.sheet==='done'?doneSheet():S.sheet==='me'?meSheet():S.sheet==='prog'?progSheet():'';
   const b=h.querySelector('.sh-b');if(b)b.scrollTop=top;
   const sdEl=h.querySelector('.side');if(sdEl)sdEl.scrollTop=sd;
 }
@@ -2750,6 +2761,7 @@ $('app').addEventListener('click',e=>{
   if(d.act==='setbd')return setBirthday();
   if(d.act==='info'){S.infoOpen=!infoIsOpen();return sheet()}
   if(d.act==='close'){if(e.target!==t)return;S.sheet='';S.err='';return render()}
+  if(d.act==='progr'){progFetch();return}
   if(d.act==='x'){S.sheet='';S.err='';return render()}
   if(d.act==='cart'){S.sheet='cart';sheet();if(!S.table){loadSlot().then(()=>{if(S.sheet==='cart')sheet()});loadOffer().then(()=>{if(S.sheet==='cart')sheet()})}return}   // v24：每次打開購物車重新取最新取餐時段
   if(d.act==='step1'){S.sel.step=1;S.sel.cur=0;S.sel.sec=0;S.infoOpen=undefined;sheet();toTop();return}
