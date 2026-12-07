@@ -2406,6 +2406,12 @@ const TABLE=(()=>{try{const q=new URLSearchParams(location.search);let t=q.get('
 const GOME=(()=>{try{const q=new URLSearchParams(location.search);let g=q.get('go');
   if(!g){const st=q.get('liff.state');if(st)g=new URLSearchParams(st.replace(/^\/?\??/,'')).get('go')}
   return g==='me'}catch(e){return false}})();
+// v26：?go=prog＝客人從聊天室／圖文選單點進來查餐點進度，直接開進度網頁，不再停在點餐頁讓他自己找按鈕
+const GOPROG=(()=>{try{const q=new URLSearchParams(location.search);let g=q.get('go');
+  if(!g){const st=q.get('liff.state');if(st)g=new URLSearchParams(st.replace(/^\/?\??/,'')).get('go')}
+  return g==='prog'}catch(e){return false}})();
+function latestProg(){try{const l=JSON.parse(localStorage.getItem('posline_prog')||'[]');if(!Array.isArray(l))return null;
+  const ok=l.filter(o=>o&&o.no&&Date.now()-(o.ts||0)<24*3600*1000).sort((x,y)=>(y.ts||0)-(x.ts||0));return ok[0]||null}catch(e){return null}}
 const DEMO=TABLE==='TEST';   // 桌號 TEST＝體驗版：整個流程照跑，但最後不會真的送單，只顯示假的驗證碼
 const S={table:TABLE,menu:null,cat:'',cart:[],sel:null,sheet:'',started:false,busy:false,err:'',done:null,infoOpen:undefined,me:null,friend:null,offer:null,q:'',fs:false,user:{id:'',name:''},form:{phone:'',date:'',time:'',note:'',orderType:'pickup',agree:false,courier:'',courierOther:''},opts:null};
 const act=a=>(a||[]).filter(x=>x.active!==false&&x.isAvailable!==false&&x.isHidden!==true);
@@ -2445,8 +2451,11 @@ async function init(){
     if(!DEMO){blockOutside();return}      // LIFF 初始化失敗也不放行
   }
   const d=new Date();S.form.date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  let progOpened=false;
+  if(GOPROG&&!DEMO){const o=latestProg();if(o){progOpened=true;openProgSmart(progUrl(o.no,o.table,o.wt,o.code,Date.now()))}}   // v26：有進行中的單就直接開進度頁
   loadSlot();
   await loadMenu();
+  if(GOPROG&&!progOpened&&S.menu){S.started=true;render();openMe();try{toast('找不到進行中的訂單，這裡是您最近的訂單')}catch(x){}return}   // 這支手機沒有進度紀錄：改顯示「我的點數・訂單」
   if(GOME&&S.menu){S.started=true;render();openMe()}   // ?go=me：略過歡迎畫面，直接看點數與訂單（關掉後就是菜單）
 }
 function blockOutside(){
