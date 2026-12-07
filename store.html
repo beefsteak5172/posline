@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14151a">
+<title>無名牛排｜店家資訊・位置・停車・外帶說明</title>
+<meta name="description" content="無名牛排：南港路一段57號。營業時間、導航、停車資訊、外帶點餐與付款說明。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#14151a;      /* 底色：炭黑偏藍 */
+  --plate:#252d38;    /* 餐盤藍灰 */
+  --plate2:#1b2028;
+  --sear:#d08a3c;     /* 煎烤琥珀 */
+  --bone:#efe8db;     /* 骨白 */
+  --ash:#9a968d;      /* 灰字 */
+  --line:#343c48;
+  --ok:#7fc79a;
+  --bad:#e08a7a;
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;scroll-padding-top:12px}
+body{
+  background:var(--ink);color:var(--bone);
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",sans-serif;
+  line-height:1.7;font-size:16px;
+  padding:env(safe-area-inset-top) 0 calc(88px + env(safe-area-inset-bottom));
+  -webkit-text-size-adjust:100%;
+}
+a{color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:0 20px}
+section{padding:34px 0 6px}
+h2{font-size:22px;font-weight:900;letter-spacing:.04em;margin-bottom:6px}
+.sub{color:var(--ash);font-size:14px;margin-bottom:16px}
+
+/* —— 首屏：地址就是招牌 —— */
+.hero{padding:26px 0 8px;background:
+  radial-gradient(120% 70% at 85% -10%,rgba(208,138,60,.22),transparent 60%),var(--ink)}
+.badge{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;
+  padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--plate2)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ash)}
+.badge.open .dot{background:var(--ok);box-shadow:0 0 0 4px rgba(127,199,154,.18)}
+.badge.closed .dot{background:var(--bad)}
+.brand{font-size:44px;font-weight:900;letter-spacing:.12em;margin:18px 0 8px;line-height:1.2}
+.tag{color:var(--ash);font-size:15px}
+.plate{margin:22px 0 18px;padding:22px 20px 18px;background:var(--plate);border-radius:var(--r);
+  border:1px solid var(--line);position:relative}
+.plate small{display:block;color:var(--ash);font-size:13px;letter-spacing:.08em}
+.plate .no{font-size:64px;font-weight:900;line-height:1.05;color:var(--sear);letter-spacing:.02em}
+.plate .road{font-size:22px;font-weight:700;margin-top:2px}
+.plate .city{color:var(--ash);font-size:14px;margin-top:6px}
+.plate .notice{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:14px;color:var(--bone)}
+
+.btns{display:grid;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 18px;
+  border-radius:12px;font-weight:700;font-size:17px;text-decoration:none;border:1px solid var(--line);
+  background:var(--plate2);color:var(--bone);cursor:pointer;font-family:inherit}
+.btn.main{background:var(--sear);color:#1a1208;border-color:var(--sear);font-weight:900}
+.btn.row2{grid-template-columns:1fr 1fr}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn:active{transform:scale(.985)}
+:focus-visible{outline:3px solid var(--sear);outline-offset:2px}
+
+/* —— 通用區塊 —— */
+.card{background:var(--plate2);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card+.card{margin-top:12px}
+.map{border:0;width:100%;height:260px;border-radius:var(--r);display:block;background:var(--plate)}
+.k{color:var(--ash);font-size:13px}
+.list{list-style:none}
+.list li{padding:10px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0;padding-top:0}
+.list b{font-weight:700}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--ash);margin-left:6px;vertical-align:1px}
+
+/* 營業時間 */
+.hours{width:100%;border-collapse:collapse}
+.hours td{padding:9px 4px;border-top:1px solid var(--line);font-size:16px}
+.hours tr:first-child td{border-top:0}
+.hours td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.hours tr.today td{color:var(--sear);font-weight:900}
+.hours .off{color:var(--bad)}
+
+/* 流程（真的有順序，所以用編號） */
+.steps{list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 18px 52px;min-height:44px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;
+  background:var(--sear);color:#1a1208;font-weight:900;display:grid;place-items:center;font-size:18px}
+.steps li::after{content:"";position:absolute;left:17px;top:40px;bottom:4px;width:2px;background:var(--line)}
+.steps li:last-child{padding-bottom:0}.steps li:last-child::after{display:none}
+.steps b{display:block;font-size:17px}
+.steps span{color:var(--ash);font-size:15px}
+.need{margin-top:8px;display:grid;gap:6px}
+.need div{background:var(--plate);border-radius:10px;padding:8px 12px;font-size:15px;color:var(--bone)}
+
+.warn{list-style:none}
+.warn li{padding:12px 0 12px 34px;position:relative;border-top:1px solid var(--line)}
+.warn li:first-child{border-top:0}
+.warn li::before{content:"!";position:absolute;left:0;top:13px;width:22px;height:22px;border-radius:50%;
+  background:rgba(224,138,122,.16);color:var(--bad);font-weight:900;display:grid;place-items:center;font-size:14px}
+
+details{border-top:1px solid var(--line);padding:2px 0}
+details:first-of-type{border-top:0}
+summary{list-style:none;cursor:pointer;padding:14px 28px 14px 0;font-weight:700;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"＋";position:absolute;right:0;top:12px;color:var(--sear);font-size:20px}
+details[open] summary::after{content:"－"}
+details p{padding:0 0 14px;color:var(--ash);font-size:15px}
+
+.foot{padding:34px 0 10px;color:var(--ash);font-size:13px;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);
+  background:var(--bone);color:#14151a;font-weight:700;padding:10px 18px;border-radius:99px;opacity:0;pointer-events:none;
+  transition:.2s;z-index:30}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 底部固定列 */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(20,21,26,.94);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.bar .btn{min-height:48px;font-size:16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media (min-width:600px){.brand{font-size:52px}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div id="badge" class="badge"><span class="dot"></span><span id="badgeText">查詢營業狀態…</span></div>
+    <h1 class="brand">無名牛排</h1>
+    <p class="tag">自助點餐、現點現做的平價牛排</p>
+
+    <div class="plate" aria-label="店面地址">
+      <small>門牌</small>
+      <div class="no">57號</div>
+      <div class="road">南港路一段</div>
+      <div class="city">115 台北市南港區</div>
+      <div class="notice">找店請直接用地址導航。Google 上只搜店名，有時會跳到舊址。</div>
+    </div>
+
+    <div class="btns">
+      <a class="btn main" id="orderLink" href="#">外帶點餐</a>
+      <div class="two">
+        <a class="btn" id="navLink" href="#" target="_blank" rel="noopener">導航到店</a>
+        <a class="btn" href="#progress" id="progressLink">查餐點進度</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="where">
+    <h2>位置與交通</h2>
+    <p class="sub">南港展覽館一帶，捷運南港展覽館站附近</p>
+    <iframe class="map" id="mapFrame" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+      title="無名牛排地圖"></iframe>
+    <div class="card" style="margin-top:12px">
+      <div class="k">地址</div>
+      <div id="addr" style="font-weight:700;font-size:18px">台北市南港區南港路一段57號</div>
+      <div class="two" style="margin-top:12px">
+        <button class="btn" id="copyAddr" type="button">複製地址</button>
+        <a class="btn" id="appleLink" href="#" target="_blank" rel="noopener">Apple 地圖</a>
+      </div>
+    </div>
+    <div class="card">
+      <ul class="list">
+        <li><b>搭捷運</b><br><span class="k">搭到南港展覽館站，再步行前往，出站後用上面的導航最準。</span></li>
+        <li><b>開車、騎車</b><br><span class="k">店前不保證有位子，請看下方「停車」整理。</span></li>
+        <li><b>找不到店？</b><br><span class="k">店面低調，請認門牌 57 號。也可以直接在官方帳號聊天室留言。</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="hours">
+    <h2>營業時間</h2>
+    <p class="sub">外帶實際可選的取餐時段，以點餐頁顯示為準。</p>
+    <div class="card"><table class="hours" id="hoursTable"></table></div>
+  </section>
+
+  <section id="parking">
+    <h2>停車</h2>
+    <p class="sub">附近的停車選擇，收費請以各停車場現場公告為準。</p>
+    <div class="card">
+      <ul class="list">
+        <li><b>南港展覽2館停車場</b><span class="chip">最近</span><br>
+          <span class="k">南港路一段42號，和本店同一條路，步行最短。</span><br>
+          <a href="#" class="plink" data-q="南港展覽館2館 停車場">在地圖上看</a></li>
+        <li><b>世貿公園地下停車場</b><br>
+          <span class="k">南港展覽館附近的公有停車場。</span><br>
+          <a href="#" class="plink" data-q="世貿公園地下停車場 南港">在地圖上看</a></li>
+        <li><b>南港 LaLaport 停車場</b><br>
+          <span class="k">車位多，但收費較高；消費可折抵時數，規則以商場公告為準。</span><br>
+          <a href="#" class="plink" data-q="南港LaLaport 停車場">在地圖上看</a></li>
+        <li><b>汽機車停車場</b><br>
+          <span class="k">我們看不到即時空位，出門前可先看地圖上的停車場評價與費率。</span><br>
+          <a href="#" id="parkNear">搜尋店家附近全部停車場</a></li>
+      </ul>
+    </div>
+    <div class="card" id="parkNoteCard" hidden>
+      <div class="k">店家提醒</div>
+      <div id="parkNote"></div>
+    </div>
+    <div class="card">
+      <b>小提醒</b>
+      <p class="k" style="margin-top:4px">南港展覽館有展覽或活動時，周邊停車場會客滿，費率也可能調整。開車前建議先看活動日程，或改搭捷運。</p>
+    </div>
+  </section>
+
+  <section id="order">
+    <h2>外帶怎麼點</h2>
+    <p class="sub">四步驟，全程手機完成。</p>
+    <ol class="steps">
+      <li><b>按「外帶點餐」選餐</b><span>確認品項與金額後送出訂單。外帶需要先加官方帳號好友。</span></li>
+      <li><b>記下 4 位數驗證碼</b><span>送出後畫面會顯示，請截圖保存。</span></li>
+      <li><b>30 分鐘內轉帳，並傳資料給我們</b>
+        <span>請在官方帳號聊天室傳下面三樣：</span>
+        <div class="need"><div>① 4 位數驗證碼</div><div>② 銀行帳號後五碼</div><div>③ 匯款截圖</div></div></li>
+      <li><b>我們確認收款，才開始製作</b><span>請保持點餐頁面開啟，餐點好了會有提醒鈴聲。</span></li>
+    </ol>
+    <div class="btns" style="margin-top:22px">
+      <a class="btn main" id="orderLink2" href="#">開始外帶點餐</a>
+      <a class="btn" id="oaLink" href="#" target="_blank" rel="noopener">加官方帳號好友</a>
+    </div>
+  </section>
+
+  <section id="notice">
+    <h2>下單前請注意</h2>
+    <div class="card">
+      <ul class="warn">
+        <li>下單後超過 30 分鐘沒付款，訂單會自動失效，需要重新下單。</li>
+        <li>取餐時段由系統依出餐量安排，無法更改。</li>
+        <li>餐點現做，開始製作後不能取消，也不退款。</li>
+        <li>驗證碼請自己保管，不要給不認識的人。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="progress">
+    <h2>餐點進度</h2>
+    <p class="sub">付款後想知道有沒有收到、做到哪了，看這裡。</p>
+    <a class="btn" id="progressLink2" href="#">開啟餐點進度頁</a>
+    <p class="k" style="margin-top:10px">進度頁要用下單時同一支手機開啟，才看得到您的訂單。</p>
+  </section>
+
+  <section id="faq">
+    <h2>常見問題</h2>
+    <div class="card">
+      <details><summary>一定要加官方帳號好友嗎？</summary>
+        <p>外帶訂單要加好友，因為付款後要在聊天室傳驗證碼和匯款資料給我們核對。</p></details>
+      <details><summary>忘記傳驗證碼或後五碼怎麼辦？</summary>
+        <p>直接在官方帳號聊天室補傳。三樣資料齊全，我們才能核對款項。</p></details>
+      <details><summary>超過 30 分鐘才轉帳怎麼辦？</summary>
+        <p>訂單會自動失效，需要重新下單，再重新轉帳。請在 30 分鐘內完成。</p></details>
+      <details><summary>可以改取餐時間嗎？</summary>
+        <p>取餐時段由系統依出餐量安排，無法自行更改。</p></details>
+      <details><summary>怎麼知道餐點好了？</summary>
+        <p>請保持點餐頁面開啟，餐點好了會有畫面提醒和鈴聲。也可以隨時開「餐點進度」查看。</p></details>
+      <details><summary>下單後可以取消或退款嗎？</summary>
+        <p>餐點開始製作後不能取消，也不退款。付款前還沒開始製作，有問題請先在聊天室告訴我們。</p></details>
+      <details><summary>要怎麼聯絡店家？</summary>
+        <p>請直接在官方帳號聊天室留言，我們會盡快回覆。</p></details>
+    </div>
+  </section>
+
+  <div class="foot">無名牛排　南港路一段57號<br><span id="ver"></span></div>
+</main>
+
+<div class="bar"><div class="in">
+  <a class="btn main" id="orderLink3" href="#">外帶點餐</a>
+  <a class="btn" id="navLink2" href="#" target="_blank" rel="noopener">導航</a>
+</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ========= 要改資料，只改這一區 ========= */
+var CFG = {
+  VER: "2026-12-07-store-v1",
+  address: "台北市南港區南港路一段57號",
+  orderUrl: "https://liff.line.me/2012867473-jhWyt7sy",
+  progressUrl: "https://beefsteak5172.github.io/posline/progress.html",
+  oaUrl: "https://line.me/ti/p/-6M6GfBe6D",
+  // 營業時間：0=週日 … 6=週六；null＝公休；格式 [開店, 打烊]，24 小時制
+  hours: {
+    0: ["11:30", "21:30"],
+    1: null,
+    2: ["11:30", "21:30"],
+    3: ["11:30", "21:30"],
+    4: ["11:30", "21:30"],
+    5: ["11:30", "21:30"],
+    6: ["11:30", "21:30"]
+  },
+  parkNote: ""   // 想對客人說的停車提醒，寫在這裡；留空就不顯示
+};
+/* ====================================== */
+
+var $ = function (id) { return document.getElementById(id); };
+var enc = encodeURIComponent;
+var DAYS = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+
+/* 連結 */
+["orderLink", "orderLink2", "orderLink3"].forEach(function (i) { $(i).href = CFG.orderUrl; });
+["progressLink2"].forEach(function (i) { $(i).href = CFG.progressUrl; });
+$("progressLink").addEventListener("click", function (e) { e.preventDefault(); $("progress").scrollIntoView(); });
+var gNav = "https://www.google.com/maps/dir/?api=1&destination=" + enc(CFG.address);
+$("navLink").href = gNav; $("navLink2").href = gNav;
+$("appleLink").href = "https://maps.apple.com/?daddr=" + enc(CFG.address);
+$("oaLink").href = CFG.oaUrl;
+$("mapFrame").src = "https://maps.google.com/maps?q=" + enc(CFG.address) + "&z=17&output=embed";
+$("addr").textContent = CFG.address;
+$("ver").textContent = "版本 " + CFG.VER;
+document.querySelectorAll(".plink").forEach(function (a) {
+  a.href = "https://www.google.com/maps/search/?api=1&query=" + enc(a.getAttribute("data-q")); a.target = "_blank"; a.rel = "noopener";
+});
+var pn = $("parkNear");
+pn.href = "https://www.google.com/maps/search/?api=1&query=" + enc("停車場 " + CFG.address); pn.target = "_blank"; pn.rel = "noopener";
+if (CFG.parkNote) { $("parkNote").textContent = CFG.parkNote; $("parkNoteCard").hidden = false; }
+document.querySelectorAll(".card a[href^='https']").forEach(function (a) { a.style.color = "var(--sear)"; a.style.fontWeight = "700"; });
+
+/* 台北時間 */
+function nowTaipei() {
+  var p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+  var o = {}; p.forEach(function (x) { o[x.type] = x.value; });
+  var map = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  return { day: map[o.weekday], min: (parseInt(o.hour, 10) % 24) * 60 + parseInt(o.minute, 10) };
+}
+function toMin(s) { var a = s.split(":"); return parseInt(a[0], 10) * 60 + parseInt(a[1], 10); }
+
+/* 營業時間表 */
+function renderHours() {
+  var t = nowTaipei(), html = "";
+  var order = [1, 2, 3, 4, 5, 6, 0];
+  order.forEach(function (d) {
+    var h = CFG.hours[d];
+    html += '<tr' + (d === t.day ? ' class="today"' : "") + "><td>" + DAYS[d] + (d === t.day ? "（今天）" : "") + "</td><td>" +
+      (h ? h[0] + " – " + h[1] : '<span class="off">公休</span>') + "</td></tr>";
+  });
+  $("hoursTable").innerHTML = html;
+}
+
+/* 營業狀態 */
+function renderStatus() {
+  var t = nowTaipei(), h = CFG.hours[t.day], b = $("badge"), s = $("badgeText");
+  b.className = "badge";
+  if (!h) { b.classList.add("closed"); s.textContent = "今天公休"; return; }
+  var o = toMin(h[0]), c = toMin(h[1]);
+  if (t.min >= o && t.min < c) {
+    b.classList.add("open");
+    var left = c - t.min;
+    s.textContent = left <= 60 ? "營業中，" + h[1] + " 打烊（剩 " + left + " 分鐘）" : "營業中，" + h[1] + " 打烊";
+  } else if (t.min < o) { b.classList.add("closed"); s.textContent = "尚未營業，" + h[0] + " 開始"; }
+  else { b.classList.add("closed"); s.textContent = "今天已打烊"; }
+}
+renderHours(); renderStatus(); setInterval(renderStatus, 60000);
+
+/* 複製地址 */
+function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("show"); setTimeout(function () { t.classList.remove("show"); }, 1800); }
+$("copyAddr").addEventListener("click", function () {
+  function fallback() {
+    var ta = document.createElement("textarea"); ta.value = CFG.address; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast("已複製地址"); } catch (e) { toast("請長按地址自行複製"); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(CFG.address).then(function () { toast("已複製地址"); }, fallback);
+  } else fallback();
+});
+</script>
+</body>
+</html>
