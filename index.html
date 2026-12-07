@@ -2657,7 +2657,7 @@ function cartSheet(){
   <div class="sh-f"><button class="btn ok" data-act="submit" ${S.busy||!S.cart.length||(!S.table&&S.opts&&S.opts.open===false)?'disabled':''}>${S.busy?'送出中…':'送出訂單'}</button></div></div></div>`;
 }
 const pickNoOf=n=>{n=String(n||'');const p=n.split('-');return p.length>1?p[p.length-1]:''};   // 取餐號＝訂單編號最後一段（跟看板上的「取餐號」一致）
-function doneSheet(){const d=S.done;return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-b" style="text-align:center"><div style="font-size:44px">✅</div><h3>${DEMO?'體驗版：訂單未送出':'訂單已送出'}</h3>${S.table?`<div style="font-weight:800">桌號 ${esc(S.table)}</div>`:''}${pickNoOf(d.orderNumber)?`<div style="font-size:18px;color:var(--mut);font-weight:700;margin-top:6px">取餐號</div><div style="font-size:72px;line-height:1.05;font-weight:900">${esc(pickNoOf(d.orderNumber))}</div><div class="mut" style="font-size:14px">訂單編號 ${esc(d.orderNumber||'')}</div>`:`<div style="font-size:24px;font-weight:800">${esc(d.orderNumber||'')}</div>`}${d.verifyCode?`<div style="margin:12px 0;padding:14px;background:#fffbeb;border:2px dashed var(--pri);border-radius:14px"><div class="mut">${S.table?'驗證碼（請告訴店員）':'驗證碼（請傳給本店 LINE）'}</div><div style="font-size:44px;font-weight:900;letter-spacing:8px;color:var(--pri)">${esc(d.verifyCode)}</div><div id="vqr" data-v="${esc(d.verifyCode)}" style="margin:8px auto 0;width:170px;height:170px;background:#fff;padding:6px;border-radius:8px"></div><div class="mut" style="font-size:12px;margin-top:2px">給店員掃描，免報數字</div><div class="mut" style="font-size:13px">${S.table?'店員輸入驗證碼後才會開始製作':'收到您傳來的驗證碼後才會開始製作'}，${d.holdMin||15} 分鐘內有效</div>${S.table?'':'<button class="btn" style="margin-top:12px;background:#06c755" data-act="addfriend">加入好友並帶入驗證碼</button><div class="mut" style="font-size:12px;margin-top:6px">訊息會先填入聊天室，請再按「傳送」</div>'}</div>`:''}${d.discount>0?`<div style="margin:8px 0;font-weight:800;color:var(--ok)">🎁 已套用${esc(d.discountLabel||'優惠')} -${money(d.discount)}</div>`:''}${slotHtml(d)}${bankHtml(d)}${DEMO?'<div style="margin:10px 0;padding:10px;background:#fef3c7;border-radius:10px;font-weight:700">🧪 這張單沒有真的送出，驗證碼是假的，不用告訴店員</div>':''}<p class="mut">${S.table?'請把驗證碼告訴店員，驗證後餐點才會送進廚房。':'請加入好友並把驗證碼傳給我們，驗證後餐點才會送進廚房；取餐時請出示取餐號。'}<br>餐點進度頁會自動更新，餐點好了會提醒您。</p></div></div></div>`}
+function doneSheet(){const d=S.done;return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-b" style="text-align:center"><div style="font-size:44px">✅</div><h3>${DEMO?'體驗版：訂單未送出':'訂單已送出'}</h3>${S.table?`<div style="font-weight:800">桌號 ${esc(S.table)}</div>`:''}${pickNoOf(d.orderNumber)?`<div style="font-size:18px;color:var(--mut);font-weight:700;margin-top:6px">取餐號</div><div style="font-size:72px;line-height:1.05;font-weight:900">${esc(pickNoOf(d.orderNumber))}</div><div class="mut" style="font-size:14px">訂單編號 ${esc(d.orderNumber||'')}</div>`:`<div style="font-size:24px;font-weight:800">${esc(d.orderNumber||'')}</div>`}${d.verifyCode?`<div style="margin:12px 0;padding:14px;background:#fffbeb;border:2px dashed var(--pri);border-radius:14px"><div class="mut">${S.table?'驗證碼（請告訴店員）':'驗證碼（請傳給本店 LINE）'}</div><div style="font-size:44px;font-weight:900;letter-spacing:8px;color:var(--pri)">${esc(d.verifyCode)}</div><div id="vqr" data-v="${esc(d.verifyCode)}" style="margin:8px auto 0;width:170px;height:170px;background:#fff;padding:6px;border-radius:8px"></div><div class="mut" style="font-size:12px;margin-top:2px">給店員掃描，免報數字</div><div class="mut" style="font-size:13px">${S.table?'店員輸入驗證碼後才會開始製作':'收到您傳來的驗證碼後才會開始製作'}，${d.holdMin||15} 分鐘內有效</div>${S.table?'':'<button class="btn" style="margin-top:12px;background:#06c755" data-act="addfriend">加入好友／帶入驗證碼</button><div class="mut" style="font-size:12px;margin-top:6px">第一次請先加好友，返回本頁再按一次；聊天室會預填訊息，請再按「傳送」</div>'}</div>`:''}${d.discount>0?`<div style="margin:8px 0;font-weight:800;color:var(--ok)">🎁 已套用${esc(d.discountLabel||'優惠')} -${money(d.discount)}</div>`:''}${slotHtml(d)}${bankHtml(d)}${DEMO?'<div style="margin:10px 0;padding:10px;background:#fef3c7;border-radius:10px;font-weight:700">🧪 這張單沒有真的送出，驗證碼是假的，不用告訴店員</div>':''}<p class="mut">${S.table?'請把驗證碼告訴店員，驗證後餐點才會送進廚房。':'請加入好友並把驗證碼傳給我們，驗證後餐點才會送進廚房；取餐時請出示取餐號。'}<br>餐點進度頁會自動更新，餐點好了會提醒您。</p></div></div></div>`}
 function meSheet(){const m=S.me||{},d=m.data;let b;
   if(m.loading)b='<p class="mut" style="text-align:center">查詢中…</p>';
   else if(m.err)b=`<p class="err">${esc(m.err)}</p>`;
@@ -2760,9 +2760,17 @@ $('app').addEventListener('click',e=>{
       same?same.qty++:S.cart.push(ln)});
     S.sheet='';S.sel=null;render();return toast('已加入購物車')}
   if(d.act==='addfriend'){
-    const msg='您好，我要確認我的訂單。\n訂單編號：'+String((S.done&&S.done.orderNumber)||'')+'\n驗證碼：'+String((S.done&&S.done.verifyCode)||'');
-    const url='https://line.me/R/oaMessage/'+encodeURIComponent('@486sbvjk')+'/?'+encodeURIComponent(msg);
-    try{if(typeof liff!=='undefined'&&liff.openWindow)liff.openWindow({url,external:false});else location.href=url}catch(x){location.href=url}
+    (async()=>{
+      let isFriend=false;
+      try{const f=await liff.getFriendship();isFriend=!!(f&&f.friendFlag);S.friend=isFriend}catch(x){}
+      if(!isFriend){
+        try{if(typeof liff!=='undefined'&&liff.openWindow)liff.openWindow({url:OA_URL,external:false});else location.href=OA_URL}catch(x){location.href=OA_URL}
+        return
+      }
+      const msg='您好，我要確認我的訂單。\n訂單編號：'+String((S.done&&S.done.orderNumber)||'')+'\n驗證碼：'+String((S.done&&S.done.verifyCode)||'');
+      const url='https://line.me/R/oaMessage/'+encodeURIComponent('@486sbvjk')+'/?'+encodeURIComponent(msg);
+      try{if(typeof liff!=='undefined'&&liff.openWindow)liff.openWindow({url,external:false});else location.href=url}catch(x){location.href=url}
+    })();
     return
   }
   if(d.act==='submit')return submit();
