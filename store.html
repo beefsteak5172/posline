@@ -178,8 +178,15 @@ details p{padding:0 0 14px;color:var(--ash);font-size:15px}
 
   <section id="hours">
     <h2>營業時間</h2>
-    <p class="sub">外帶實際可選的取餐時段，以點餐頁顯示為準。</p>
-    <div class="card"><table class="hours" id="hoursTable"></table></div>
+    <p class="sub">資料來自 POSLINE 點餐後台。每次開啟即讀取最新設定；頁面停留時每 30 秒更新。實際可選取餐時段仍以點餐頁為準。</p>
+    <div class="card">
+      <table class="hours" id="hoursTable"></table>
+      <p class="k" id="hoursMeta" style="margin-top:10px" aria-live="polite">正在連線取得最新營業時間…</p>
+    </div>
+    <div class="card" id="specialHoursCard" style="margin-top:12px">
+      <b>特殊營業日／臨時公休</b>
+      <div id="specialHoursList" class="k" style="margin-top:8px">正在載入…</div>
+    </div>
   </section>
 
   <section id="parking">
@@ -277,26 +284,21 @@ details p{padding:0 0 14px;color:var(--ash);font-size:15px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-/* ========= 要改資料，只改這一區 ========= */
+/* ========= 店家固定資料 ========= */
 var CFG = {
-  VER: "2026-12-07-store-v1",
+  VER: "2026-12-07-store-live-v1",
   address: "台北市南港區南港路一段57號",
   orderUrl: "https://liff.line.me/2012867473-jhWyt7sy",
   progressUrl: "https://beefsteak5172.github.io/posline/progress.html",
   oaUrl: "https://line.me/ti/p/-6M6GfBe6D",
-  // 營業時間：0=週日 … 6=週六；null＝公休；格式 [開店, 打烊]，24 小時制
-  hours: {
-    0: ["11:30", "21:30"],
-    1: null,
-    2: ["11:30", "21:30"],
-    3: ["11:30", "21:30"],
-    4: ["11:30", "21:30"],
-    5: ["11:30", "21:30"],
-    6: ["11:30", "21:30"]
-  },
-  parkNote: ""   // 想對客人說的停車提醒，寫在這裡；留空就不顯示
+  parkNote: ""
 };
-/* ====================================== */
+/* 營業時間由 POSLINE Apps Script 唯讀 API 提供；不要在網頁另存一份時段。 */
+var HOURS_API_URL = "https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec";
+var liveHours = null;
+var lastHoursFetchedAt = null;
+var hoursFetchFailed = false;
+var hoursLoading = false;
 
 var $ = function (id) { return document.getElementById(id); };
 var enc = encodeURIComponent;
@@ -321,41 +323,121 @@ pn.href = "https://www.google.com/maps/search/?api=1&query=" + enc("停車場 " 
 if (CFG.parkNote) { $("parkNote").textContent = CFG.parkNote; $("parkNoteCard").hidden = false; }
 document.querySelectorAll(".card a[href^='https']").forEach(function (a) { a.style.color = "var(--sear)"; a.style.fontWeight = "700"; });
 
-/* 台北時間 */
+/* 台北時間與即時營業設定：營業資料只從 POSLINE 後端取得 */
 function nowTaipei() {
-  var p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+  var p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
   var o = {}; p.forEach(function (x) { o[x.type] = x.value; });
   var map = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-  return { day: map[o.weekday], min: (parseInt(o.hour, 10) % 24) * 60 + parseInt(o.minute, 10) };
+  return { day: map[o.weekday], min: (parseInt(o.hour, 10) % 24) * 60 + parseInt(o.minute, 10), ymd: o.year + "-" + o.month + "-" + o.day };
 }
-function toMin(s) { var a = s.split(":"); return parseInt(a[0], 10) * 60 + parseInt(a[1], 10); }
-
-/* 營業時間表 */
-function renderHours() {
-  var t = nowTaipei(), html = "";
-  var order = [1, 2, 3, 4, 5, 6, 0];
-  order.forEach(function (d) {
-    var h = CFG.hours[d];
-    html += '<tr' + (d === t.day ? ' class="today"' : "") + "><td>" + DAYS[d] + (d === t.day ? "（今天）" : "") + "</td><td>" +
-      (h ? h[0] + " – " + h[1] : '<span class="off">公休</span>') + "</td></tr>";
-  });
-  $("hoursTable").innerHTML = html;
+function toMin(s) { var a = String(s || "").split(":"); return (parseInt(a[0], 10) || 0) * 60 + (parseInt(a[1], 10) || 0); }
+function fmtRanges(ranges) {
+  return (ranges || []).map(function (r) {
+    if (!Array.isArray(r) || r.length < 2) return "";
+    var a = String(r[0]), b = String(r[1]);
+    if (!/^\d{1,2}:\d{2}$/.test(a) || !/^\d{1,2}:\d{2}$/.test(b)) return "";
+    return a + "–" + b;
+  }).filter(Boolean).join("、");
 }
-
-/* 營業狀態 */
-function renderStatus() {
-  var t = nowTaipei(), h = CFG.hours[t.day], b = $("badge"), s = $("badgeText");
+function scheduleText(def) {
+  if (!def || def.mode === "closed") return "公休";
+  if (def.mode === "24h") return "24 小時營業";
+  return fmtRanges(def.ranges) || "未設定時段";
+}
+function specialForDate(date) {
+  if (!liveHours || !Array.isArray(liveHours.special)) return null;
+  for (var i = 0; i < liveHours.special.length; i++) if (liveHours.special[i].date === date) return liveHours.special[i];
+  return null;
+}
+function weeklyForDay(day) {
+  return liveHours && liveHours.weekly ? (liveHours.weekly[String(day)] || { mode: "closed", ranges: [] }) : null;
+}
+function modeForDate(date, day) { return specialForDate(date) || weeklyForDay(day); }
+function setBadge(kind, text) {
+  var b = $("badge"), s = $("badgeText");
   b.className = "badge";
-  if (!h) { b.classList.add("closed"); s.textContent = "今天公休"; return; }
-  var o = toMin(h[0]), c = toMin(h[1]);
-  if (t.min >= o && t.min < c) {
-    b.classList.add("open");
-    var left = c - t.min;
-    s.textContent = left <= 60 ? "營業中，" + h[1] + " 打烊（剩 " + left + " 分鐘）" : "營業中，" + h[1] + " 打烊";
-  } else if (t.min < o) { b.classList.add("closed"); s.textContent = "尚未營業，" + h[0] + " 開始"; }
-  else { b.classList.add("closed"); s.textContent = "今天已打烊"; }
+  if (kind) b.classList.add(kind);
+  s.textContent = text;
 }
-renderHours(); renderStatus(); setInterval(renderStatus, 60000);
+function renderHours() {
+  var table = $("hoursTable"), list = $("specialHoursList"), meta = $("hoursMeta");
+  if (!liveHours) {
+    table.innerHTML = '<tr><td colspan="2">' + (hoursFetchFailed ? '暫時無法取得最新營業時間' : '正在載入最新營業時間…') + '</td></tr>';
+    list.textContent = hoursFetchFailed ? "無法連線取得特殊營業日。" : "正在載入…";
+    meta.textContent = hoursFetchFailed ? "目前無法連線至 POSLINE 後端，請稍後重試；外帶取餐時段請以點餐頁為準。" : "正在連線取得最新營業時間…";
+    return;
+  }
+  if (!liveHours.hoursOn) {
+    table.innerHTML = '<tr><td colspan="2">POSLINE 後台尚未啟用營業時間設定，請以點餐頁為準。</td></tr>';
+  } else {
+    var t = nowTaipei(), html = "", order = [1, 2, 3, 4, 5, 6, 0];
+    order.forEach(function (d) {
+      var isToday = d === t.day;
+      var def = isToday ? modeForDate(t.ymd, d) : weeklyForDay(d);
+      var value = scheduleText(def);
+      html += '<tr' + (isToday ? ' class="today"' : '') + '><td>' + DAYS[d] + (isToday ? '（今天）' : '') + '</td><td>' +
+        (def && def.mode === "closed" ? '<span class="off">公休</span>' : value) + '</td></tr>';
+    });
+    table.innerHTML = html;
+  }
+  var t0 = nowTaipei(), upcoming = (liveHours.special || []).filter(function (s) { return s.date >= t0.ymd; }).sort(function (a, b) { return a.date.localeCompare(b.date); }).slice(0, 12);
+  list.textContent = "";
+  if (!upcoming.length) list.textContent = "目前沒有已設定的未來特殊營業日。";
+  upcoming.forEach(function (s) {
+    var row = document.createElement("div"); row.style.padding = "6px 0"; row.style.borderTop = "1px solid var(--line)";
+    var dateText = s.date.replace(/-/g, "/");
+    row.textContent = dateText + "　" + scheduleText(s) + (s.note ? "　" + s.note : "");
+    list.appendChild(row);
+  });
+  var stamp = lastHoursFetchedAt ? new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(lastHoursFetchedAt) : "";
+  meta.textContent = hoursFetchFailed ? "即時更新失敗；以下為上次成功取得的設定（" + stamp + "）。" : "資料來源：POSLINE 後台 · 最近更新 " + stamp;
+}
+function renderStatus() {
+  if (!liveHours) {
+    setBadge("", hoursFetchFailed ? "無法取得最新營業狀態" : "查詢營業狀態…");
+    return;
+  }
+  if (!liveHours.hoursOn) {
+    setBadge("", "後台尚未啟用營業時間設定");
+    return;
+  }
+  var t = nowTaipei(), h = modeForDate(t.ymd, t.day);
+  var ranges = liveHours.today === t.ymd && Array.isArray(liveHours.currentDayRanges) ? liveHours.currentDayRanges : (h && h.ranges || []);
+  if ((!h || h.mode === "closed") && !ranges.length) { setBadge("closed", "今天公休"); return; }
+  if (h && h.mode === "24h") { setBadge("open", "營業中，24 小時營業"); return; }
+  var current = null, nextOpen = null;
+  ranges.forEach(function (r) {
+    if (!Array.isArray(r) || r.length < 2) return;
+    var o = toMin(r[0]), c = toMin(r[1]);
+    if (c > o && t.min >= o && t.min < c) current = { close: r[1], left: c - t.min };
+    else if (c < o && (t.min >= o || t.min < c)) current = { close: r[1], left: t.min >= o ? (1440 - t.min + c) : (c - t.min) };
+    if (t.min < o && (!nextOpen || o < nextOpen.min)) nextOpen = { min: o, time: r[0] };
+  });
+  if (current) {
+    var left = current.left;
+    setBadge("open", left <= 60 ? "營業中，" + current.close + " 打烊（剩 " + left + " 分鐘）" : "營業中，" + current.close + " 打烊");
+  } else if (nextOpen) setBadge("closed", "尚未營業，" + nextOpen.time + " 開始");
+  else setBadge("closed", "今天已打烊");
+}
+function refreshPublicHours() {
+  if (hoursLoading) return;
+  hoursLoading = true;
+  fetch(HOURS_API_URL + "?action=get_public_hours&_=" + Date.now(), { cache: "no-store", credentials: "omit" })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (data) {
+      if (!data || !data.ok || !data.weekly) throw new Error("營業時間 API 回應格式不正確");
+      liveHours = data; lastHoursFetchedAt = new Date(); hoursFetchFailed = false;
+      renderHours(); renderStatus();
+    })
+    .catch(function () {
+      hoursFetchFailed = true; renderHours(); renderStatus();
+    })
+    .finally(function () { hoursLoading = false; });
+}
+refreshPublicHours();
+setInterval(function () { if (document.visibilityState !== "hidden") refreshPublicHours(); }, 30000);
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") refreshPublicHours(); });
+window.addEventListener("focus", refreshPublicHours);
 
 /* 複製地址 */
 function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("show"); setTimeout(function () { t.classList.remove("show"); }, 1800); }
