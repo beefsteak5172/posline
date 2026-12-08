@@ -116,6 +116,15 @@ details p{padding:0 0 14px;color:var(--ash);font-size:15px}
   transition:.2s;z-index:30}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+.notice-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72)}
+.notice-overlay[hidden]{display:none}
+.notice-dialog{width:min(100%,480px);padding:22px;background:var(--plate2);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 60px rgba(0,0,0,.45)}
+.notice-dialog h2{font-size:21px;margin-bottom:10px}
+.notice-dialog p{font-size:14px;line-height:1.75;color:var(--bone);margin-top:9px}
+.notice-dialog .notice-limit{font-size:13px;color:var(--ash)}
+.notice-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.notice-actions .btn{font-size:15px;min-height:46px}
+
 /* 底部固定列 */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(20,21,26,.94);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line);
@@ -282,15 +291,26 @@ details p{padding:0 0 14px;color:var(--ash);font-size:15px}
   <a class="btn" id="navLink2" href="#" target="_blank" rel="noopener">導航</a>
 </div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="notice-overlay" id="noticePrompt" hidden>
+  <section class="notice-dialog" role="dialog" aria-modal="true" aria-labelledby="noticeTitle" aria-describedby="noticeDescription">
+    <h2 id="noticeTitle">要接收店家營業公告提醒嗎？</h2>
+    <p id="noticeDescription">允許通知後，當本店更新每週營業時間、特殊公休日／臨時休假日期，或修改該日期的備註時，這台裝置會在本頁保持開啟且顯示於畫面期間提醒您，方便掌握最新營業安排。</p>
+    <p class="notice-limit">提醒由瀏覽器顯示，不是 LINE 訊息；頁面需保持開啟並顯示於畫面。切換至背景、關閉網頁或瀏覽器時不保證能收到。即使不允許通知，仍可在本頁查看最新營業時間與公休日。此設定只作用於這台裝置／瀏覽器，不會收集您的 LINE 帳號、電話或訂單資料。</p>
+    <div class="notice-actions">
+      <button class="btn" id="noticeNo" type="button">先不要</button>
+      <button class="btn main" id="noticeYes" type="button">允許通知</button>
+    </div>
+  </section>
+</div>
 
 <script>
 /* ========= 店家固定資料 ========= */
 var CFG = {
-  VER: "2026-12-07-store-live-v1",
+  VER: "2026-12-08-store-notice-v2",
   address: "台北市南港區南港路一段57號",
   orderUrl: "https://liff.line.me/2012867473-jhWyt7sy",
   progressUrl: "https://beefsteak5172.github.io/posline/progress.html",
-  oaUrl: "https://line.me/R/ti/p/%40486sbvjk",
+  oaUrl: "https://line.me/ti/p/dHE446GPGX",
   parkNote: ""
 };
 /* 營業時間由 POSLINE Apps Script 唯讀 API 提供；不要在網頁另存一份時段。 */
@@ -419,6 +439,45 @@ function renderStatus() {
   } else if (nextOpen) setBadge("closed", "尚未營業，" + nextOpen.time + " 開始");
   else setBadge("closed", "今天已打烊");
 }
+var NOTICE_PROMPT_KEY = "store_notice_prompt_v2";
+var NOTICE_SNAPSHOT_KEY = "store_public_notice_snapshot_v2";
+function maybeAskNoticePermission() {
+  if (!("Notification" in window) || Notification.permission !== "default") return;
+  try {
+    var last = Number(localStorage.getItem(NOTICE_PROMPT_KEY) || 0);
+    if (last && Date.now() - last < 30 * 24 * 60 * 60 * 1000) return;
+  } catch (e) {}
+  setTimeout(function () { var box = $("noticePrompt"); if (box) box.hidden = false; }, 900);
+}
+function rememberNoticePrompt() {
+  try { localStorage.setItem(NOTICE_PROMPT_KEY, String(Date.now())); } catch (e) {}
+  var box = $("noticePrompt"); if (box) box.hidden = true;
+}
+$("noticeNo").addEventListener("click", rememberNoticePrompt);
+$("noticeYes").addEventListener("click", function () {
+  rememberNoticePrompt();
+  if (!("Notification" in window)) { toast("此瀏覽器不支援網站通知"); return; }
+  try {
+    Promise.resolve(Notification.requestPermission()).then(function (permission) {
+      if (permission === "granted") toast("已允許通知；本頁開啟期間會留意營業資訊異動");
+      else toast("尚未開啟通知；您仍可在本頁查看最新營業資訊");
+    }).catch(function () { toast("無法設定通知，請檢查瀏覽器權限"); });
+  } catch (e) { toast("無法設定通知，請檢查瀏覽器權限"); }
+});
+function notifyIfPublicNoticeChanged(data) {
+  var snapshot = JSON.stringify({
+    hoursOn: !!data.hoursOn,
+    weekly: data.weekly || {},
+    special: Array.isArray(data.special) ? data.special : []
+  });
+  var previous = "";
+  try { previous = localStorage.getItem(NOTICE_SNAPSHOT_KEY) || ""; localStorage.setItem(NOTICE_SNAPSHOT_KEY, snapshot); } catch (e) { return; }
+  if (!previous || previous === snapshot || !("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    var notice = new Notification("無名牛排｜營業資訊更新", { body: "每週營業時間、特殊公休日或日期備註已更新，請回到店家資訊頁查看最新安排。", tag: "store-public-hours-update" });
+    notice.onclick = function () { window.focus(); location.hash = "hours"; notice.close(); };
+  } catch (e) {}
+}
 function refreshPublicHours() {
   if (hoursLoading) return;
   hoursLoading = true;
@@ -427,6 +486,7 @@ function refreshPublicHours() {
     .then(function (data) {
       if (!data || !data.ok || !data.weekly) throw new Error("營業時間 API 回應格式不正確");
       liveHours = data; lastHoursFetchedAt = new Date(); hoursFetchFailed = false;
+      notifyIfPublicNoticeChanged(data);
       renderHours(); renderStatus();
     })
     .catch(function () {
@@ -434,6 +494,7 @@ function refreshPublicHours() {
     })
     .finally(function () { hoursLoading = false; });
 }
+maybeAskNoticePermission();
 refreshPublicHours();
 setInterval(function () { if (document.visibilityState !== "hidden") refreshPublicHours(); }, 30000);
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") refreshPublicHours(); });
