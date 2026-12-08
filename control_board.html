@@ -219,8 +219,7 @@ $('bFs').onclick=toggleFs;
 document.addEventListener('keydown',function(e){if((e.key==='f'||e.key==='F')&&!/INPUT/.test((document.activeElement||{}).tagName||''))toggleFs()});
 function tick(){$('clock').querySelector('b').textContent=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date());paintStore()}
 setInterval(tick,1000);tick();
-var wl=null;function keepAwake(){try{if(navigator.wakeLock&&!wl){navigator.wakeLock.request('screen').then(function(l){wl=l;l.addEventListener('release',function(){wl=null})}).catch(function(){})}}catch(e){}}
-keepAwake();document.addEventListener('visibilitychange',function(){if(!document.hidden){keepAwake();if(KEY){loadOrders();loadMeta()}}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){if(KEY){loadOrders();loadMeta()}}});
 /* 滑鼠 5 秒不動就隱藏游標（看板模式） */
 var idleT;function wake(){document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(function(){if(inFs())document.body.classList.add('idle')},5000)}
 ['mousemove','mousedown','touchstart'].forEach(function(ev){document.addEventListener(ev,wake,{passive:true})});wake();
@@ -228,4 +227,4 @@ var idleT;function wake(){document.body.classList.remove('idle');clearTimeout(id
 ['contextmenu','dragstart'].forEach(function(ev){document.addEventListener(ev,function(e){if(!(e.target.closest&&e.target.closest('input')))e.preventDefault()})});
 paintSound();render();if(KEY)enter();else showLogin('');
 })();
-</script></body></html>
+</script><script src="fs-wake.js"></script></body></html>
