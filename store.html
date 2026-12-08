@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0b0a">
-<title>無名牛排｜南港路一段57號・即時菜單・外帶點餐</title>
+<title>無名牛排｜南港即時資訊・菜單</title>
 <meta name="description" content="無名牛排：南港路一段57號。品牌故事、即時菜單、營業時間、導航停車與外帶點餐。">
 <meta property="og:type" content="restaurant.restaurant">
 <meta property="og:title" content="無名牛排｜南港路一段57號">
@@ -146,6 +146,107 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 #pstamp{margin-top:12px;text-align:center}
 @media(max-width:820px){.rankbar{height:60px;padding-left:76px}.rk{font-size:14px;padding-right:12px;letter-spacing:.12em}.rk small{display:none}.ri{font-size:14px}.ri img{width:34px;height:34px}.promo{padding:64px 6vw 48px}.pc{left:16px;right:16px;bottom:16px}}
 @media(prefers-reduced-motion:reduce){.rt{animation:none}.rv{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.ps{transition:none}}
+
+/* ===== 公開資訊看板：全螢幕 kiosk 顯示 ===== */
+html.kiosk-active,body.kiosk-active{width:100%;height:100%;min-height:100%;overflow:hidden!important;overscroll-behavior:none}
+body.kiosk-active{margin:0!important;padding:0!important;min-width:320px;background:#0c0b0a!important}
+body.kiosk-active>:not(#kiosk-root):not(#kiosk-toast){display:none!important}
+#kiosk-root{display:none;position:fixed;inset:0;z-index:99999;flex-direction:column;gap:clamp(8px,1.2vh,14px);padding:clamp(12px,2vw,32px);background:radial-gradient(ellipse at 78% 10%,rgba(200,164,92,.13),transparent 34%),#0c0b0a;color:#f1eadc;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+body.kiosk-active #kiosk-root{display:flex}
+#kiosk-root *{box-sizing:border-box}
+#kiosk-exit{border:1px solid #5e4a29;background:transparent;color:#c8a45c;border-radius:8px;padding:9px 13px;font:700 clamp(11px,.9vw,14px "Noto Sans TC",sans-serif);cursor:pointer;white-space:nowrap}
+#kiosk-launch{position:fixed;right:16px;bottom:16px;z-index:99998;padding:12px 18px;border:1px solid #c8a45c;border-radius:999px;background:#161412;color:#e6cf9c;font-weight:700;letter-spacing:.1em;text-decoration:none;box-shadow:0 5px 24px rgba(0,0,0,.35)}
+body.kiosk-active #kiosk-launch{display:none}
+.k-top{display:flex;align-items:center;gap:clamp(10px,1.3vw,24px);min-height:clamp(54px,7vh,76px);border-bottom:1px solid rgba(200,164,92,.35);padding:0 2px 10px}
+.k-brand{font-family:"Noto Serif TC","PMingLiU",serif;font-size:clamp(24px,2.4vw,40px);font-weight:900;letter-spacing:.18em;white-space:nowrap;color:#e6cf9c}
+.k-brand small{display:block;font:500 clamp(9px,.8vw,13px) "Noto Sans TC",sans-serif;color:#c8a45c;letter-spacing:.34em;margin-top:2px}
+.k-top .k-sp{flex:1}
+#kiosk-status{font-size:clamp(14px,1.3vw,21px);white-space:nowrap;padding:8px 18px;border-color:rgba(200,164,92,.4);background:#161412}
+#kiosk-status.open{color:#b9e6c8;border-color:rgba(127,199,154,.5)}
+#kiosk-status.closed{color:#f0b6a9;border-color:rgba(224,138,122,.5)}
+#kiosk-clock{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#kiosk-date{display:block;color:#9b9488;font-size:clamp(12px,1vw,16px);letter-spacing:.12em}
+#kiosk-time{display:block;font-size:clamp(23px,2.2vw,36px);font-weight:700;line-height:1.15;color:#f1eadc}
+#kiosk-fs{border:1px solid #5e4a29;background:#1d1a17;color:#e6cf9c;border-radius:9px;padding:10px 15px;font:700 clamp(12px,1vw,16px) "Noto Sans TC",sans-serif;cursor:pointer;white-space:nowrap}
+#kiosk-ranks{height:clamp(42px,5.5vh,58px);flex:none;display:flex;align-items:center;gap:20px;padding:0 16px;border:1px solid rgba(200,164,92,.25);background:linear-gradient(90deg,rgba(200,164,92,.13),rgba(22,20,18,.95));overflow:hidden}
+#kiosk-ranks[hidden]{display:none}
+.k-rank-label{flex:none;color:#e6cf9c;font-family:"Noto Serif TC",serif;font-size:clamp(14px,1.2vw,19px);font-weight:700;letter-spacing:.16em}
+.k-rank-window{overflow:hidden;flex:1;min-width:0;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.k-rank-track{display:flex;width:max-content;animation:kiosk-marquee 34s linear infinite}
+.k-rank-group{display:flex;align-items:center;gap:clamp(24px,3vw,54px);padding-right:clamp(24px,3vw,54px);white-space:nowrap}
+.k-rank-item{display:inline-flex;align-items:center;gap:9px;font-size:clamp(14px,1.2vw,18px);color:#f1eadc}
+.k-rank-item b{font-family:"Noto Serif TC",serif;color:#c8a45c;font-size:1.25em}
+.k-rank-item img{width:34px;height:34px;object-fit:cover;border-radius:5px;border:1px solid rgba(200,164,92,.45)}
+@keyframes kiosk-marquee{to{transform:translateX(-50%)}}
+#kiosk-stage{position:relative;flex:1;min-height:0;overflow:hidden}
+.k-slide{position:absolute;inset:0;display:none;flex-direction:column;min-height:0;animation:kiosk-in .5s ease-out}
+.k-slide.on{display:flex}
+@keyframes kiosk-in{from{opacity:.25;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.k-heading{display:flex;align-items:baseline;gap:18px;margin:0 0 clamp(10px,1.6vh,20px);flex:none}
+.k-heading .k-eyebrow{color:#c8a45c;font-size:clamp(10px,.85vw,14px);letter-spacing:.32em}
+.k-heading h2{font:700 clamp(27px,3vw,48px)/1.15 "Noto Serif TC","PMingLiU",serif;letter-spacing:.12em;margin:0;color:#f1eadc}
+.k-heading .k-hint{margin-left:auto;color:#9b9488;font-size:clamp(12px,1vw,16px)}
+.k-hero-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(12px,1.7vw,26px);flex:1;min-height:0}
+.k-feature{position:relative;min-height:0;overflow:hidden;border:1px solid rgba(200,164,92,.45);background:#1d1a17 center/cover no-repeat}
+.k-feature:after{content:"";position:absolute;inset:25% 0 0;background:linear-gradient(transparent,rgba(12,11,10,.96))}
+.k-feature-copy{position:absolute;z-index:1;left:clamp(18px,2vw,34px);right:clamp(18px,2vw,34px);bottom:clamp(18px,2.5vh,30px)}
+.k-feature-tag{display:inline-block;color:#e6cf9c;border:1px solid #c8a45c;padding:4px 12px;font-size:clamp(11px,.9vw,15px);letter-spacing:.16em;margin-bottom:10px}
+.k-feature-name{font:900 clamp(30px,3.3vw,56px)/1.2 "Noto Serif TC","PMingLiU",serif;letter-spacing:.08em}
+.k-feature-price{font:700 clamp(22px,2.2vw,36px) "Noto Serif TC",serif;color:#e6cf9c;margin-top:6px}
+.k-small-grid{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:clamp(10px,1.3vh,16px);min-height:0}
+.k-small-card{display:flex;align-items:center;gap:clamp(12px,1.6vw,24px);min-height:0;padding:clamp(10px,1.3vw,20px);background:#161412;border:1px solid #2b2722;overflow:hidden}
+.k-small-card img{width:clamp(68px,8vw,116px);height:100%;max-height:116px;object-fit:cover;background:#1d1a17;flex:none}
+.k-small-rank{font:700 clamp(20px,2vw,32px) "Noto Serif TC",serif;color:#c8a45c;flex:none}
+.k-small-text{min-width:0;flex:1}
+.k-small-name{font-size:clamp(17px,1.8vw,28px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-small-price{color:#c8a45c;font:700 clamp(16px,1.4vw,23px) "Noto Serif TC",serif;margin-top:5px}
+.k-empty{display:grid;place-items:center;color:#9b9488;font-size:clamp(16px,1.6vw,24px);padding:30px;text-align:center;border:1px dashed #39332c;min-height:120px}
+.k-menu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(10px,1.3vw,20px);flex:1;min-height:0}
+.k-menu-card{display:flex;flex-direction:column;min-width:0;min-height:0;background:#161412;border:1px solid #2b2722;overflow:hidden}
+.k-menu-img{width:100%;height:clamp(90px,18vh,190px);object-fit:cover;background:#1d1a17;flex:none}
+.k-menu-copy{display:flex;align-items:flex-start;gap:8px;justify-content:space-between;padding:clamp(9px,1vw,16px);min-height:0}
+.k-menu-name{font-size:clamp(15px,1.35vw,22px);font-weight:700;line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.k-menu-price{flex:none;color:#c8a45c;font:700 clamp(16px,1.4vw,24px) "Noto Serif TC",serif;white-space:nowrap}
+.k-menu-category{color:#9b9488;font-size:clamp(10px,.8vw,13px);padding:0 clamp(9px,1vw,16px) 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-info-grid{display:grid;grid-template-columns:minmax(220px,.82fr) minmax(350px,1.2fr) minmax(220px,.9fr);gap:clamp(10px,1.4vw,22px);flex:1;min-height:0}
+.k-info-card{background:#161412;border:1px solid #2b2722;padding:clamp(14px,1.5vw,24px);overflow:hidden;min-height:0}
+.k-info-card h3{font:700 clamp(18px,1.55vw,25px) "Noto Serif TC",serif;color:#e6cf9c;letter-spacing:.12em;margin:0 0 12px}
+.k-today-state{font-size:clamp(20px,2vw,32px);font-weight:800;color:#e6cf9c;line-height:1.35;margin:12px 0}
+.k-address{font-size:clamp(16px,1.4vw,22px);line-height:1.6}
+.k-info-note{color:#9b9488;font-size:clamp(12px,1vw,16px);line-height:1.7;margin-top:12px}
+#kiosk-hours{width:100%;border-collapse:collapse;font-size:clamp(13px,1.1vw,18px)}
+#kiosk-hours td{padding:clamp(4px,.7vh,9px) 4px;border-bottom:1px solid #2b2722}
+#kiosk-hours td:last-child{text-align:right;color:#e6cf9c;font-variant-numeric:tabular-nums}
+#kiosk-hours tr.today td{color:#e6cf9c;font-weight:800}
+#kiosk-special{color:#d9d1c2;font-size:clamp(13px,1.1vw,17px);line-height:1.8}
+#kiosk-special .k-spec-row{padding:8px 0;border-bottom:1px solid #2b2722}
+.k-footer{display:flex;align-items:center;gap:clamp(8px,1vw,16px);min-height:42px;border-top:1px solid rgba(200,164,92,.25);padding-top:7px;color:#9b9488;font-size:clamp(11px,.9vw,14px)}
+.k-footer .k-sp{flex:1}
+.k-dots{display:flex;gap:8px;align-items:center}
+.k-dot{width:10px;height:10px;border-radius:50%;border:1px solid #c8a45c;background:transparent;cursor:pointer;padding:0}
+.k-dot.on{background:#c8a45c}
+.k-nav{background:transparent;border:1px solid #39332c;color:#e6cf9c;border-radius:7px;padding:5px 12px;font:700 14px "Noto Sans TC",sans-serif;cursor:pointer}
+#kiosk-toast{position:fixed;z-index:100000;left:50%;bottom:26px;transform:translateX(-50%);padding:12px 18px;border-radius:99px;background:#f1eadc;color:#161412;font-weight:700;display:none;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+@media(max-width:1000px){
+ #kiosk-root{padding:12px;gap:8px}.k-top{min-height:48px}.k-brand small{display:none}
+ .k-hero-grid{grid-template-columns:1fr 1fr}.k-info-grid{grid-template-columns:.8fr 1.2fr}.k-info-grid .k-info-card:last-child{display:none}
+ .k-menu-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+ .k-menu-card:nth-child(n+7){display:none}
+}
+@media(max-width:680px){
+ #kiosk-root{padding:8px;gap:7px}.k-top{gap:8px}.k-brand{font-size:18px;letter-spacing:.08em}.k-brand small{display:none}
+ #kiosk-status{font-size:11px;padding:5px 8px}.k-top .k-sp{flex:.1}#kiosk-fs{font-size:10px;padding:6px 8px}
+ #kiosk-time{font-size:18px}#kiosk-date{font-size:9px}
+ .k-rank-label{font-size:12px}.k-rank-item{font-size:12px}.k-rank-item img{width:26px;height:26px}
+ .k-heading h2{font-size:23px}.k-heading .k-eyebrow{font-size:9px}.k-heading .k-hint{font-size:10px}
+ .k-hero-grid{grid-template-columns:1fr;grid-template-rows:1fr .75fr}.k-feature-copy{left:14px;bottom:12px}.k-feature-name{font-size:27px}.k-feature-price{font-size:20px}
+ .k-small-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr}.k-small-card{padding:6px;gap:5px;display:block}.k-small-card img{width:100%;height:45%;max-height:none}.k-small-rank{font-size:14px}.k-small-name{font-size:11px}.k-small-price{font-size:11px;margin:0}
+ .k-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:7px}.k-menu-card:nth-child(n+5){display:none}.k-menu-img{height:24vh}.k-menu-name{font-size:12px}.k-menu-price{font-size:12px}.k-menu-category{display:none}
+ .k-info-grid{grid-template-columns:1fr;grid-template-rows:.55fr 1fr}.k-info-grid .k-info-card:first-child{display:none}.k-info-grid .k-info-card:last-child{display:none}
+ #kiosk-hours{font-size:12px}#kiosk-hours td{padding:3px}.k-footer{min-height:32px}.k-nav{padding:4px 7px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.k-slide{animation:none}.k-rank-track{animation:none}}
+
 </style></head><body>
 <button id="mb" aria-label="選單" aria-expanded="false"><i></i><i></i><i></i></button><div id="edge"></div><div id="ov"></div>
 <nav id="dr" aria-label="主選單"><div class="logo">無名牛排</div>
@@ -219,6 +320,7 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <p class="notice-limit">提醒由瀏覽器顯示，不是 LINE 訊息；頁面需保持開啟並顯示於畫面。切換至背景、關閉網頁或瀏覽器時不保證能收到。即使不允許通知，仍可在本頁查看最新營業時間與公休日。此設定只作用於這台裝置／瀏覽器，不會收集您的 LINE 帳號、電話或訂單資料。</p>
 <div class="notice-actions"><button class="btn" id="noticeNo" type="button">先不要</button><button class="btn main" id="noticeYes" type="button">允許通知</button></div></section></div>
 <script>
+window.POSLINE_KIOSK = /(?:^|[?&])kiosk=1(?:&|$)/.test(location.search);
 /* ========= 店家固定資料 ========= */
 var CFG = {
   VER: "2026-12-08-store-rank-v2",
@@ -408,7 +510,7 @@ function refreshPublicHours() {
     })
     .finally(function () { hoursLoading = false; });
 }
-maybeAskNoticePermission();
+if (!window.POSLINE_KIOSK) maybeAskNoticePermission();
 refreshPublicHours();
 setInterval(function () { if (document.visibilityState !== "hidden") refreshPublicHours(); }, 30000);
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") refreshPublicHours(); });
@@ -430,7 +532,7 @@ $("copyAddr").addEventListener("click", function () {
 </script><script>
 /* ===== 版面：側欄、即時菜單、首頁輪播 ===== */
 (function(){
-var GAS=HOURS_API_URL,IMG="./img/",IMGMAP={"item-copy-1789341778592-424":"img_a94ee99cd4edfdd2021c2ad6b0bd93b3.jpg","set-2":"img_9a64da8cc79317bc3d64a6fe11fa83b6.jpg","set-3":"img_9a64da8cc79317bc3d64a6fe11fa83b6.jpg","set-5":"img_88238a00efb38284f39650024018ee66.jpg","item-copy-1771368418901-485":"img_88238a00efb38284f39650024018ee66.jpg","item-copy-1771372614585-309":"img_37241d8345a9a90f950f723fa1b5a845.jpg","item-copy-1771410805480-768":"img_37241d8345a9a90f950f723fa1b5a845.jpg","item-copy-1771376779973-220":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1791033653405-253":"img_68a842ba924937d2c3e1cad3f0b38b02.jpg","item-copy-1790764468265-349":"img_68a842ba924937d2c3e1cad3f0b38b02.jpg","item-copy-1790128853167-566":"img_68a842ba924937d2c3e1cad3f0b38b02.jpg","item-copy-1790555093040-214":"img_a94ee99cd4edfdd2021c2ad6b0bd93b3.jpg","item-copy-1780439490014-850":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1780446851637-403":"img_80f8f978b258fb28cbc3af8b431651c0.jpg","item-copy-1780450551245-280":"img_80f8f978b258fb28cbc3af8b431651c0.jpg","item-copy-1780447144486-519":"img_419a40b50c9dffb10968303e298b01f3.jpg","set-6":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1778105285644-291":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1771376907030-290":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","item-copy-1791174008754-412":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","set-7":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","item-copy-1788519519717-629":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","item-copy-1771377168596-851":"img_7df2c156589207f0f7454da4ad308777.jpg","set-16":"img_7df2c156589207f0f7454da4ad308777.jpg","item-copy-1771371986790-546":"img_fa27b3209f93c0e0594db055e29a8bb0.jpg","item-copy-1771372367011-798":"img_fa27b3209f93c0e0594db055e29a8bb0.jpg","set-8":"img_298af3dfd8a282559aef8a77342b4c46.jpg","set-9":"img_640f1eff6e8f0be7ac9555beb2e73bb0.jpg","set-10":"img_f8d915ba5700a7cc66aafb0fad489fe7.jpg","set-11":"img_f90f8061fb85fc892e56edebdff06ccb.jpg","set-12":"img_86422aa41e3ee671eef0203a394e18b6.jpg","set-13":"img_31fb48e046bca93170be20385cf7d5b8.jpg","new-1764137431776":"img_cef6889593bbf814a58696eb35a06251.jpg","item-copy-1771377929934-597":"img_7af893fdcf70ee1762d7d471d2bcf0d7.jpg","item-copy-1771378141619-171":"img_dbe6b5475a17c77b87666894d490cea8.jpg","new-1773366441434":"img_46433046d6f32e10da87536daff0add3.jpg","new-1773367110237":"img_46433046d6f32e10da87536daff0add3.jpg","new-1773367260040":"img_46433046d6f32e10da87536daff0add3.jpg","new-1773367480695":"img_46433046d6f32e10da87536daff0add3.jpg","item-copy-1773382668016-696":"img_ee3549c23262d75170a9253c7325e502.jpg","combo-1":"img_c704b8ad99da4f345c5e1540e7a5cff2.jpg","combo-2":"img_69210bbe93b160d328d8cda1f03a8795.jpg","combo-3":"img_9b0031ec00aa1872960f2bd4f550620a.jpg","combo-4":"img_01e7e383b752197056700c57649db7ab.jpg","item-copy-1771373955462-569":"img_5ee4dd0782d39d94c62d666e320f7030.jpg","item-copy-1771374818059-440":"img_828a7637850ce269eff505ad156db188.jpg","item-copy-1771399623743-676":"img_bbf93ca1cedce1b8e33085ce57e2a804.jpg","item-copy-1791251195531-709":"img_bbf93ca1cedce1b8e33085ce57e2a804.jpg","new-1764055833688":"img_c00859fbd7f194efea1958773812545c.jpg","new-1764113395532":"img_8134e726fbaeca81f9e17614d6d955a8.jpg","new-1764114004553":"img_55f071a8a37bd67cc6daa3269f60397f.jpg","new-1764139296065":"img_0e7a3784b5142c5d761e8ad5cd522a3b.jpg","new-1764142318844":"img_3842ee7cfd15a9133924f41ee0fe2110.jpg","new-1764143588229":"img_e1e52cab423aca5ec387e427e4f7f99b.jpg","new-1764147065700":"img_331547afc1faa8270492ccd74d46500c.jpg","new-1764150725254":"img_2b94479470d0b9212f35540c437fb9a5.jpg","new-1764302517995":"img_e50d7183e772413a31e77f5c3ca5c82f.jpg","new-1764306141529":"img_ccdc02a5019cbcc41a96da55a078d9db.jpg","new-1766012854402":"img_8bc1fc27b3fda2b5fc8a10bbcb21687a.jpg","new-1766018666497":"img_06ea7b2903aa31a07febf6f80058e165.jpg","dessert-choice-single":"img_476578a15d3fe3df1a7e7caae19a3e6b.jpg","dessert-choice-set":"img_d54629a590b6b458d5449221ede7c4c9.jpg","new-1764049861468":"img_73277649029733ae1c40d4120f8382f3.jpg","new-1764051965261":"img_922e360ab75e8868840e436edb6b23b0.jpg","new-1764136677788":"img_5f10efc36a4aa990cf4a23329ee96f55.jpg","new-1764141442929":"img_ee233511f363d6bd4f945debc92b575c.jpg","new-1764144341637":"img_330d5753690e413bd27d18f42255bbab.jpg","new-1764146546912":"img_5d98e1ab27b4e5e10bd8f352e66d3e52.jpg","new-1764147869003":"img_a8f596f2a0914bf0cdda96250feeb207.jpg","new-1764148684647":"img_c8fa77f7aa623678af7a96b8602df589.jpg","new-1764151297304":"img_5b80a1dd2bfcb861d6517eb071b3502b.jpg","new-1764161016739":"img_e876f90bb70f8ebf289610d6749a4c1b.jpg","new-1764161591153":"img_53d215c1580490882617773f9e5889d5.jpg","new-1764294334704":"img_8b142011cda7e3479f9a09afd28a8672.jpg","new-1764301388743":"img_1e465942d909c4cf259ae84c6bd59b27.jpg","new-1764301589550":"img_296a57c579850bd5d459cabe15b525b7.jpg","new-1765354088425":"img_edf355a69452ed85516ed5e0d5624f9d.jpg"};
+var GAS=HOURS_API_URL,IMG="../05_圖片與推播資源/img/",IMGMAP={"item-copy-1789341778592-424":"img_a94ee99cd4edfdd2021c2ad6b0bd93b3.jpg","set-2":"img_9a64da8cc79317bc3d64a6fe11fa83b6.jpg","set-3":"img_9a64da8cc79317bc3d64a6fe11fa83b6.jpg","set-5":"img_88238a00efb38284f39650024018ee66.jpg","item-copy-1771368418901-485":"img_88238a00efb38284f39650024018ee66.jpg","item-copy-1771372614585-309":"img_37241d8345a9a90f950f723fa1b5a845.jpg","item-copy-1771410805480-768":"img_37241d8345a9a90f950f723fa1b5a845.jpg","item-copy-1771376779973-220":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1791033653405-253":"img_68a842ba924937d2c3e1cad3f0b38b02.jpg","item-copy-1790764468265-349":"img_68a842ba924937d2c3e1cad3f0b38b02.jpg","item-copy-1790128853167-566":"img_68a842ba924937d2c3e1cad3f0b38b02.jpg","item-copy-1790555093040-214":"img_a94ee99cd4edfdd2021c2ad6b0bd93b3.jpg","item-copy-1780439490014-850":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1780446851637-403":"img_80f8f978b258fb28cbc3af8b431651c0.jpg","item-copy-1780450551245-280":"img_80f8f978b258fb28cbc3af8b431651c0.jpg","item-copy-1780447144486-519":"img_419a40b50c9dffb10968303e298b01f3.jpg","set-6":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1778105285644-291":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1771376907030-290":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","item-copy-1791174008754-412":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","set-7":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","item-copy-1788519519717-629":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","item-copy-1771377168596-851":"img_7df2c156589207f0f7454da4ad308777.jpg","set-16":"img_7df2c156589207f0f7454da4ad308777.jpg","item-copy-1771371986790-546":"img_fa27b3209f93c0e0594db055e29a8bb0.jpg","item-copy-1771372367011-798":"img_fa27b3209f93c0e0594db055e29a8bb0.jpg","set-8":"img_298af3dfd8a282559aef8a77342b4c46.jpg","set-9":"img_640f1eff6e8f0be7ac9555beb2e73bb0.jpg","set-10":"img_f8d915ba5700a7cc66aafb0fad489fe7.jpg","set-11":"img_f90f8061fb85fc892e56edebdff06ccb.jpg","set-12":"img_86422aa41e3ee671eef0203a394e18b6.jpg","set-13":"img_31fb48e046bca93170be20385cf7d5b8.jpg","new-1764137431776":"img_cef6889593bbf814a58696eb35a06251.jpg","item-copy-1771377929934-597":"img_7af893fdcf70ee1762d7d471d2bcf0d7.jpg","item-copy-1771378141619-171":"img_dbe6b5475a17c77b87666894d490cea8.jpg","new-1773366441434":"img_46433046d6f32e10da87536daff0add3.jpg","new-1773367110237":"img_46433046d6f32e10da87536daff0add3.jpg","new-1773367260040":"img_46433046d6f32e10da87536daff0add3.jpg","new-1773367480695":"img_46433046d6f32e10da87536daff0add3.jpg","item-copy-1773382668016-696":"img_ee3549c23262d75170a9253c7325e502.jpg","combo-1":"img_c704b8ad99da4f345c5e1540e7a5cff2.jpg","combo-2":"img_69210bbe93b160d328d8cda1f03a8795.jpg","combo-3":"img_9b0031ec00aa1872960f2bd4f550620a.jpg","combo-4":"img_01e7e383b752197056700c57649db7ab.jpg","item-copy-1771373955462-569":"img_5ee4dd0782d39d94c62d666e320f7030.jpg","item-copy-1771374818059-440":"img_828a7637850ce269eff505ad156db188.jpg","item-copy-1771399623743-676":"img_bbf93ca1cedce1b8e33085ce57e2a804.jpg","item-copy-1791251195531-709":"img_bbf93ca1cedce1b8e33085ce57e2a804.jpg","new-1764055833688":"img_c00859fbd7f194efea1958773812545c.jpg","new-1764113395532":"img_8134e726fbaeca81f9e17614d6d955a8.jpg","new-1764114004553":"img_55f071a8a37bd67cc6daa3269f60397f.jpg","new-1764139296065":"img_0e7a3784b5142c5d761e8ad5cd522a3b.jpg","new-1764142318844":"img_3842ee7cfd15a9133924f41ee0fe2110.jpg","new-1764143588229":"img_e1e52cab423aca5ec387e427e4f7f99b.jpg","new-1764147065700":"img_331547afc1faa8270492ccd74d46500c.jpg","new-1764150725254":"img_2b94479470d0b9212f35540c437fb9a5.jpg","new-1764302517995":"img_e50d7183e772413a31e77f5c3ca5c82f.jpg","new-1764306141529":"img_ccdc02a5019cbcc41a96da55a078d9db.jpg","new-1766012854402":"img_8bc1fc27b3fda2b5fc8a10bbcb21687a.jpg","new-1766018666497":"img_06ea7b2903aa31a07febf6f80058e165.jpg","dessert-choice-single":"img_476578a15d3fe3df1a7e7caae19a3e6b.jpg","dessert-choice-set":"img_d54629a590b6b458d5449221ede7c4c9.jpg","new-1764049861468":"img_73277649029733ae1c40d4120f8382f3.jpg","new-1764051965261":"img_922e360ab75e8868840e436edb6b23b0.jpg","new-1764136677788":"img_5f10efc36a4aa990cf4a23329ee96f55.jpg","new-1764141442929":"img_ee233511f363d6bd4f945debc92b575c.jpg","new-1764144341637":"img_330d5753690e413bd27d18f42255bbab.jpg","new-1764146546912":"img_5d98e1ab27b4e5e10bd8f352e66d3e52.jpg","new-1764147869003":"img_a8f596f2a0914bf0cdda96250feeb207.jpg","new-1764148684647":"img_c8fa77f7aa623678af7a96b8602df589.jpg","new-1764151297304":"img_5b80a1dd2bfcb861d6517eb071b3502b.jpg","new-1764161016739":"img_e876f90bb70f8ebf289610d6749a4c1b.jpg","new-1764161591153":"img_53d215c1580490882617773f9e5889d5.jpg","new-1764294334704":"img_8b142011cda7e3479f9a09afd28a8672.jpg","new-1764301388743":"img_1e465942d909c4cf259ae84c6bd59b27.jpg","new-1764301589550":"img_296a57c579850bd5d459cabe15b525b7.jpg","new-1765354088425":"img_edf355a69452ed85516ed5e0d5624f9d.jpg"};
 var q=function(s){return document.querySelector(s)};
 ["orderLink4"].forEach(function(i){q("#"+i).href=CFG.orderUrl});q("#orderLinkB").href=CFG.orderUrl;q("#navLinkB").href=gNav;
 var dr=q("#dr"),ov=q("#ov"),mb=q("#mb");
@@ -541,6 +643,7 @@ function renderStamp(){
   el.textContent="排行更新　"+new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(d);
 }
 function refresh(){renderRank();renderPromo();renderStamp()}
+window.__publicRanking=function(){return R.slice();};
 window.__storeRefresh=refresh;
 
 function loadRank(){
@@ -562,4 +665,162 @@ function noFilm(){var f=$("film");if(f)f.style.display="none";document.querySele
 fv.addEventListener("error",noFilm);
 if(fv.error)noFilm();
 })();
-</script></body></html>
+</script><a id="kiosk-launch" href="?kiosk=1">開啟店內全螢幕看板</a>
+
+<div id="kiosk-root" aria-label="無名牛排即時資訊看板">
+  <header class="k-top">
+    <div class="k-brand">無名牛排<small>南港路一段 57 號・即時資訊</small></div>
+    <div id="kiosk-status" class="badge"><span class="dot"></span><span id="kiosk-status-text">營業狀態載入中</span></div>
+    <div class="k-sp"></div>
+    <div id="kiosk-clock"><span id="kiosk-date">台北時間</span><span id="kiosk-time">--:--:--</span></div>
+    <button id="kiosk-fs" type="button" aria-label="切換全螢幕">進入全螢幕</button>
+    <button id="kiosk-exit" type="button" aria-label="離開資訊看板">離開看板</button>
+  </header>
+  <div id="kiosk-ranks" hidden><strong class="k-rank-label">熱銷排行</strong><div class="k-rank-window"><div class="k-rank-track" id="kiosk-rank-track"></div></div></div>
+  <main id="kiosk-stage">
+    <section class="k-slide on" data-slide="0">
+      <div class="k-heading"><span class="k-eyebrow">TODAY'S PICKS</span><h2>人氣推薦</h2><span class="k-hint" id="kiosk-feature-hint">即時菜單同步中</span></div>
+      <div class="k-hero-grid">
+        <article class="k-feature" id="kiosk-feature-image"><div class="k-feature-copy"><span class="k-feature-tag" id="kiosk-feature-tag">店內推薦</span><div class="k-feature-name" id="kiosk-feature-name">菜單同步中</div><div class="k-feature-price" id="kiosk-feature-price"></div></div></article>
+        <div class="k-small-grid" id="kiosk-hot-grid"><div class="k-empty">正在連線取得即時菜單…</div></div>
+      </div>
+    </section>
+    <section class="k-slide" data-slide="1">
+      <div class="k-heading"><span class="k-eyebrow">LIVE MENU</span><h2>即時菜單</h2><span class="k-hint" id="kiosk-menu-meta">POSLINE 點餐系統同步</span></div>
+      <div class="k-menu-grid" id="kiosk-menu-grid"><div class="k-empty">正在連線取得即時菜單…</div></div>
+    </section>
+    <section class="k-slide" data-slide="2">
+      <div class="k-heading"><span class="k-eyebrow">STORE INFORMATION</span><h2>營業資訊</h2><span class="k-hint">營業設定每 30 秒自動更新</span></div>
+      <div class="k-info-grid">
+        <article class="k-info-card"><h3>今日營業</h3><div class="k-today-state" id="kiosk-today-state">查詢中…</div><div class="k-address">台北市南港區<br>南港路一段 57 號</div><p class="k-info-note">實際可選取餐時段，請以店內點餐系統為準。</p></article>
+        <article class="k-info-card"><h3>每週營業時間</h3><table id="kiosk-hours"></table></article>
+        <article class="k-info-card"><h3>特殊營業日／公告</h3><div id="kiosk-special">載入中…</div><p class="k-info-note">附近停車資訊：南港展覽 2 館、世貿公園地下停車場及南港 LaLaport。</p></article>
+      </div>
+    </section>
+  </main>
+  <footer class="k-footer"><span id="kiosk-updated">資料載入中…</span><span class="k-sp"></span><button class="k-nav" id="kiosk-prev" type="button" aria-label="上一頁">上一頁</button><div class="k-dots" id="kiosk-dots"></div><button class="k-nav" id="kiosk-next" type="button" aria-label="下一頁">下一頁</button><span class="k-sp"></span><span>自動輪播・即時同步</span></footer>
+</div>
+<div id="kiosk-toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('#kiosk-stage .k-slide'));
+  var dots = document.getElementById('kiosk-dots');
+  var active = 0, menuPage = 0, rotation = null, toastTimer = null, fullscreenEntered = false;
+  if(window.POSLINE_KIOSK){document.documentElement.className+=' kiosk-active';document.body.className+=' kiosk-active';}
+  var $k = function(id){ return document.getElementById(id); };
+  var escName = function(v){ return String(v == null ? '' : v); };
+  var money = function(v){ var n=Number(v||0); return n ? '$'+n.toLocaleString('en-US') : ''; };
+  var imgOf = function(item){ try { return window.__storePic ? window.__storePic(item) : ''; } catch(e){ return ''; } };
+  var priceOf = function(item){ try { return window.__storePrice ? window.__storePrice(item) : 0; } catch(e){ return Number(item.basePrice||item.price||0); } };
+  var nameKey = function(v){ return String(v||'').replace(/臺/g,'台').replace(/\s+/g,'').toLowerCase(); };
+  function showToast(text){ var t=$k('kiosk-toast');t.textContent=text;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.style.display='none';},2200); }
+  function taipeiNow(){
+    try {
+      var date = new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',weekday:'long'}).format(new Date());
+      var time = new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date());
+      return {date:date,time:time};
+    } catch(e) {
+      var d=new Date();return {date:d.toLocaleDateString('zh-TW'),time:d.toLocaleTimeString('zh-TW',{hour12:false})};
+    }
+  }
+  function clock(){var t=taipeiNow();$k('kiosk-date').textContent=t.date+' · 台北時間';$k('kiosk-time').textContent=t.time;}
+  function updateDots(){dots.innerHTML='';slides.forEach(function(s,i){var b=document.createElement('button');b.type='button';b.className='k-dot'+(i===active?' on':'');b.setAttribute('aria-label','顯示第 '+(i+1)+' 頁');b.onclick=function(){go(i,true);};dots.appendChild(b);});}
+  function go(i,manual){active=(i+slides.length)%slides.length;slides.forEach(function(s,n){s.classList.toggle('on',n===active);});updateDots();if(manual)restartRotation();}
+  function next(){go(active+1,false);}
+  function restartRotation(){clearInterval(rotation);rotation=setInterval(function(){if(document.visibilityState!=='hidden')next();},18000);}
+  function card(item, rank, compact){
+    var box=document.createElement('article');box.className=compact?'k-small-card':'k-menu-card';
+    if(compact){
+      var rk=document.createElement('span');rk.className='k-small-rank';rk.textContent=rank?('0'+rank).slice(-2):'推薦';box.appendChild(rk);
+      var im=document.createElement('img');im.alt='';im.loading='lazy';var src=imgOf(item);if(src)im.src=src;im.onerror=function(){im.style.visibility='hidden';};box.appendChild(im);
+      var copy=document.createElement('div');copy.className='k-small-text';var nm=document.createElement('div');nm.className='k-small-name';nm.textContent=escName(item.name);copy.appendChild(nm);
+      var pr=document.createElement('div');pr.className='k-small-price';pr.textContent=money(priceOf(item));copy.appendChild(pr);box.appendChild(copy);
+    } else {
+      var image=document.createElement('img');image.className='k-menu-img';image.alt='';image.loading='lazy';var u=imgOf(item);if(u)image.src=u;image.onerror=function(){image.style.visibility='hidden';};box.appendChild(image);
+      var copy2=document.createElement('div');copy2.className='k-menu-copy';var n2=document.createElement('div');n2.className='k-menu-name';n2.textContent=escName(item.name);copy2.appendChild(n2);
+      var p2=document.createElement('div');p2.className='k-menu-price';p2.textContent=money(priceOf(item));copy2.appendChild(p2);box.appendChild(copy2);
+      var cat=document.createElement('div');cat.className='k-menu-category';cat.textContent=escName(item.category||'');box.appendChild(cat);
+    }
+    return box;
+  }
+  function sourceItems(){return Array.isArray(window.__items)?window.__items:[];}
+  function rankItems(items){
+    var raw=[];try{raw=window.__publicRanking?window.__publicRanking():[];}catch(e){}
+    var out=[];raw.slice(0,5).forEach(function(r){var k=nameKey(r.name),found=null;for(var i=0;i<items.length;i++){if(nameKey(items[i].name)===k){found=items[i];break;}}
+      out.push({name:r.name,item:found,image:r.image||'',rank:out.length+1});});
+    return out;
+  }
+  function renderRank(items){
+    var ranks=rankItems(items),bar=$k('kiosk-ranks'),track=$k('kiosk-rank-track');
+    if(!ranks.length){bar.hidden=true;track.innerHTML='';return;}
+    bar.hidden=false;track.innerHTML='';
+    for(var g=0;g<2;g++){var group=document.createElement('div');group.className='k-rank-group';if(g)group.setAttribute('aria-hidden','true');
+      ranks.forEach(function(r){var item=document.createElement('span');item.className='k-rank-item';var b=document.createElement('b');b.textContent=['①','②','③','④','⑤'][r.rank-1]||String(r.rank);item.appendChild(b);
+        var src=r.image?('../05_圖片與推播資源/img/'+encodeURIComponent(String(r.image).split('/').pop())):(r.item?imgOf(r.item):'');
+        if(src){var im=document.createElement('img');im.alt='';im.src=src;im.onerror=function(){im.remove();};item.appendChild(im);}
+        var n=document.createElement('span');n.textContent=r.name;item.appendChild(n);group.appendChild(item);});track.appendChild(group);}
+  }
+  function renderPicks(items){
+    var ranks=rankItems(items),featured=ranks.length&&ranks[0].item?ranks[0].item:items[0];
+    if(!featured){$k('kiosk-feature-name').textContent='菜單暫時無法載入';$k('kiosk-feature-hint').textContent='請稍後確認網路連線';$k('kiosk-hot-grid').innerHTML='<div class="k-empty">POSLINE 即時菜單同步中…</div>';return;}
+    var src=(ranks.length&&ranks[0].image)?('../05_圖片與推播資源/img/'+encodeURIComponent(String(ranks[0].image).split('/').pop())):imgOf(featured);
+    $k('kiosk-feature-image').style.backgroundImage=src?('url("'+src+'")'):'';
+    $k('kiosk-feature-name').textContent=featured.name;
+    $k('kiosk-feature-price').textContent=money(priceOf(featured));
+    $k('kiosk-feature-tag').textContent=ranks.length?'熱銷 NO.1':'店內推薦';
+    $k('kiosk-feature-hint').textContent=ranks.length?'POSLINE 熱銷資料同步':'菜單即時同步中';
+    var hot=$k('kiosk-hot-grid');hot.innerHTML='';
+    var candidates=[];
+    ranks.slice(1,4).forEach(function(r){if(r.item)candidates.push({item:r.item,rank:r.rank});});
+    if(candidates.length<3){items.forEach(function(it){if(nameKey(it.name)!==nameKey(featured.name)&&candidates.length<3&&!candidates.some(function(x){return nameKey(x.item.name)===nameKey(it.name);}))candidates.push({item:it,rank:0});});}
+    candidates.slice(0,3).forEach(function(x,i){hot.appendChild(card(x.item,x.rank||i+2,true));});
+    if(!candidates.length)hot.innerHTML='<div class="k-empty">目前沒有其他可展示品項</div>';
+  }
+  function renderMenu(items){
+    var grid=$k('kiosk-menu-grid');grid.innerHTML='';
+    if(!items.length){grid.innerHTML='<div class="k-empty">即時菜單暫時無法載入<br>請稍後再試</div>';$k('kiosk-menu-meta').textContent='目前無法連線至 POSLINE 菜單';return;}
+    var pageSize=8,pages=Math.max(1,Math.ceil(items.length/pageSize));menuPage=menuPage%pages;
+    var shown=items.slice(menuPage*pageSize,menuPage*pageSize+pageSize);
+    shown.forEach(function(it){grid.appendChild(card(it,0,false));});
+    $k('kiosk-menu-meta').textContent=(items[0].category?'分類：'+items[0].category+'　·　':'')+'品項 '+items.length+' 款　·　菜單頁 '+(menuPage+1)+' / '+pages;
+  }
+  function renderHours(){
+    var source=$k('hoursTable'),target=$k('kiosk-hours');
+    if(source&&source.innerHTML)target.innerHTML=source.innerHTML;
+    var badge=$k('badge'),text=$k('badgeText').textContent;
+    $k('kiosk-status').className='badge'+(badge.classList.contains('open')?' open':(badge.classList.contains('closed')?' closed':''));
+    $k('kiosk-status-text').textContent=text;
+    $k('kiosk-today-state').textContent=text;
+    var spec=$k('specialHoursList'),targetSpec=$k('kiosk-special');
+    targetSpec.innerHTML='';
+    if(spec&&spec.children&&spec.children.length){Array.prototype.slice.call(spec.children,0,5).forEach(function(row){var d=document.createElement('div');d.className='k-spec-row';d.textContent=row.textContent;targetSpec.appendChild(d);});}
+    else targetSpec.textContent=spec?spec.textContent:'目前沒有特殊營業公告';
+    var hoursMeta=$k('hoursMeta'),menuMeta=$k('mlive'),rankMeta=$k('pstamp');
+    var stamps=[];[hoursMeta,menuMeta,rankMeta].forEach(function(el){if(el&&el.textContent&&el.textContent.trim())stamps.push(el.textContent.trim());});
+    $k('kiosk-updated').textContent=stamps.join('　｜　')||'即時資料更新中';
+  }
+  function renderAll(){var items=sourceItems();renderRank(items);renderPicks(items);renderMenu(items);renderHours();}
+  function fsState(){var fs=!!(document.fullscreenElement||document.webkitFullscreenElement);$k('kiosk-fs').textContent=fs?'退出全螢幕':'進入全螢幕';if(fs)fullscreenEntered=true;else if(fullscreenEntered&&window.POSLINE_KIOSK){window.location.replace(window.location.pathname+window.location.hash);}}
+  function toggleFullscreen(){
+    var el=document.documentElement,exit=document.exitFullscreen||document.webkitExitFullscreen,request=el.requestFullscreen||el.webkitRequestFullscreen;
+    try{
+      if(document.fullscreenElement||document.webkitFullscreenElement){if(exit)exit.call(document);}
+      else if(request){var result=request.call(el);if(result&&result.catch)result.catch(function(){showToast('全螢幕未開啟；可使用瀏覽器 kiosk 模式啟動');});}
+      else showToast('此瀏覽器不支援全螢幕 API，請使用瀏覽器 kiosk 模式');
+    }catch(e){showToast('全螢幕未開啟；可使用瀏覽器 kiosk 模式啟動');}
+    setTimeout(fsState,250);
+  }
+  $k('kiosk-fs').addEventListener('click',toggleFullscreen);
+  $k('kiosk-exit').addEventListener('click',function(){window.location.replace(window.location.pathname+window.location.hash);});
+  document.addEventListener('fullscreenchange',fsState);document.addEventListener('webkitfullscreenchange',fsState);
+  $k('kiosk-prev').addEventListener('click',function(){go(active-1,true);});$k('kiosk-next').addEventListener('click',function(){go(active+1,true);});
+  document.addEventListener('keydown',function(e){if(e.key==='ArrowRight'){go(active+1,true);}else if(e.key==='ArrowLeft'){go(active-1,true);}else if(e.key==='f'||e.key==='F'){toggleFullscreen();}});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){renderAll();restartRotation();}});
+  clock();renderAll();updateDots();restartRotation();
+  setInterval(clock,1000);setInterval(renderAll,5000);
+  setInterval(function(){if(active===1){var items=sourceItems(),pages=Math.max(1,Math.ceil(items.length/8));if(pages>1){menuPage=(menuPage+1)%pages;renderMenu(items);}}},9000);
+})();
+</script>
+
+</body></html>
