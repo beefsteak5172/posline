@@ -1,0 +1,24 @@
+posline_all_v48 — 一包全掌握
+==============================
+先開：posline-main/hub.html（全掌握中心）
+  → 後端即時狀態（版本／LINE點餐開關／菜單版本／今日營業／最早取餐）
+  → 所有頁面入口、檔案放哪裡對照
+
+資料夾
+  GAS_後端/LineAll.gs        → Apps Script「程式碼.gs」整份貼上，新版本部署
+                               之後執行 v24_selfCheck、v25_selfCheck 確認「全部生效」
+  POS_店內使用/1.html        → 店內電腦（POS）
+  posline-main/              → GitHub Pages（beefsteak5172/posline）整個內容覆蓋
+      hub.html               ← 新：全掌握中心
+      control_board.html     ← 總看板（頁尾已加「全掌握中心」連結）
+      index / progress / store / kiosk / kitchen_board / tool_orders ...
+      img/qrBeef.jpg           ← LINE 好友 QR 圖（index.html 會讀取）
+
+注意
+  - README.txt 放在解壓後的套件根目錄，與 GAS_後端、POS_店內使用、posline-main 同一層。
+  - GitHub Pages 請上傳 posline-main 資料夾「裡面的全部內容」到儲存庫根目錄。
+  - QR 圖在 GitHub 儲存庫中的位置必須是 img/qrBeef.jpg。
+    網址：https://beefsteak5172.github.io/posline/img/qrBeef.jpg
+  - 不要只部署 ZIP 外層散裝的 HTML/JS；完整網站頁面在 posline-main 資料夾。
+  - LineAll.gs 內舊版函式被檔尾 v24 區塊同名函式覆蓋（設計如此），改函式請改檔尾那份。
+  - 三處（GAS／GitHub／POS）版本不一致最常出事，改完先看 hub.html 的「後端版本」。
