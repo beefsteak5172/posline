@@ -2,10 +2,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0b0a">
 <title>無名牛排｜南港路一段57號・即時菜單・外帶點餐</title>
 <meta name="description" content="無名牛排：南港路一段57號。品牌故事、即時菜單、營業時間、導航停車與外帶點餐。">
+<meta property="og:type" content="restaurant.restaurant">
+<meta property="og:title" content="無名牛排｜南港路一段57號">
+<meta property="og:description" content="現點現做、自助點餐、平價牛排。即時菜單、營業時間、導航停車與外帶點餐。">
+<meta property="og:locale" content="zh_TW">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Restaurant","name":"無名牛排","address":{"@type":"PostalAddress","streetAddress":"南港路一段57號","addressLocality":"南港區","addressRegion":"台北市","addressCountry":"TW"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#0c0b0a;--panel:#161412;--gold:#c8a45c;--gold2:#e6cf9c;--bone:#f1eadc;--ash:#9b9488;--line:#2b2722;--ok:#7fc79a;--bad:#e08a7a}
+:root{--ink:#0c0b0a;--panel:#161412;--gold:#c8a45c;--gold2:#e6cf9c;--bone:#f1eadc;--ash:#9b9488;--line:#2b2722;--ok:#7fc79a;--bad:#e08a7a;--plate2:#1d1a17}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
 body{background:var(--ink);color:var(--bone);font:400 16px/1.8 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
@@ -203,7 +208,8 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <details><summary>可以改取餐時間嗎？</summary><p>取餐時段由系統依出餐量安排，無法自行更改。</p></details>
 <details><summary>怎麼知道餐點好了？</summary><p>請保持點餐頁面開啟，餐點好了會有畫面提醒和鈴聲。也可以隨時開「餐點進度」查看。</p></details>
 <details><summary>下單後可以取消或退款嗎？</summary><p>餐點開始製作後不能取消，也不退款。付款前還沒開始製作，有問題請先在聊天室告訴我們。</p></details>
-<details><summary>要怎麼聯絡店家？</summary><p>請直接在官方帳號聊天室留言，我們會盡快回覆。</p></details></div></section>
+<details><summary>要怎麼聯絡店家？</summary><p>請直接在官方帳號聊天室留言，我們會盡快回覆。</p></details>
+<details><summary>可以外送嗎？</summary><p>本店不提供自營外送。點餐時可選「外送」並選擇外送公司，由您自行聯絡外送員依指定時段到店取餐，配送由外送平台負責。</p></details></div></section>
 
 <div class="foot">無名牛排　南港路一段57號<br><span id="ver"></span></div>
 <div class="bar"><a class="btn main" id="orderLinkB" href="#">外帶點餐</a><a class="btn" id="navLinkB" href="#" target="_blank" rel="noopener">導航</a></div>
@@ -215,7 +221,7 @@ details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointe
 <script>
 /* ========= 店家固定資料 ========= */
 var CFG = {
-  VER: "2026-12-08-store-rank-v1",
+  VER: "2026-12-08-store-rank-v2",
   address: "台北市南港區南港路一段57號",
   orderUrl: "https://liff.line.me/2012867473-jhWyt7sy",
   progressUrl: "https://liff.line.me/2012867473-jhWyt7sy?go=progress",
@@ -235,8 +241,7 @@ var DAYS = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"
 
 /* 連結 */
 ["orderLink", "orderLink2", "orderLink3"].forEach(function (i) { $(i).href = CFG.orderUrl; });
-["progressLink2"].forEach(function (i) { $(i).href = CFG.progressUrl; });
-$("progressLink").addEventListener("click", function (e) { e.preventDefault(); $("progress").scrollIntoView(); });
+["progressLink", "progressLink2"].forEach(function (i) { $(i).href = CFG.progressUrl; });
 var gNav = "https://www.google.com/maps/dir/?api=1&destination=" + enc(CFG.address);
 $("navLink").href = gNav; $("navLink2").href = gNav;
 $("appleLink").href = "https://maps.apple.com/?daddr=" + enc(CFG.address);
@@ -250,7 +255,7 @@ document.querySelectorAll(".plink").forEach(function (a) {
 var pn = $("parkNear");
 pn.href = "https://www.google.com/maps/search/?api=1&query=" + enc("停車場 " + CFG.address); pn.target = "_blank"; pn.rel = "noopener";
 if (CFG.parkNote) { $("parkNote").textContent = CFG.parkNote; $("parkNoteCard").hidden = false; }
-document.querySelectorAll(".card a[href^='https']").forEach(function (a) { a.style.color = "var(--sear)"; a.style.fontWeight = "700"; });
+document.querySelectorAll(".card a[href^='https']").forEach(function (a) { a.style.color = "var(--gold)"; a.style.fontWeight = "700"; });
 
 /* 台北時間與即時營業設定：營業資料只從 POSLINE 後端取得 */
 function nowTaipei() {
@@ -441,7 +446,7 @@ function pic(it){var f=IMGMAP[it.storeItemId||it.id]||it.image;return f?IMG+enco
 function price(it){var p=Number(it.basePrice||it.price||0);if(!p&&it.sizes&&it.sizes.length)p=Math.min.apply(null,it.sizes.map(function(s){return Number(s.price)||1e9}));return p}
 function draw(){grid.innerHTML="";var list=window.__items.filter(function(i){return !cur||i.category===cur});
 list.forEach(function(it){var d=document.createElement("div");d.className="it";var im=document.createElement("div");im.className="im";var u=pic(it);if(u)im.style.backgroundImage="url('"+u+"')";
-var t=document.createElement("div");t.className="tx";var b=document.createElement("b");b.textContent=it.name;var e=document.createElement("em");var p=price(it);e.textContent=p?"$"+p:"";t.appendChild(b);t.appendChild(e);d.appendChild(im);d.appendChild(t);grid.appendChild(d)})}
+var t=document.createElement("div");t.className="tx";var b=document.createElement("b");b.textContent=it.name;var e=document.createElement("em");var p=price(it);e.textContent=p?"$"+p+((it.sizes&&it.sizes.length>1)?" 起":""):"";t.appendChild(b);t.appendChild(e);d.appendChild(im);d.appendChild(t);grid.appendChild(d)})}
 function tabs(){tabsEl.innerHTML="";cats.forEach(function(c){var b=document.createElement("button");b.textContent=c;b.className=c===cur?"on":"";b.onclick=function(){cur=c;tabs();draw()};tabsEl.appendChild(b)})}
 function slides(){var s=document.querySelectorAll(".bg .sl");if(!imgs.length)return;s[0].style.backgroundImage="url('"+imgs[0]+"')";s[1].style.backgroundImage="url('"+(imgs[1]||imgs[0])+"')";q("#storyPic").style.backgroundImage="url('"+(imgs[2]||imgs[0])+"')";var n=0;setInterval(function(){n++;var a=s[n%2],b=s[(n+1)%2];a.style.backgroundImage="url('"+imgs[n%imgs.length]+"')";a.classList.add("on");b.classList.remove("on")},6000)}
 function load(first){fetch(GAS+"?action=get_line_menu&_="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(r){
