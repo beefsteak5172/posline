@@ -1,116 +1,102 @@
-<!DOCTYPE html>
-<html lang="zh-Hant">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14151a">
-<title>無名牛排｜店家資訊・位置・停車・外帶說明</title>
-<meta name="description" content="無名牛排：南港路一段57號。營業時間、導航、停車資訊、外帶點餐與付款說明。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0b0a">
+<title>無名牛排｜南港路一段57號・即時菜單・外帶點餐</title>
+<meta name="description" content="無名牛排：南港路一段57號。品牌故事、即時菜單、營業時間、導航停車與外帶點餐。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{
-  --ink:#14151a;      /* 底色：炭黑偏藍 */
-  --plate:#252d38;    /* 餐盤藍灰 */
-  --plate2:#1b2028;
-  --sear:#d08a3c;     /* 煎烤琥珀 */
-  --bone:#efe8db;     /* 骨白 */
-  --ash:#9a968d;      /* 灰字 */
-  --line:#343c48;
-  --ok:#7fc79a;
-  --bad:#e08a7a;
-  --r:14px;
-}
+:root{--ink:#0c0b0a;--panel:#161412;--gold:#c8a45c;--gold2:#e6cf9c;--bone:#f1eadc;--ash:#9b9488;--line:#2b2722;--ok:#7fc79a;--bad:#e08a7a}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth;scroll-padding-top:12px}
-body{
-  background:var(--ink);color:var(--bone);
-  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",sans-serif;
-  line-height:1.7;font-size:16px;
-  padding:env(safe-area-inset-top) 0 calc(88px + env(safe-area-inset-bottom));
-  -webkit-text-size-adjust:100%;
-}
-a{color:inherit}
-.wrap{max-width:560px;margin:0 auto;padding:0 20px}
-section{padding:34px 0 6px}
-h2{font-size:22px;font-weight:900;letter-spacing:.04em;margin-bottom:6px}
-.sub{color:var(--ash);font-size:14px;margin-bottom:16px}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--bone);font:400 16px/1.8 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
+a{color:inherit;text-decoration:none}
+.serif,h1,h2{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
+.btn{display:inline-block;padding:14px 30px;border:1px solid var(--gold);color:var(--gold2);letter-spacing:.2em;font-size:15px;background:transparent;cursor:pointer;transition:.3s;font-family:inherit;text-align:center}
+.btn:hover,.btn.main{background:var(--gold);color:#16120a}
+.btn.main:hover{background:var(--gold2)}
+.sec{min-height:100vh;min-height:100svh;padding:110px 8vw 80px;display:flex;flex-direction:column;justify-content:center;position:relative}
+.sec>.in{max-width:1200px;width:100%;margin:0 auto}
+.kick{color:var(--gold);letter-spacing:.5em;font-size:13px;margin-bottom:14px}
+h2{font-size:clamp(30px,4.5vw,56px);font-weight:700;letter-spacing:.12em;line-height:1.3;margin-bottom:22px}
+.sub{color:var(--ash);margin-bottom:30px;max-width:640px}
+/* hero */
+#top{padding:0;align-items:center;text-align:center;overflow:hidden}
+.bg,.bg video,.bg .sl{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bg .sl{opacity:0;transition:opacity 1.6s;background-size:cover;background-position:center}
+.bg .sl.on{opacity:1}
+.bg:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(12,11,10,.35),rgba(12,11,10,.88))}
+.hero{position:relative;z-index:2;padding:0 6vw}
+h1{font-size:clamp(56px,11vw,160px);font-weight:900;letter-spacing:.25em;margin:10px -0.25em 10px 0;line-height:1.1}
+.tag{color:var(--gold2);letter-spacing:.35em;font-size:clamp(14px,1.6vw,20px);margin-bottom:34px}
+.hero .go{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+.badge{display:inline-flex;align-items:center;gap:10px;padding:6px 18px;border:1px solid var(--line);background:rgba(0,0,0,.45);font-size:14px;letter-spacing:.1em}
+.scroll{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);z-index:2;color:var(--gold);font-size:12px;letter-spacing:.4em}
+/* menu button + drawer */
+#mb{position:fixed;top:22px;left:22px;z-index:60;width:48px;height:48px;border:0;background:rgba(12,11,10,.55);backdrop-filter:blur(8px);cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px}
+#mb i{display:block;width:24px;height:1.5px;background:var(--gold2);transition:.3s}
+#mb.x i:nth-child(1){transform:translateY(8.5px) rotate(45deg)}#mb.x i:nth-child(2){opacity:0}#mb.x i:nth-child(3){transform:translateY(-8.5px) rotate(-45deg)}
+#edge{position:fixed;left:0;top:0;bottom:0;width:14px;z-index:55}
+#dr{position:fixed;left:0;top:0;bottom:0;width:min(86vw,340px);z-index:58;background:rgba(12,11,10,.94);backdrop-filter:blur(18px);transform:translateX(-102%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding:100px 40px 40px;display:flex;flex-direction:column}
+#dr.on{transform:none}
+#dr .logo{font-family:"Noto Serif TC",serif;font-size:30px;letter-spacing:.3em;color:var(--gold2);margin-bottom:34px}
+#dr a.l{padding:13px 0;letter-spacing:.3em;font-size:16px;color:var(--bone);border-bottom:1px solid var(--line);transition:.3s}
+#dr a.l:hover{color:var(--gold);padding-left:10px}
+#dr .btn{margin-top:auto}
+#ov{position:fixed;inset:0;z-index:57;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.4s}
+#ov.on{opacity:1;pointer-events:auto}
+/* story */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:6vw;align-items:center}
+.story p{color:#cfc7b8;margin-bottom:16px;font-size:17px}
+.pic{aspect-ratio:4/5;background-size:cover;background-position:center;background-color:var(--panel);position:relative}
+.pic:before{content:"";position:absolute;inset:16px;border:1px solid rgba(200,164,92,.5)}
+.vals{display:flex;gap:34px;margin-top:30px;flex-wrap:wrap}
+.vals div b{display:block;font:700 28px "Noto Serif TC",serif;color:var(--gold)}.vals div span{font-size:13px;color:var(--ash);letter-spacing:.2em}
+/* menu */
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:30px}
+.tabs button{background:none;border:1px solid var(--line);color:var(--ash);padding:8px 22px;letter-spacing:.2em;cursor:pointer;font-family:inherit;font-size:15px;transition:.3s}
+.tabs button.on,.tabs button:hover{border-color:var(--gold);color:var(--gold2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}
+.it{background:var(--panel);overflow:hidden;transition:.4s;border:1px solid transparent}
+.it:hover{border-color:var(--gold);transform:translateY(-4px)}
+.it .im{aspect-ratio:4/3;background:#1d1a17 center/cover}
+.it .tx{padding:16px 18px 20px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.it b{font-weight:500;font-size:17px}.it em{font-style:normal;color:var(--gold);font:700 20px "Noto Serif TC",serif;white-space:nowrap}
+.live{color:var(--ash);font-size:13px;margin-top:20px;letter-spacing:.1em}
+/* video */
+.vbox{position:relative;aspect-ratio:16/9;background:#000;max-width:1100px;margin:0 auto;border:1px solid var(--line)}
+.vbox video{width:100%;height:100%;display:block}
+/* info */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:26px}
+.card{background:var(--panel);padding:26px 28px;margin-bottom:0}
+.card h3{font:700 20px "Noto Serif TC",serif;color:var(--gold2);letter-spacing:.15em;margin-bottom:12px}
+.k{color:var(--ash);font-size:14px}
+.map{width:100%;height:340px;border:0;filter:grayscale(.85) invert(.9) contrast(.9)}
+table.hours{width:100%;border-collapse:collapse}table.hours td{padding:9px 0;border-bottom:1px solid var(--line)}table.hours td:last-child{text-align:right}
+table.hours tr.today{color:var(--gold2);font-weight:700}.off{color:var(--bad)}
+.list{list-style:none}.list li{padding:12px 0;border-bottom:1px solid var(--line)}.list li:last-child{border:0}
+.chip{margin-left:8px;font-size:12px;padding:1px 10px;border:1px solid var(--gold);color:var(--gold)}
+.plink,.card a[href^=http]{color:var(--gold);font-size:14px}
+.steps{list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px}
+.steps li{counter-increment:s;background:var(--panel);padding:28px 24px;position:relative}
+.steps li:before{content:"0" counter(s);font:700 44px "Noto Serif TC",serif;color:rgba(200,164,92,.35);display:block;line-height:1;margin-bottom:10px}
+.steps b{display:block;font-size:18px;margin-bottom:6px}.steps span{color:var(--ash);font-size:14px;display:block}
+.need{margin-top:8px;color:var(--gold2);font-size:14px}
+.warn{list-style:none}.warn li{padding:8px 0 8px 22px;position:relative;color:#d9d1c2}.warn li:before{content:"◆";position:absolute;left:0;color:var(--gold);font-size:10px;top:14px}
+details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointer;letter-spacing:.06em}details p{color:var(--ash);font-size:15px;margin-top:8px}
+.foot{padding:60px 8vw 120px;text-align:center;color:var(--ash);font-size:13px;letter-spacing:.2em;border-top:1px solid var(--line)}
+.bar{display:none}
+@media(max-width:820px){
+ .split{grid-template-columns:1fr}.pic{aspect-ratio:16/10}.sec{padding:96px 6vw 60px}
+ .bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;gap:0;background:rgba(12,11,10,.95);backdrop-filter:blur(10px);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+ .bar .btn{flex:1;padding:12px 0;font-size:14px;letter-spacing:.15em}.bar .btn+.btn{border-left:0}
+ #edge{display:none}.foot{padding-bottom:140px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
-/* —— 首屏：地址就是招牌 —— */
-.hero{padding:26px 0 8px;background:
-  radial-gradient(120% 70% at 85% -10%,rgba(208,138,60,.22),transparent 60%),var(--ink)}
 .badge{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;
   padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--plate2)}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--ash)}
 .badge.open .dot{background:var(--ok);box-shadow:0 0 0 4px rgba(127,199,154,.18)}
 .badge.closed .dot{background:var(--bad)}
-.brand{font-size:44px;font-weight:900;letter-spacing:.12em;margin:18px 0 8px;line-height:1.2}
-.tag{color:var(--ash);font-size:15px}
-.plate{margin:22px 0 18px;padding:22px 20px 18px;background:var(--plate);border-radius:var(--r);
-  border:1px solid var(--line);position:relative}
-.plate small{display:block;color:var(--ash);font-size:13px;letter-spacing:.08em}
-.plate .no{font-size:64px;font-weight:900;line-height:1.05;color:var(--sear);letter-spacing:.02em}
-.plate .road{font-size:22px;font-weight:700;margin-top:2px}
-.plate .city{color:var(--ash);font-size:14px;margin-top:6px}
-.plate .notice{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:14px;color:var(--bone)}
-
-.btns{display:grid;gap:10px}
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 18px;
-  border-radius:12px;font-weight:700;font-size:17px;text-decoration:none;border:1px solid var(--line);
-  background:var(--plate2);color:var(--bone);cursor:pointer;font-family:inherit}
-.btn.main{background:var(--sear);color:#1a1208;border-color:var(--sear);font-weight:900}
-.btn.row2{grid-template-columns:1fr 1fr}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.btn:active{transform:scale(.985)}
-:focus-visible{outline:3px solid var(--sear);outline-offset:2px}
-
-/* —— 通用區塊 —— */
-.card{background:var(--plate2);border:1px solid var(--line);border-radius:var(--r);padding:18px}
-.card+.card{margin-top:12px}
-.map{border:0;width:100%;height:260px;border-radius:var(--r);display:block;background:var(--plate)}
-.k{color:var(--ash);font-size:13px}
-.list{list-style:none}
-.list li{padding:10px 0;border-top:1px solid var(--line)}
-.list li:first-child{border-top:0;padding-top:0}
-.list b{font-weight:700}
-.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--ash);margin-left:6px;vertical-align:1px}
-
-/* 營業時間 */
-.hours{width:100%;border-collapse:collapse}
-.hours td{padding:9px 4px;border-top:1px solid var(--line);font-size:16px}
-.hours tr:first-child td{border-top:0}
-.hours td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.hours tr.today td{color:var(--sear);font-weight:900}
-.hours .off{color:var(--bad)}
-
-/* 流程（真的有順序，所以用編號） */
-.steps{list-style:none;counter-reset:s}
-.steps li{counter-increment:s;position:relative;padding:0 0 18px 52px;min-height:44px}
-.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;
-  background:var(--sear);color:#1a1208;font-weight:900;display:grid;place-items:center;font-size:18px}
-.steps li::after{content:"";position:absolute;left:17px;top:40px;bottom:4px;width:2px;background:var(--line)}
-.steps li:last-child{padding-bottom:0}.steps li:last-child::after{display:none}
-.steps b{display:block;font-size:17px}
-.steps span{color:var(--ash);font-size:15px}
-.need{margin-top:8px;display:grid;gap:6px}
-.need div{background:var(--plate);border-radius:10px;padding:8px 12px;font-size:15px;color:var(--bone)}
-
-.warn{list-style:none}
-.warn li{padding:12px 0 12px 34px;position:relative;border-top:1px solid var(--line)}
-.warn li:first-child{border-top:0}
-.warn li::before{content:"!";position:absolute;left:0;top:13px;width:22px;height:22px;border-radius:50%;
-  background:rgba(224,138,122,.16);color:var(--bad);font-weight:900;display:grid;place-items:center;font-size:14px}
-
-details{border-top:1px solid var(--line);padding:2px 0}
-details:first-of-type{border-top:0}
-summary{list-style:none;cursor:pointer;padding:14px 28px 14px 0;font-weight:700;position:relative}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"＋";position:absolute;right:0;top:12px;color:var(--sear);font-size:20px}
-details[open] summary::after{content:"－"}
-details p{padding:0 0 14px;color:var(--ash);font-size:15px}
-
-.foot{padding:34px 0 10px;color:var(--ash);font-size:13px;text-align:center}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);
   background:var(--bone);color:#14151a;font-weight:700;padding:10px 18px;border-radius:99px;opacity:0;pointer-events:none;
   transition:.2s;z-index:30}
@@ -123,186 +109,73 @@ details p{padding:0 0 14px;color:var(--ash);font-size:15px}
 .notice-dialog p{font-size:14px;line-height:1.75;color:var(--bone);margin-top:9px}
 .notice-dialog .notice-limit{font-size:13px;color:var(--ash)}
 .notice-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-.notice-actions .btn{font-size:15px;min-height:46px}
+.notice-actions .btn{font-size:15px;min-height:46px}</style></head><body>
+<button id="mb" aria-label="選單" aria-expanded="false"><i></i><i></i><i></i></button><div id="edge"></div><div id="ov"></div>
+<nav id="dr" aria-label="主選單"><div class="logo">無名牛排</div>
+<a class="l" href="#top">首頁</a><a class="l" href="#story">品牌故事</a><a class="l" href="#menu">即時菜單</a><a class="l" href="#film">影片</a><a class="l" href="#where">位置交通</a><a class="l" href="#hours">營業時間</a><a class="l" href="#parking">停車</a><a class="l" href="#order">外帶說明</a><a class="l" href="#progress">餐點進度</a><a class="l" href="#faq">常見問題</a>
+<a class="btn main" id="orderLink" href="#">外帶點餐</a></nav>
 
-/* 底部固定列 */
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(20,21,26,.94);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line);
-  padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
-.bar .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
-.bar .btn{min-height:48px;font-size:16px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-@media (min-width:600px){.brand{font-size:52px}}
-</style>
-</head>
-<body>
+<header class="sec" id="top"><div class="bg"><div class="sl on"></div><div class="sl"></div><video id="hv" muted loop playsinline autoplay preload="metadata" src="promo_16x9.mp4"></video></div>
+<div class="hero"><div id="badge" class="badge"><span class="dot"></span><span id="badgeText">查詢營業狀態…</span></div>
+<h1>無名牛排</h1><p class="tag">現點現做　自助點餐　平價牛排</p>
+<p class="k" style="color:#d9d1c2">台北市南港區南港路一段 57 號</p>
+<div class="go"><a class="btn main" id="orderLink2" href="#">外帶點餐</a><a class="btn" id="navLink" href="#" target="_blank" rel="noopener">導航到店</a><a class="btn" id="progressLink" href="#progress">查餐點進度</a></div></div>
+<div class="scroll">SCROLL ↓</div></header>
 
-<header class="hero">
-  <div class="wrap">
-    <div id="badge" class="badge"><span class="dot"></span><span id="badgeText">查詢營業狀態…</span></div>
-    <h1 class="brand">無名牛排</h1>
-    <p class="tag">自助點餐、現點現做的平價牛排</p>
+<section class="sec" id="story"><div class="in split"><div class="story"><div class="kick">OUR STORY</div><h2>不靠招牌<br>靠火候</h2>
+<p>沒有華麗的名字，只有一塊肉、一口鍋、剛剛好的火。</p><p>我們把高級牛排館的講究，放進南港路旁的小店：食材現點現煎，火候由你決定，價格留在日常能負擔的範圍。</p><p>點餐交給手機，我們專心顧火。從下單、備餐到出餐，進度你都看得到，不用排隊，也不用等人喊號。</p>
+<div class="vals"><div><b>現點現做</b><span>FRESH TO ORDER</span></div><div><b>自助點餐</b><span>SELF ORDER</span></div><div><b>即時進度</b><span>NO WAIT</span></div></div></div><div class="pic" id="storyPic"></div></div></section>
 
-    <div class="plate" aria-label="店面地址">
-      <small>門牌</small>
-      <div class="no">57號</div>
-      <div class="road">南港路一段</div>
-      <div class="city">115 台北市南港區</div>
-      <div class="notice">找店請直接用地址導航。Google 上只搜店名，有時會跳到舊址。</div>
-    </div>
+<section class="sec" id="menu"><div class="in"><div class="kick">MENU</div><h2>即時菜單</h2><p class="sub">資料直接來自店內點餐系統，品項與價格隨時同步。</p>
+<div class="tabs" id="tabs"></div><div class="grid" id="mgrid"><p class="k">菜單載入中…</p></div><p class="live" id="mlive"></p>
+<div style="margin-top:34px"><a class="btn main" id="orderLink4" href="#">開始外帶點餐</a></div></div></section>
 
-    <div class="btns">
-      <a class="btn main" id="orderLink" href="#">外帶點餐</a>
-      <div class="two">
-        <a class="btn" id="navLink" href="#" target="_blank" rel="noopener">導航到店</a>
-        <a class="btn" href="#progress" id="progressLink">查餐點進度</a>
-      </div>
-    </div>
-  </div>
-</header>
+<section class="sec" id="film"><div class="in"><div class="kick">FILM</div><h2>點餐．查詢．取餐</h2><p class="sub">掃碼點餐、手機查進度、出餐通知，三步完成。</p>
+<div class="vbox"><video controls playsinline preload="metadata" src="promo_16x9.mp4"></video></div></div></section>
 
-<main class="wrap">
+<section class="sec" id="where"><div class="in"><div class="kick">LOCATION</div><h2>位置與交通</h2><p class="sub">南港展覽館一帶，捷運南港展覽館站附近。Google 上只搜店名有時會跳到舊址，請用地址導航。</p>
+<div class="cols"><div><iframe class="map" id="mapFrame" loading="lazy" title="無名牛排地圖"></iframe></div>
+<div class="card"><h3>地址</h3><div id="addr" style="font-size:20px;font-weight:700">台北市南港區南港路一段57號</div>
+<div style="margin:16px 0;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="copyAddr" type="button">複製地址</button><a class="btn" id="appleLink" href="#" target="_blank" rel="noopener">Apple 地圖</a><a class="btn" id="navLink2" href="#" target="_blank" rel="noopener">Google 導航</a></div>
+<ul class="list"><li><b>搭捷運</b><br><span class="k">搭到南港展覽館站，再步行前往，出站後用導航最準。</span></li><li><b>開車、騎車</b><br><span class="k">店前不保證有位子，請看「停車」整理。</span></li><li><b>找不到店？</b><br><span class="k">店面低調，請認門牌 57 號，也可在官方帳號聊天室留言。</span></li></ul></div></div></div></section>
 
-  <section id="where">
-    <h2>位置與交通</h2>
-    <p class="sub">南港展覽館一帶，捷運南港展覽館站附近</p>
-    <iframe class="map" id="mapFrame" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-      title="無名牛排地圖"></iframe>
-    <div class="card" style="margin-top:12px">
-      <div class="k">地址</div>
-      <div id="addr" style="font-weight:700;font-size:18px">台北市南港區南港路一段57號</div>
-      <div class="two" style="margin-top:12px">
-        <button class="btn" id="copyAddr" type="button">複製地址</button>
-        <a class="btn" id="appleLink" href="#" target="_blank" rel="noopener">Apple 地圖</a>
-      </div>
-    </div>
-    <div class="card">
-      <ul class="list">
-        <li><b>搭捷運</b><br><span class="k">搭到南港展覽館站，再步行前往，出站後用上面的導航最準。</span></li>
-        <li><b>開車、騎車</b><br><span class="k">店前不保證有位子，請看下方「停車」整理。</span></li>
-        <li><b>找不到店？</b><br><span class="k">店面低調，請認門牌 57 號。也可以直接在官方帳號聊天室留言。</span></li>
-      </ul>
-    </div>
-  </section>
+<section class="sec" id="hours"><div class="in"><div class="kick">HOURS</div><h2>營業時間</h2><p class="sub">每次開啟即讀取點餐後台最新設定，停留時每 30 秒更新。實際可選取餐時段以點餐頁為準。</p>
+<div class="cols"><div class="card"><h3>每週時間</h3><table class="hours" id="hoursTable"></table><p class="k" id="hoursMeta" style="margin-top:10px" aria-live="polite">正在連線取得最新營業時間…</p></div>
+<div class="card" id="specialHoursCard"><h3>特殊營業日／臨時公休</h3><div id="specialHoursList" class="k">正在載入…</div></div></div></div></section>
 
-  <section id="hours">
-    <h2>營業時間</h2>
-    <p class="sub">資料來自 POSLINE 點餐後台。每次開啟即讀取最新設定；頁面停留時每 30 秒更新。實際可選取餐時段仍以點餐頁為準。</p>
-    <div class="card">
-      <table class="hours" id="hoursTable"></table>
-      <p class="k" id="hoursMeta" style="margin-top:10px" aria-live="polite">正在連線取得最新營業時間…</p>
-    </div>
-    <div class="card" id="specialHoursCard" style="margin-top:12px">
-      <b>特殊營業日／臨時公休</b>
-      <div id="specialHoursList" class="k" style="margin-top:8px">正在載入…</div>
-    </div>
-  </section>
+<section class="sec" id="parking"><div class="in"><div class="kick">PARKING</div><h2>停車</h2><p class="sub">附近的停車選擇，收費請以各停車場現場公告為準。</p>
+<div class="cols"><div class="card"><ul class="list">
+<li><b>南港展覽2館停車場</b><span class="chip">最近</span><br><span class="k">南港路一段42號，和本店同一條路，步行最短。</span><br><a href="#" class="plink" data-q="南港展覽館2館 停車場">在地圖上看</a></li>
+<li><b>世貿公園地下停車場</b><br><span class="k">南港展覽館附近的公有停車場。</span><br><a href="#" class="plink" data-q="世貿公園地下停車場 南港">在地圖上看</a></li>
+<li><b>南港 LaLaport 停車場</b><br><span class="k">車位多，但收費較高；消費可折抵時數，規則以商場公告為準。</span><br><a href="#" class="plink" data-q="南港LaLaport 停車場">在地圖上看</a></li>
+<li><b>其他停車場</b><br><span class="k">我們看不到即時空位，出門前先看地圖上的評價與費率。</span><br><a href="#" id="parkNear">搜尋店家附近全部停車場</a></li></ul></div>
+<div><div class="card" id="parkNoteCard" hidden><h3>店家提醒</h3><div id="parkNote"></div></div>
+<div class="card"><h3>小提醒</h3><p class="k">南港展覽館有展覽或活動時，周邊停車場會客滿，費率也可能調整。開車前建議先看活動日程，或改搭捷運。</p></div></div></div></div></section>
 
-  <section id="parking">
-    <h2>停車</h2>
-    <p class="sub">附近的停車選擇，收費請以各停車場現場公告為準。</p>
-    <div class="card">
-      <ul class="list">
-        <li><b>南港展覽2館停車場</b><span class="chip">最近</span><br>
-          <span class="k">南港路一段42號，和本店同一條路，步行最短。</span><br>
-          <a href="#" class="plink" data-q="南港展覽館2館 停車場">在地圖上看</a></li>
-        <li><b>世貿公園地下停車場</b><br>
-          <span class="k">南港展覽館附近的公有停車場。</span><br>
-          <a href="#" class="plink" data-q="世貿公園地下停車場 南港">在地圖上看</a></li>
-        <li><b>南港 LaLaport 停車場</b><br>
-          <span class="k">車位多，但收費較高；消費可折抵時數，規則以商場公告為準。</span><br>
-          <a href="#" class="plink" data-q="南港LaLaport 停車場">在地圖上看</a></li>
-        <li><b>汽機車停車場</b><br>
-          <span class="k">我們看不到即時空位，出門前可先看地圖上的停車場評價與費率。</span><br>
-          <a href="#" id="parkNear">搜尋店家附近全部停車場</a></li>
-      </ul>
-    </div>
-    <div class="card" id="parkNoteCard" hidden>
-      <div class="k">店家提醒</div>
-      <div id="parkNote"></div>
-    </div>
-    <div class="card">
-      <b>小提醒</b>
-      <p class="k" style="margin-top:4px">南港展覽館有展覽或活動時，周邊停車場會客滿，費率也可能調整。開車前建議先看活動日程，或改搭捷運。</p>
-    </div>
-  </section>
+<section class="sec" id="order"><div class="in"><div class="kick">TAKEOUT</div><h2>外帶怎麼點</h2><p class="sub">四步驟，全程手機完成。</p>
+<ol class="steps"><li><b>按「外帶點餐」選餐</b><span>確認品項與金額後送出。外帶需要先加官方帳號好友。</span></li><li><b>記下 4 位數驗證碼</b><span>送出後畫面會顯示，請截圖保存。</span></li>
+<li><b>30 分鐘內轉帳並傳資料</b><span>在官方帳號聊天室傳：</span><div class="need">① 4 位數驗證碼<br>② 銀行帳號後五碼<br>③ 匯款截圖</div></li><li><b>確認收款才開始製作</b><span>請保持點餐頁開啟，餐點好了會有提醒鈴聲。</span></li></ol>
+<div style="margin-top:30px;display:flex;gap:14px;flex-wrap:wrap"><a class="btn main" id="orderLink3" href="#">開始外帶點餐</a><a class="btn" id="oaLink" href="#" target="_blank" rel="noopener">加官方帳號好友</a></div>
+<div class="card" style="margin-top:30px"><h3>下單前請注意</h3><ul class="warn"><li>下單後超過 30 分鐘沒付款，訂單會自動失效，需要重新下單。</li><li>取餐時段由系統依出餐量安排，無法更改。</li><li>餐點現做，開始製作後不能取消，也不退款。</li><li>驗證碼請自己保管，不要給不認識的人。</li></ul></div></div></section>
 
-  <section id="order">
-    <h2>外帶怎麼點</h2>
-    <p class="sub">四步驟，全程手機完成。</p>
-    <ol class="steps">
-      <li><b>按「外帶點餐」選餐</b><span>確認品項與金額後送出訂單。外帶需要先加官方帳號好友。</span></li>
-      <li><b>記下 4 位數驗證碼</b><span>送出後畫面會顯示，請截圖保存。</span></li>
-      <li><b>30 分鐘內轉帳，並傳資料給我們</b>
-        <span>請在官方帳號聊天室傳下面三樣：</span>
-        <div class="need"><div>① 4 位數驗證碼</div><div>② 銀行帳號後五碼</div><div>③ 匯款截圖</div></div></li>
-      <li><b>我們確認收款，才開始製作</b><span>請保持點餐頁面開啟，餐點好了會有提醒鈴聲。</span></li>
-    </ol>
-    <div class="btns" style="margin-top:22px">
-      <a class="btn main" id="orderLink2" href="#">開始外帶點餐</a>
-      <a class="btn" id="oaLink" href="#" target="_blank" rel="noopener">加官方帳號好友</a>
-    </div>
-  </section>
+<section class="sec" id="progress"><div class="in"><div class="kick">PROGRESS</div><h2>餐點進度</h2><p class="sub">付款後想知道有沒有收到、做到哪了，看這裡。從 LINE 開啟會依您的 LINE 帳號自動查詢本人訂單，不限原下單手機；也可用訂單完成畫面的專屬進度連結。</p><a class="btn main" id="progressLink2" href="#">開啟餐點進度頁</a></div></section>
 
-  <section id="notice">
-    <h2>下單前請注意</h2>
-    <div class="card">
-      <ul class="warn">
-        <li>下單後超過 30 分鐘沒付款，訂單會自動失效，需要重新下單。</li>
-        <li>取餐時段由系統依出餐量安排，無法更改。</li>
-        <li>餐點現做，開始製作後不能取消，也不退款。</li>
-        <li>驗證碼請自己保管，不要給不認識的人。</li>
-      </ul>
-    </div>
-  </section>
+<section class="sec" id="faq"><div class="in" style="max-width:820px"><div class="kick">FAQ</div><h2>常見問題</h2>
+<details><summary>一定要加官方帳號好友嗎？</summary><p>外帶訂單要加好友，因為付款後要在聊天室傳驗證碼和匯款資料給我們核對。</p></details>
+<details><summary>忘記傳驗證碼或後五碼怎麼辦？</summary><p>直接在官方帳號聊天室補傳。三樣資料齊全，我們才能核對款項。</p></details>
+<details><summary>超過 30 分鐘才轉帳怎麼辦？</summary><p>訂單會自動失效，需要重新下單，再重新轉帳。</p></details>
+<details><summary>可以改取餐時間嗎？</summary><p>取餐時段由系統依出餐量安排，無法自行更改。</p></details>
+<details><summary>怎麼知道餐點好了？</summary><p>請保持點餐頁面開啟，餐點好了會有畫面提醒和鈴聲。也可以隨時開「餐點進度」查看。</p></details>
+<details><summary>下單後可以取消或退款嗎？</summary><p>餐點開始製作後不能取消，也不退款。付款前還沒開始製作，有問題請先在聊天室告訴我們。</p></details>
+<details><summary>要怎麼聯絡店家？</summary><p>請直接在官方帳號聊天室留言，我們會盡快回覆。</p></details></div></section>
 
-  <section id="progress">
-    <h2>餐點進度</h2>
-    <p class="sub">付款後想知道有沒有收到、做到哪了，看這裡。</p>
-    <a class="btn" id="progressLink2" href="#">開啟餐點進度頁</a>
-    <p class="k" style="margin-top:10px">從 LINE 開啟即可依您的 LINE 帳號自動查詢本人訂單，不限原下單手機；也可用訂單完成畫面的專屬進度連結。</p>
-  </section>
-
-  <section id="faq">
-    <h2>常見問題</h2>
-    <div class="card">
-      <details><summary>一定要加官方帳號好友嗎？</summary>
-        <p>外帶訂單要加好友，因為付款後要在聊天室傳驗證碼和匯款資料給我們核對。</p></details>
-      <details><summary>忘記傳驗證碼或後五碼怎麼辦？</summary>
-        <p>直接在官方帳號聊天室補傳。三樣資料齊全，我們才能核對款項。</p></details>
-      <details><summary>超過 30 分鐘才轉帳怎麼辦？</summary>
-        <p>訂單會自動失效，需要重新下單，再重新轉帳。請在 30 分鐘內完成。</p></details>
-      <details><summary>可以改取餐時間嗎？</summary>
-        <p>取餐時段由系統依出餐量安排，無法自行更改。</p></details>
-      <details><summary>怎麼知道餐點好了？</summary>
-        <p>請保持點餐頁面開啟，餐點好了會有畫面提醒和鈴聲。也可以隨時開「餐點進度」查看。</p></details>
-      <details><summary>下單後可以取消或退款嗎？</summary>
-        <p>餐點開始製作後不能取消，也不退款。付款前還沒開始製作，有問題請先在聊天室告訴我們。</p></details>
-      <details><summary>要怎麼聯絡店家？</summary>
-        <p>請直接在官方帳號聊天室留言，我們會盡快回覆。</p></details>
-    </div>
-  </section>
-
-  <div class="foot">無名牛排　南港路一段57號<br><span id="ver"></span></div>
-</main>
-
-<div class="bar"><div class="in">
-  <a class="btn main" id="orderLink3" href="#">外帶點餐</a>
-  <a class="btn" id="navLink2" href="#" target="_blank" rel="noopener">導航</a>
-</div></div>
+<div class="foot">無名牛排　南港路一段57號<br><span id="ver"></span></div>
+<div class="bar"><a class="btn main" id="orderLinkB" href="#">外帶點餐</a><a class="btn" id="navLinkB" href="#" target="_blank" rel="noopener">導航</a></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="notice-overlay" id="noticePrompt" hidden>
-  <section class="notice-dialog" role="dialog" aria-modal="true" aria-labelledby="noticeTitle" aria-describedby="noticeDescription">
-    <h2 id="noticeTitle">要接收店家營業公告提醒嗎？</h2>
-    <p id="noticeDescription">允許通知後，當本店更新每週營業時間、特殊公休日／臨時休假日期，或修改該日期的備註時，這台裝置會在本頁保持開啟且顯示於畫面期間提醒您，方便掌握最新營業安排。</p>
-    <p class="notice-limit">提醒由瀏覽器顯示，不是 LINE 訊息；頁面需保持開啟並顯示於畫面。切換至背景、關閉網頁或瀏覽器時不保證能收到。即使不允許通知，仍可在本頁查看最新營業時間與公休日。此設定只作用於這台裝置／瀏覽器，不會收集您的 LINE 帳號、電話或訂單資料。</p>
-    <div class="notice-actions">
-      <button class="btn" id="noticeNo" type="button">先不要</button>
-      <button class="btn main" id="noticeYes" type="button">允許通知</button>
-    </div>
-  </section>
-</div>
-
+<div class="notice-overlay" id="noticePrompt" hidden><section class="notice-dialog" role="dialog" aria-modal="true" aria-labelledby="noticeTitle" aria-describedby="noticeDescription">
+<h2 id="noticeTitle">要接收店家營業公告提醒嗎？</h2><p id="noticeDescription">允許通知後，當本店更新每週營業時間、特殊公休日／臨時休假日期，或修改該日期的備註時，這台裝置會在本頁保持開啟且顯示於畫面期間提醒您，方便掌握最新營業安排。</p>
+<p class="notice-limit">提醒由瀏覽器顯示，不是 LINE 訊息；頁面需保持開啟並顯示於畫面。切換至背景、關閉網頁或瀏覽器時不保證能收到。即使不允許通知，仍可在本頁查看最新營業時間與公休日。此設定只作用於這台裝置／瀏覽器，不會收集您的 LINE 帳號、電話或訂單資料。</p>
+<div class="notice-actions"><button class="btn" id="noticeNo" type="button">先不要</button><button class="btn main" id="noticeYes" type="button">允許通知</button></div></section></div>
 <script>
 /* ========= 店家固定資料 ========= */
 var CFG = {
@@ -513,6 +386,34 @@ $("copyAddr").addEventListener("click", function () {
     navigator.clipboard.writeText(CFG.address).then(function () { toast("已複製地址"); }, fallback);
   } else fallback();
 });
-</script>
-</body>
-</html>
+</script><script>
+/* ===== 版面：側欄、即時菜單、首頁輪播 ===== */
+(function(){
+var GAS=HOURS_API_URL,IMG="./img/",IMGMAP={"item-copy-1789341778592-424":"img_a94ee99cd4edfdd2021c2ad6b0bd93b3.jpg","set-2":"img_9a64da8cc79317bc3d64a6fe11fa83b6.jpg","set-3":"img_9a64da8cc79317bc3d64a6fe11fa83b6.jpg","set-5":"img_88238a00efb38284f39650024018ee66.jpg","item-copy-1771368418901-485":"img_88238a00efb38284f39650024018ee66.jpg","item-copy-1771372614585-309":"img_37241d8345a9a90f950f723fa1b5a845.jpg","item-copy-1771410805480-768":"img_37241d8345a9a90f950f723fa1b5a845.jpg","item-copy-1771376779973-220":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1791033653405-253":"img_68a842ba924937d2c3e1cad3f0b38b02.jpg","item-copy-1790764468265-349":"img_68a842ba924937d2c3e1cad3f0b38b02.jpg","item-copy-1790128853167-566":"img_68a842ba924937d2c3e1cad3f0b38b02.jpg","item-copy-1790555093040-214":"img_a94ee99cd4edfdd2021c2ad6b0bd93b3.jpg","item-copy-1780439490014-850":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1780446851637-403":"img_80f8f978b258fb28cbc3af8b431651c0.jpg","item-copy-1780450551245-280":"img_80f8f978b258fb28cbc3af8b431651c0.jpg","item-copy-1780447144486-519":"img_419a40b50c9dffb10968303e298b01f3.jpg","set-6":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1778105285644-291":"img_12d45878adae0533a46c8f1e2b3da3dd.jpg","item-copy-1771376907030-290":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","item-copy-1791174008754-412":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","set-7":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","item-copy-1788519519717-629":"img_f9a9f92ee1759af186db94cb2e74cd11.jpg","item-copy-1771377168596-851":"img_7df2c156589207f0f7454da4ad308777.jpg","set-16":"img_7df2c156589207f0f7454da4ad308777.jpg","item-copy-1771371986790-546":"img_fa27b3209f93c0e0594db055e29a8bb0.jpg","item-copy-1771372367011-798":"img_fa27b3209f93c0e0594db055e29a8bb0.jpg","set-8":"img_298af3dfd8a282559aef8a77342b4c46.jpg","set-9":"img_640f1eff6e8f0be7ac9555beb2e73bb0.jpg","set-10":"img_f8d915ba5700a7cc66aafb0fad489fe7.jpg","set-11":"img_f90f8061fb85fc892e56edebdff06ccb.jpg","set-12":"img_86422aa41e3ee671eef0203a394e18b6.jpg","set-13":"img_31fb48e046bca93170be20385cf7d5b8.jpg","new-1764137431776":"img_cef6889593bbf814a58696eb35a06251.jpg","item-copy-1771377929934-597":"img_7af893fdcf70ee1762d7d471d2bcf0d7.jpg","item-copy-1771378141619-171":"img_dbe6b5475a17c77b87666894d490cea8.jpg","new-1773366441434":"img_46433046d6f32e10da87536daff0add3.jpg","new-1773367110237":"img_46433046d6f32e10da87536daff0add3.jpg","new-1773367260040":"img_46433046d6f32e10da87536daff0add3.jpg","new-1773367480695":"img_46433046d6f32e10da87536daff0add3.jpg","item-copy-1773382668016-696":"img_ee3549c23262d75170a9253c7325e502.jpg","combo-1":"img_c704b8ad99da4f345c5e1540e7a5cff2.jpg","combo-2":"img_69210bbe93b160d328d8cda1f03a8795.jpg","combo-3":"img_9b0031ec00aa1872960f2bd4f550620a.jpg","combo-4":"img_01e7e383b752197056700c57649db7ab.jpg","item-copy-1771373955462-569":"img_5ee4dd0782d39d94c62d666e320f7030.jpg","item-copy-1771374818059-440":"img_828a7637850ce269eff505ad156db188.jpg","item-copy-1771399623743-676":"img_bbf93ca1cedce1b8e33085ce57e2a804.jpg","item-copy-1791251195531-709":"img_bbf93ca1cedce1b8e33085ce57e2a804.jpg","new-1764055833688":"img_c00859fbd7f194efea1958773812545c.jpg","new-1764113395532":"img_8134e726fbaeca81f9e17614d6d955a8.jpg","new-1764114004553":"img_55f071a8a37bd67cc6daa3269f60397f.jpg","new-1764139296065":"img_0e7a3784b5142c5d761e8ad5cd522a3b.jpg","new-1764142318844":"img_3842ee7cfd15a9133924f41ee0fe2110.jpg","new-1764143588229":"img_e1e52cab423aca5ec387e427e4f7f99b.jpg","new-1764147065700":"img_331547afc1faa8270492ccd74d46500c.jpg","new-1764150725254":"img_2b94479470d0b9212f35540c437fb9a5.jpg","new-1764302517995":"img_e50d7183e772413a31e77f5c3ca5c82f.jpg","new-1764306141529":"img_ccdc02a5019cbcc41a96da55a078d9db.jpg","new-1766012854402":"img_8bc1fc27b3fda2b5fc8a10bbcb21687a.jpg","new-1766018666497":"img_06ea7b2903aa31a07febf6f80058e165.jpg","dessert-choice-single":"img_476578a15d3fe3df1a7e7caae19a3e6b.jpg","dessert-choice-set":"img_d54629a590b6b458d5449221ede7c4c9.jpg","new-1764049861468":"img_73277649029733ae1c40d4120f8382f3.jpg","new-1764051965261":"img_922e360ab75e8868840e436edb6b23b0.jpg","new-1764136677788":"img_5f10efc36a4aa990cf4a23329ee96f55.jpg","new-1764141442929":"img_ee233511f363d6bd4f945debc92b575c.jpg","new-1764144341637":"img_330d5753690e413bd27d18f42255bbab.jpg","new-1764146546912":"img_5d98e1ab27b4e5e10bd8f352e66d3e52.jpg","new-1764147869003":"img_a8f596f2a0914bf0cdda96250feeb207.jpg","new-1764148684647":"img_c8fa77f7aa623678af7a96b8602df589.jpg","new-1764151297304":"img_5b80a1dd2bfcb861d6517eb071b3502b.jpg","new-1764161016739":"img_e876f90bb70f8ebf289610d6749a4c1b.jpg","new-1764161591153":"img_53d215c1580490882617773f9e5889d5.jpg","new-1764294334704":"img_8b142011cda7e3479f9a09afd28a8672.jpg","new-1764301388743":"img_1e465942d909c4cf259ae84c6bd59b27.jpg","new-1764301589550":"img_296a57c579850bd5d459cabe15b525b7.jpg","new-1765354088425":"img_edf355a69452ed85516ed5e0d5624f9d.jpg"};
+var q=function(s){return document.querySelector(s)};
+["orderLink4"].forEach(function(i){q("#"+i).href=CFG.orderUrl});q("#orderLinkB").href=CFG.orderUrl;q("#navLinkB").href=gNav;
+var dr=q("#dr"),ov=q("#ov"),mb=q("#mb");
+function tg(o){dr.classList.toggle("on",o);ov.classList.toggle("on",o);mb.classList.toggle("x",o);mb.setAttribute("aria-expanded",o)}
+mb.onclick=function(){tg(!dr.classList.contains("on"))};ov.onclick=function(){tg(false)};
+q("#edge").onmouseenter=function(){tg(true)};dr.onmouseleave=function(e){if(window.innerWidth>820)tg(false)};
+dr.querySelectorAll("a").forEach(function(a){a.addEventListener("click",function(){tg(false)})});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")tg(false)});
+/* 影片失敗就用圖片輪播 */
+var hv=q("#hv");hv.addEventListener("error",function(){hv.remove()});hv.play&&hv.play().catch(function(){});
+var imgs=[],tabsEl=q("#tabs"),grid=q("#mgrid"),cats=[],cur="";
+function pic(it){var f=IMGMAP[it.storeItemId||it.id]||it.image;return f?IMG+encodeURIComponent(String(f).split("/").pop()):""}
+function price(it){var p=Number(it.basePrice||it.price||0);if(!p&&it.sizes&&it.sizes.length)p=Math.min.apply(null,it.sizes.map(function(s){return Number(s.price)||1e9}));return p}
+function draw(){grid.innerHTML="";var list=window.__items.filter(function(i){return !cur||i.category===cur});
+list.forEach(function(it){var d=document.createElement("div");d.className="it";var im=document.createElement("div");im.className="im";var u=pic(it);if(u)im.style.backgroundImage="url('"+u+"')";
+var t=document.createElement("div");t.className="tx";var b=document.createElement("b");b.textContent=it.name;var e=document.createElement("em");var p=price(it);e.textContent=p?"$"+p:"";t.appendChild(b);t.appendChild(e);d.appendChild(im);d.appendChild(t);grid.appendChild(d)})}
+function tabs(){tabsEl.innerHTML="";cats.forEach(function(c){var b=document.createElement("button");b.textContent=c;b.className=c===cur?"on":"";b.onclick=function(){cur=c;tabs();draw()};tabsEl.appendChild(b)})}
+function slides(){var s=document.querySelectorAll(".bg .sl");if(!imgs.length)return;s[0].style.backgroundImage="url('"+imgs[0]+"')";s[1].style.backgroundImage="url('"+(imgs[1]||imgs[0])+"')";q("#storyPic").style.backgroundImage="url('"+(imgs[2]||imgs[0])+"')";var n=0;setInterval(function(){n++;var a=s[n%2],b=s[(n+1)%2];a.style.backgroundImage="url('"+imgs[n%imgs.length]+"')";a.classList.add("on");b.classList.remove("on")},6000)}
+function load(first){fetch(GAS+"?action=get_line_menu&_="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(r){
+ var items=((r.menu&&r.menu.items)||[]).filter(function(i){return i.name&&i.active!==false&&i.hidden!==true&&i.soldOut!==true});if(!items.length)throw 0;
+ window.__items=items;cats=[];items.forEach(function(i){if(i.category&&cats.indexOf(i.category)<0)cats.push(i.category)});if(!cur||cats.indexOf(cur)<0)cur=cats[0]||"";
+ tabs();draw();q("#mlive").textContent="菜單即時同步自點餐系統　"+new Date().toLocaleTimeString("zh-TW",{hour12:false});
+ if(first){imgs=items.map(pic).filter(Boolean);slides()}
+}).catch(function(){if(first)grid.innerHTML='<p class="k">菜單暫時無法載入，請直接進入點餐頁查看。</p>'})}
+load(true);setInterval(function(){if(!document.hidden)load(false)},60000);
+})();
+</script></body></html>
