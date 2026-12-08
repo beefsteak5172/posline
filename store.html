@@ -247,12 +247,49 @@ body.kiosk-active #kiosk-launch{display:none}
 }
 @media(prefers-reduced-motion:reduce){.k-slide{animation:none}.k-rank-track{animation:none}}
 
+/* ===== Store welcome / promotion section ===== */
+#kiosk-entry{position:relative;z-index:10;width:100%;display:flex;align-items:center;justify-content:center;padding:clamp(18px,3vw,42px);background:radial-gradient(ellipse at 50% 0%,rgba(200,164,92,.18),transparent 55%),rgba(8,8,8,.98);color:#f1eadc}
+#kiosk-entry[hidden]{display:none}
+body.kiosk-active #kiosk-entry{display:none}
+.k-entry-card{width:min(100%,1380px);display:flex;flex-direction:column;gap:clamp(12px,2vh,22px)}
+.k-entry-head{display:flex;align-items:center;gap:16px;justify-content:space-between}
+.k-entry-brand{font:900 clamp(24px,3vw,42px) "Noto Serif TC","PMingLiU",serif;letter-spacing:.16em;color:#e6cf9c}
+.k-entry-brand small{display:block;font:500 clamp(10px,1vw,14px) "Noto Sans TC",sans-serif;letter-spacing:.3em;color:#c8a45c;margin-top:3px}
+.k-entry-live{font-size:clamp(12px,1vw,16px);color:#c7c0b4;letter-spacing:.12em}
+.k-entry-media{display:grid;grid-template-columns:1.45fr 1fr;gap:clamp(10px,1.4vw,20px);min-height:0}
+.k-entry-tile{position:relative;min-height:220px;overflow:hidden;border:1px solid rgba(200,164,92,.45);background:#1d1a17 center/cover no-repeat}
+.k-entry-tile:after{content:"";position:absolute;inset:25% 0 0;background:linear-gradient(transparent,rgba(12,11,10,.9))}
+.k-entry-video{position:relative;min-height:clamp(250px,50vh,620px)}
+.k-entry-video video,.k-entry-video .k-entry-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#1d1a17 center/cover no-repeat}
+.k-entry-video video{z-index:1}
+.k-entry-image{min-height:clamp(250px,50vh,620px)}
+.k-entry-copy{position:absolute;z-index:2;left:clamp(16px,2vw,30px);right:clamp(16px,2vw,30px);bottom:clamp(14px,2vh,26px);text-shadow:0 2px 10px rgba(0,0,0,.75)}
+.k-entry-chip{display:inline-block;padding:4px 11px;border:1px solid #c8a45c;color:#e6cf9c;background:rgba(12,11,10,.55);font-size:clamp(10px,.85vw,14px);letter-spacing:.18em;margin-bottom:9px}
+.k-entry-title{display:block;font:900 clamp(22px,3vw,44px)/1.25 "Noto Serif TC","PMingLiU",serif;letter-spacing:.06em}
+.k-entry-sub{display:block;margin-top:5px;color:#e6cf9c;font-size:clamp(13px,1.15vw,18px)}
+.k-entry-actions{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;text-align:center;padding:0 10px 2px}
+#kiosk-enter{min-height:58px;padding:12px clamp(24px,4vw,54px);border:1px solid #e6cf9c;border-radius:10px;background:#c8a45c;color:#17130c;font:900 clamp(17px,1.5vw,23px) "Noto Sans TC",sans-serif;letter-spacing:.12em;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+#kiosk-enter:hover{background:#e6cf9c}
+.k-entry-note{color:#9b9488;font-size:clamp(11px,.9vw,14px)}
+.k-entry-browse{color:#c8a45c;font-size:clamp(12px,1vw,15px);text-underline-offset:4px}
+@media(max-width:680px){#kiosk-entry{padding:14px 10px}.k-entry-card{gap:10px}.k-entry-head{align-items:flex-start;flex-direction:column;gap:2px}.k-entry-brand{font-size:23px}.k-entry-live{font-size:11px}.k-entry-media{grid-template-columns:1fr;grid-template-rows:auto auto;gap:8px}.k-entry-video,.k-entry-image{min-height:clamp(170px,36vh,280px)}.k-entry-title{font-size:21px}.k-entry-sub{font-size:12px}#kiosk-enter{min-height:50px;width:100%;font-size:16px}.k-entry-note{font-size:10px}}
+
 </style></head><body>
 <button id="mb" aria-label="選單" aria-expanded="false"><i></i><i></i><i></i></button><div id="edge"></div><div id="ov"></div>
 <nav id="dr" aria-label="主選單"><div class="logo">無名牛排</div>
 <a class="l" href="#top">首頁</a><a class="l" href="#story">品牌故事</a><a class="l" href="#promo" id="promoNav" hidden>熱銷推薦</a><a class="l" href="#menu">即時菜單</a><a class="l" href="#film">影片</a><a class="l" href="#where">位置交通</a><a class="l" href="#hours">營業時間</a><a class="l" href="#parking">停車</a><a class="l" href="#order">外帶說明</a><a class="l" href="#progress">餐點進度</a><a class="l" href="#faq">常見問題</a>
 <a class="btn main" id="orderLink" href="#">外帶點餐</a></nav>
 
+<section id="kiosk-entry" aria-label="無名牛排宣傳入口">
+  <div class="k-entry-card">
+    <header class="k-entry-head"><div class="k-entry-brand">無名牛排<small>南港路一段 57 號・即時資訊</small></div><div class="k-entry-live">店內影片推播　·　人氣菜單　·　即時營業資訊</div></header>
+    <div class="k-entry-media">
+      <article class="k-entry-tile k-entry-video" style="background-image:url('../05_圖片與推播資源/img/img_68a842ba924937d2c3e1cad3f0b38b02.jpg')"><video id="entry-promo-video" muted loop playsinline autoplay preload="metadata" src="promo_16x9.mp4" aria-label="無名牛排店內宣傳影片"></video><div class="k-entry-copy"><span class="k-entry-chip" id="entry-video-label">店內影片推播</span><strong class="k-entry-title" id="entry-video-title">現點現做・火候剛好</strong><span class="k-entry-sub">自助點餐　·　平價牛排　·　南港路一段 57 號</span></div></article>
+      <article class="k-entry-tile k-entry-image" style="background-image:url('../05_圖片與推播資源/img/img_9a64da8cc79317bc3d64a6fe11fa83b6.jpg')"><img id="entry-menu-image" src="../05_圖片與推播資源/img/img_9a64da8cc79317bc3d64a6fe11fa83b6.jpg" alt="無名牛排人氣餐點" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div class="k-entry-copy"><span class="k-entry-chip">即時人氣菜單</span><strong class="k-entry-title" id="entry-menu-name">店內熱銷推薦</strong><span class="k-entry-sub" id="entry-menu-price">POSLINE 菜單同步中</span></div></article>
+    </div>
+    <div class="k-entry-actions"><button id="kiosk-enter" type="button">進入全螢幕看板・開啟通知</button><div class="k-entry-note">按下後會詢問瀏覽器全螢幕與通知權限；未允許通知仍可進入看板。</div><a class="k-entry-browse" href="#top">往下瀏覽店家資訊 ↓</a></div>
+  </div>
+</section>
 <header class="sec" id="top"><div class="rankbar" id="rankbar" role="region" aria-label="熱銷排行榜" hidden><div class="rk">熱銷排行<small>BEST SELLERS</small></div><div class="rv"><div class="rt" id="rankTrack"></div></div></div><div class="bg"><div class="sl on"></div><div class="sl"></div><video id="hv" muted loop playsinline autoplay preload="metadata" src="promo_16x9.mp4"></video></div>
 <div class="hero"><div id="badge" class="badge"><span class="dot"></span><span id="badgeText">查詢營業狀態…</span></div>
 <h1>無名牛排</h1><p class="tag">現點現做　自助點餐　平價牛排</p>
@@ -321,6 +358,7 @@ body.kiosk-active #kiosk-launch{display:none}
 <div class="notice-actions"><button class="btn" id="noticeNo" type="button">先不要</button><button class="btn main" id="noticeYes" type="button">允許通知</button></div></section></div>
 <script>
 window.POSLINE_KIOSK = /(?:^|[?&])kiosk=1(?:&|$)/.test(location.search);
+window.POSLINE_ENTRY = !window.POSLINE_KIOSK;
 /* ========= 店家固定資料 ========= */
 var CFG = {
   VER: "2026-12-08-store-rank-v2",
@@ -510,7 +548,7 @@ function refreshPublicHours() {
     })
     .finally(function () { hoursLoading = false; });
 }
-if (!window.POSLINE_KIOSK) maybeAskNoticePermission();
+if (!window.POSLINE_KIOSK && !window.POSLINE_ENTRY) maybeAskNoticePermission();
 refreshPublicHours();
 setInterval(function () { if (document.visibilityState !== "hidden") refreshPublicHours(); }, 30000);
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") refreshPublicHours(); });
@@ -557,7 +595,7 @@ function load(first){fetch(GAS+"?action=get_line_menu&_="+Date.now(),{cache:"no-
  tabs();draw();q("#mlive").textContent="菜單即時同步自點餐系統　"+new Date().toLocaleTimeString("zh-TW",{hour12:false});
  if(first){imgs=items.map(pic).filter(Boolean);slides()}
  if(window.__storeRefresh)window.__storeRefresh();
-}).catch(function(){if(first)grid.innerHTML='<p class="k">菜單暫時無法載入，請直接進入點餐頁查看。</p>'})}
+}).catch(function(){if(first)grid.innerHTML='<p class="k">即時菜單無法載入；請檢查網路，並使用 HTTPS 網址或 localhost 開啟。</p>'})}
 window.__storePic=pic;window.__storePrice=price;
 load(true);setInterval(function(){if(!document.hidden)load(false)},60000);
 })();
@@ -665,8 +703,7 @@ function noFilm(){var f=$("film");if(f)f.style.display="none";document.querySele
 fv.addEventListener("error",noFilm);
 if(fv.error)noFilm();
 })();
-</script><a id="kiosk-launch" href="?kiosk=1">開啟店內全螢幕看板</a>
-
+</script>
 <div id="kiosk-root" aria-label="無名牛排即時資訊看板">
   <header class="k-top">
     <div class="k-brand">無名牛排<small>南港路一段 57 號・即時資訊</small></div>
@@ -814,6 +851,16 @@ if(fv.error)noFilm();
   $k('kiosk-fs').addEventListener('click',toggleFullscreen);
   $k('kiosk-exit').addEventListener('click',function(){window.location.replace(window.location.pathname+window.location.hash);});
   document.addEventListener('fullscreenchange',fsState);document.addEventListener('webkitfullscreenchange',fsState);
+  function enterFromGate(){
+    window.POSLINE_KIOSK=true;document.documentElement.className+=' kiosk-active';document.body.className+=' kiosk-active';
+    try{var root=document.documentElement,request=root.requestFullscreen||root.webkitRequestFullscreen;if(request){var result=request.call(root);if(result&&result.catch)result.catch(function(){showToast('全螢幕未開啟，可再按「進入全螢幕」');});}}catch(e){showToast('此瀏覽器未提供全螢幕功能');}
+    if('Notification' in window&&Notification.permission==='default'){try{Promise.resolve(Notification.requestPermission()).then(function(permission){showToast(permission==='granted'?'已開啟營業資訊通知':'未允許通知；仍可繼續瀏覽看板');}).catch(function(){showToast('無法開啟通知；仍可繼續瀏覽看板');});}catch(e){showToast('無法開啟通知；仍可繼續瀏覽看板');}}else if(!('Notification' in window)){showToast('此瀏覽器不支援通知；仍可繼續瀏覽看板');}
+    var gate=$k('kiosk-entry');if(gate)gate.hidden=true;var video=$k('entry-promo-video');if(video&&video.play){var play=video.play();if(play&&play.catch)play.catch(function(){});}setTimeout(fsState,250);
+  }
+  var enterButton=$k('kiosk-enter');if(enterButton)enterButton.addEventListener('click',enterFromGate);
+  function renderEntryPromo(){var items=sourceItems();if(!items.length)return;var item=items[renderEntryPromo.index++%items.length],image=imgOf(item);if(image)$k('entry-menu-image').src=image;$k('entry-menu-name').textContent=item.name||'人氣菜單';$k('entry-menu-price').textContent=money(priceOf(item));}
+  renderEntryPromo.index=0;renderEntryPromo();setInterval(renderEntryPromo,5000);
+  var promoVideo=$k('entry-promo-video');if(promoVideo){promoVideo.addEventListener('error',function(){promoVideo.style.display='none';$k('entry-video-label').textContent='店內人氣圖片';$k('entry-video-title').textContent='現點現做・熱騰騰上桌';});}
   $k('kiosk-prev').addEventListener('click',function(){go(active-1,true);});$k('kiosk-next').addEventListener('click',function(){go(active+1,true);});
   document.addEventListener('keydown',function(e){if(e.key==='ArrowRight'){go(active+1,true);}else if(e.key==='ArrowLeft'){go(active-1,true);}else if(e.key==='f'||e.key==='F'){toggleFullscreen();}});
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){renderAll();restartRotation();}});
