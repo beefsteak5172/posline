@@ -234,6 +234,7 @@ body.kiosk-active #kiosk-launch{display:none}
  .k-menu-card:nth-child(n+7){display:none}
 }
 @media(max-width:680px){
+ .cols{grid-template-columns:minmax(0,1fr)}
  #kiosk-root{padding:8px;gap:7px}.k-top{gap:8px}.k-brand{font-size:18px;letter-spacing:.08em}.k-brand small{display:none}
  #kiosk-status{font-size:11px;padding:5px 8px}.k-top .k-sp{flex:.1}#kiosk-fs{font-size:10px;padding:6px 8px}
  #kiosk-time{font-size:18px}#kiosk-date{font-size:9px}
@@ -245,50 +246,33 @@ body.kiosk-active #kiosk-launch{display:none}
  .k-info-grid{grid-template-columns:1fr;grid-template-rows:.55fr 1fr}.k-info-grid .k-info-card:first-child{display:none}.k-info-grid .k-info-card:last-child{display:none}
  #kiosk-hours{font-size:12px}#kiosk-hours td{padding:3px}.k-footer{min-height:32px}.k-nav{padding:4px 7px;font-size:11px}
 }
+@media(max-width:680px){
+ .k-top{gap:4px;min-width:0}.k-brand{font-size:14px;letter-spacing:0;flex:none}
+ #kiosk-status{flex:0 1 70px;width:70px;max-width:70px;min-width:0;padding:4px 5px;font-size:9px;overflow:hidden;text-overflow:ellipsis}
+ .k-top .k-sp{flex:1;min-width:0}#kiosk-date{display:none}#kiosk-time{font-size:14px}
+ #kiosk-fs{font-size:8px;padding:5px 4px}#kiosk-exit{font-size:8px;padding:5px 4px}
+}
 @media(prefers-reduced-motion:reduce){.k-slide{animation:none}.k-rank-track{animation:none}}
 
-/* ===== Store welcome / promotion section ===== */
-#kiosk-entry{position:relative;z-index:10;width:100%;display:flex;align-items:center;justify-content:center;padding:clamp(18px,3vw,42px);background:radial-gradient(ellipse at 50% 0%,rgba(200,164,92,.18),transparent 55%),rgba(8,8,8,.98);color:#f1eadc}
+/* ===== Minimal first-entry screen ===== */
+#kiosk-entry{position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:clamp(16px,5vw,32px);background:radial-gradient(ellipse at 50% 40%,rgba(200,164,92,.12),transparent 45%),#0c0b0a;color:#f1eadc}
 #kiosk-entry[hidden]{display:none}
 body.kiosk-active #kiosk-entry{display:none}
-.k-entry-card{width:min(100%,1380px);display:flex;flex-direction:column;gap:clamp(12px,2vh,22px)}
-.k-entry-head{display:flex;align-items:center;gap:16px;justify-content:space-between}
-.k-entry-brand{font:900 clamp(24px,3vw,42px) "Noto Serif TC","PMingLiU",serif;letter-spacing:.16em;color:#e6cf9c}
-.k-entry-brand small{display:block;font:500 clamp(10px,1vw,14px) "Noto Sans TC",sans-serif;letter-spacing:.3em;color:#c8a45c;margin-top:3px}
-.k-entry-live{font-size:clamp(12px,1vw,16px);color:#c7c0b4;letter-spacing:.12em}
-.k-entry-media{display:grid;grid-template-columns:1.45fr 1fr;gap:clamp(10px,1.4vw,20px);min-height:0}
-.k-entry-tile{position:relative;min-height:220px;overflow:hidden;border:1px solid rgba(200,164,92,.45);background:#1d1a17 center/cover no-repeat}
-.k-entry-tile:after{content:"";position:absolute;inset:25% 0 0;background:linear-gradient(transparent,rgba(12,11,10,.9))}
-.k-entry-video{position:relative;min-height:clamp(250px,50vh,620px)}
-.k-entry-video video,.k-entry-video .k-entry-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#1d1a17 center/cover no-repeat}
-.k-entry-video video{z-index:1}
-.k-entry-image{min-height:clamp(250px,50vh,620px)}
-.k-entry-copy{position:absolute;z-index:2;left:clamp(16px,2vw,30px);right:clamp(16px,2vw,30px);bottom:clamp(14px,2vh,26px);text-shadow:0 2px 10px rgba(0,0,0,.75)}
-.k-entry-chip{display:inline-block;padding:4px 11px;border:1px solid #c8a45c;color:#e6cf9c;background:rgba(12,11,10,.55);font-size:clamp(10px,.85vw,14px);letter-spacing:.18em;margin-bottom:9px}
-.k-entry-title{display:block;font:900 clamp(22px,3vw,44px)/1.25 "Noto Serif TC","PMingLiU",serif;letter-spacing:.06em}
-.k-entry-sub{display:block;margin-top:5px;color:#e6cf9c;font-size:clamp(13px,1.15vw,18px)}
-.k-entry-actions{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;text-align:center;padding:0 10px 2px}
-#kiosk-enter{min-height:58px;padding:12px clamp(24px,4vw,54px);border:1px solid #e6cf9c;border-radius:10px;background:#c8a45c;color:#17130c;font:900 clamp(17px,1.5vw,23px) "Noto Sans TC",sans-serif;letter-spacing:.12em;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.35)}
-#kiosk-enter:hover{background:#e6cf9c}
-.k-entry-note{color:#9b9488;font-size:clamp(11px,.9vw,14px)}
-.k-entry-browse{color:#c8a45c;font-size:clamp(12px,1vw,15px);text-underline-offset:4px}
-@media(max-width:680px){#kiosk-entry{padding:14px 10px}.k-entry-card{gap:10px}.k-entry-head{align-items:flex-start;flex-direction:column;gap:2px}.k-entry-brand{font-size:23px}.k-entry-live{font-size:11px}.k-entry-media{grid-template-columns:1fr;grid-template-rows:auto auto;gap:8px}.k-entry-video,.k-entry-image{min-height:clamp(170px,36vh,280px)}.k-entry-title{font-size:21px}.k-entry-sub{font-size:12px}#kiosk-enter{min-height:50px;width:100%;font-size:16px}.k-entry-note{font-size:10px}}
+html.posline-entry-open body>:not(#kiosk-entry){visibility:hidden}
+body.posline-entry-open{overflow:hidden}
+#kiosk-enter{width:min(100%,420px);min-height:64px;padding:16px clamp(16px,5vw,42px);border:1px solid #e6cf9c;border-radius:12px;background:#c8a45c;color:#17130c;font:900 clamp(18px,2vw,28px)/1.25 "Noto Sans TC","Microsoft JhengHei",sans-serif;letter-spacing:.08em;text-align:center;white-space:normal;word-break:keep-all;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none;box-shadow:0 10px 35px rgba(0,0,0,.4);transition:transform .15s ease,background .15s ease}
+#kiosk-enter:hover{background:#e6cf9c;transform:translateY(-2px)}
+#kiosk-enter:focus-visible{outline:3px solid #f1eadc;outline-offset:5px}
+@media(max-width:680px){#kiosk-entry{padding:clamp(16px,6vw,28px)}#kiosk-enter{width:min(100%,420px);min-height:60px;padding:16px clamp(14px,5vw,24px);font-size:clamp(17px,5vw,21px);letter-spacing:.04em}}
 
-</style></head><body>
+</style></head><body><script>if(!/(?:^|[?&])kiosk=1(?:&|$)/.test(location.search)){document.documentElement.classList.add("posline-entry-open");}</script>
 <button id="mb" aria-label="選單" aria-expanded="false"><i></i><i></i><i></i></button><div id="edge"></div><div id="ov"></div>
 <nav id="dr" aria-label="主選單"><div class="logo">無名牛排</div>
 <a class="l" href="#top">首頁</a><a class="l" href="#story">品牌故事</a><a class="l" href="#promo" id="promoNav" hidden>熱銷推薦</a><a class="l" href="store.html?kiosk=1">即時菜單</a><a class="l" href="#menu">店家菜單</a><a class="l" href="#film">影片</a><a class="l" href="#where">位置交通</a><a class="l" href="#hours">營業時間</a><a class="l" href="#parking">停車</a><a class="l" href="#order">外帶說明</a><a class="l" href="#progress">餐點進度</a><a class="l" href="#faq">常見問題</a>
 <a class="btn main" id="orderLink" href="#">外帶點餐</a></nav>
 
-<section id="kiosk-entry" aria-label="無名牛排宣傳入口">
-  <div class="k-entry-card">
-    <header class="k-entry-head"><div class="k-entry-brand">無名牛排<small>南港路一段 57 號・即時資訊</small></div><div class="k-entry-live">店內影片推播　·　人氣菜單　·　即時營業資訊</div></header>
-    <div class="k-entry-media">
-      <article class="k-entry-tile k-entry-video"><video id="entry-promo-video" muted loop playsinline autoplay preload="metadata" data-posline-promo="1" aria-label="無名牛排店內宣傳影片"></video><div class="k-entry-copy"><span class="k-entry-chip" id="entry-video-label">店內影片推播</span><strong class="k-entry-title" id="entry-video-title">現點現做・火候剛好</strong><span class="k-entry-sub">自助點餐　·　平價牛排　·　南港路一段 57 號</span></div></article>
-      <article class="k-entry-tile k-entry-image"><img id="entry-menu-image" alt="無名牛排人氣餐點" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div class="k-entry-copy"><span class="k-entry-chip">即時人氣菜單</span><strong class="k-entry-title" id="entry-menu-name">店內熱銷推薦</strong><span class="k-entry-sub" id="entry-menu-price">POSLINE 菜單同步中</span></div></article>
-    </div>
-    <div class="k-entry-actions"><button id="kiosk-enter" type="button">進入店家全螢幕・開啟通知</button><div class="k-entry-note">按下後會詢問瀏覽器全螢幕與通知權限；未允許通知仍可瀏覽店家頁。</div><a class="k-entry-browse" href="#top">往下瀏覽店家資訊 ↓</a></div>
-  </div>
+<section id="kiosk-entry" aria-label="進入店家頁">
+  <button id="kiosk-enter" type="button">→ 進入店家全螢幕</button>
 </section>
 <header class="sec" id="top"><div class="rankbar" id="rankbar" role="region" aria-label="熱銷排行榜" hidden><div class="rk">熱銷排行<small>BEST SELLERS</small></div><div class="rv"><div class="rt" id="rankTrack"></div></div></div><div class="bg"><div class="sl on"></div><div class="sl"></div><video id="hv" muted loop playsinline autoplay preload="metadata" data-posline-promo="1"></video></div>
 <div class="hero"><div id="badge" class="badge"><span class="dot"></span><span id="badgeText">查詢營業狀態…</span></div>
@@ -854,18 +838,12 @@ if(fv.error)noFilm();
   $k('kiosk-exit').addEventListener('click',function(){window.location.replace(window.location.pathname+window.location.hash);});
   document.addEventListener('fullscreenchange',fsState);document.addEventListener('webkitfullscreenchange',fsState);
   function enterFromGate(){
-    try{var root=document.documentElement,request=root.requestFullscreen||root.webkitRequestFullscreen;if(request){var result=request.call(root);if(result&&result.catch)result.catch(function(){showToast('全螢幕未開啟；請再按一次或使用瀏覽器全螢幕模式');});}else showToast('此瀏覽器未提供全螢幕功能');}catch(e){showToast('全螢幕未開啟；請再按一次或使用瀏覽器全螢幕模式');}
-    if('Notification' in window&&Notification.permission==='default'){try{Promise.resolve(Notification.requestPermission()).then(function(permission){showToast(permission==='granted'?'已開啟營業資訊通知':'未允許通知；仍可繼續瀏覽店家頁');}).catch(function(){showToast('無法開啟通知；仍可繼續瀏覽店家頁');});}catch(e){showToast('無法開啟通知；仍可繼續瀏覽店家頁');}}else if(!('Notification' in window)){showToast('此瀏覽器不支援通知；仍可繼續瀏覽店家頁');}
-    var gate=$k('kiosk-entry');if(gate)gate.hidden=true;var video=$k('entry-promo-video');if(video&&video.pause)video.pause();setTimeout(fsState,300);
+    try{var root=document.documentElement,request=root.requestFullscreen||root.webkitRequestFullscreen;if(request){var result=request.call(root);if(result&&result.catch)result.catch(function(){});}}catch(e){}
+    if('Notification' in window&&Notification.permission==='default'){try{var permissionRequest=Notification.requestPermission();if(permissionRequest&&permissionRequest.catch)permissionRequest.catch(function(){});}catch(e){}}
+    var gate=$k('kiosk-entry');if(gate)gate.hidden=true;document.body.classList.remove('posline-entry-open');document.documentElement.classList.remove('posline-entry-open');setTimeout(fsState,300);
   }
+  document.body.classList.add('posline-entry-open');
   var enterButton=$k('kiosk-enter');if(enterButton)enterButton.addEventListener('click',enterFromGate);
-  var entryImgBase=window.POSLINE_IMG_ROOT,entryVideoTile=document.querySelector('.k-entry-video'),entryMenuTile=document.querySelector('.k-entry-image');
-  if(entryVideoTile)entryVideoTile.style.backgroundImage='url("'+entryImgBase+'img_68a842ba924937d2c3e1cad3f0b38b02.jpg")';
-  if(entryMenuTile)entryMenuTile.style.backgroundImage='url("'+entryImgBase+'img_9a64da8cc79317bc3d64a6fe11fa83b6.jpg")';
-  if($k('entry-menu-image'))$k('entry-menu-image').src=entryImgBase+'img_9a64da8cc79317bc3d64a6fe11fa83b6.jpg';
-  function renderEntryPromo(){var items=sourceItems();if(!items.length)return;var item=items[renderEntryPromo.index++%items.length],image=imgOf(item);if(image)$k('entry-menu-image').src=image;$k('entry-menu-name').textContent=item.name||'人氣菜單';$k('entry-menu-price').textContent=money(priceOf(item));}
-  renderEntryPromo.index=0;renderEntryPromo();setInterval(renderEntryPromo,5000);
-  var promoVideo=$k('entry-promo-video');if(promoVideo){promoVideo.addEventListener('error',function(){promoVideo.style.display='none';$k('entry-video-label').textContent='店內人氣圖片';$k('entry-video-title').textContent='現點現做・熱騰騰上桌';});}
   document.querySelectorAll('video[data-posline-promo]').forEach(function(v){v.src=window.POSLINE_MEDIA_ROOT+'promo_16x9.mp4';});
   $k('kiosk-prev').addEventListener('click',function(){go(active-1,true);});$k('kiosk-next').addEventListener('click',function(){go(active+1,true);});
   document.addEventListener('keydown',function(e){if(e.key==='ArrowRight'){go(active+1,true);}else if(e.key==='ArrowLeft'){go(active-1,true);}else if(e.key==='f'||e.key==='F'){toggleFullscreen();}});
