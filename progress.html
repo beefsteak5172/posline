@@ -3169,7 +3169,7 @@ function presentPending(sendSystem){
   const msg=x.table?('桌 '+x.table+' 請取餐並買單。本店不收服務費，用完餐請幫忙回收餐具'):'您的餐點好了，請來取餐';
   const ref=x.table?('訂單 '+x.no):('取餐號 '+pickupNo);
   if(sendSystem&&!x.notified){
-    try{if(canN()&&Notification.permission==='granted'){new Notification('🍽️ 餐點好了',{body:msg+'\n'+ref,tag:'pickup-'+x.no});x.notified=true;pendingSave(a)}}catch(e){}
+    try{if(canN()&&Notification.permission==='granted'){new Notification('🍽️ 餐點好了',{body:msg+'\n'+ref,tag:'done-'+x.no,renotify:false});x.notified=true;pendingSave(a)}}catch(e){}
   }
   pendingToast();
   if(!ringing){ringing=true;startRing()}
