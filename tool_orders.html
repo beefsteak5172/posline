@@ -470,6 +470,8 @@
     // 確認沒問題才按這個。這步刻意不自動化，是防止有人不用真的付款、
     // 單靠畫面上看得到的取餐號/電話/金額就讓系統自動出餐的最後把關。
     async function confirmPaymentReport(rowNumber) {
+        rowNumber = strictRowNumber(rowNumber);
+        if (rowNumber === null) { showNotice('❌ 無效的資料列編號', 'err'); return; }
         if (!confirm('確定已經去銀行核對過、錢真的到帳了嗎？\n這個動作會把對應訂單標記為「已匯款」。')) return;
         try {
             const url = `${WEB_APP_URL}?action=confirmPaymentReport&password=${encodeURIComponent(adminPassword)}&rowNumber=${rowNumber}&operator=${encodeURIComponent(INJECTED_OPERATOR)}`;
@@ -586,21 +588,21 @@
                         </tr>
                     </thead>
                     <tbody>
-                        ${reports.map(r => `
+                        ${reports.map(r => { const rowNumber = strictRowNumber(r.rowNumber); return `
                             <tr style="border-top:1px solid var(--border);">
                                 <td style="padding:10px;">${escapeHtml(r.reportedAt)}</td>
                                 <td style="padding:10px;font-weight:900;">${escapeHtml(String(r.takeNumber))}</td>
                                 <td style="padding:10px;">${escapeHtml(String(r.phoneLast3))}</td>
-                                <td style="padding:10px;font-weight:700;color:var(--primary);">$${r.reportedAmount}</td>
+                                <td style="padding:10px;font-weight:700;color:var(--primary);">$${displayAmount(r.reportedAmount)}</td>
                                 <td style="padding:10px;color:var(--gray);font-weight:900;">${escapeHtml(String(r.bankLast3 || '-'))}</td>
                                 <td style="padding:10px;">${escapeHtml(r.matchedCustomerName || '-')}</td>
                                 <td style="padding:10px;font-size:11px;color:var(--gray);">${escapeHtml(r.matchedOrderNumber || '-')}</td>
                                 <td style="padding:10px;">
                                     ${r.confirmed
                                         ? `<span style="color:#166534;font-weight:700;font-size:12px;">✅ ${escapeHtml(r.confirmed)}</span>`
-                                        : `<button onclick="confirmPaymentReport(${r.rowNumber})" style="padding:6px 14px;border:none;border-radius:8px;background:var(--success);color:#fff;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;">✅ 確認收款</button>`}
+                                        : rowNumber === null ? '<span>無效資料</span>' : `<button onclick="confirmPaymentReport(${rowNumber})" style="padding:6px 14px;border:none;border-radius:8px;background:var(--success);color:#fff;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;">✅ 確認收款</button>`}
                                 </td>
-                            </tr>`).join('')}
+                            </tr>`; }).join('')}
                     </tbody>
                 </table>
                 </div>`;
@@ -682,6 +684,7 @@
         };
 
         grid.innerHTML = filtered.map(r => {
+            const rowNumber = strictRowNumber(r.rowNumber);
             const meta = statusMeta[r.status] || { cls: 'pending', label: r.status };
             return `
             <div class="order-card status-${meta.cls}">
@@ -696,18 +699,20 @@
                     📞 ${escapeHtml(r.customerPhone)}<br>
                     💬 LINE：${escapeHtml(r.lineDisplayName || '未知')}
                 </div>
-                <div class="order-total">到帳 $${r.amount}</div>
+                <div class="order-total">到帳 $${displayAmount(r.amount)}</div>
                 ${r.adminNote ? `<div class="admin-note" style="color:#475569;background:#f1f5f9;">📝 ${escapeHtml(r.adminNote)}</div>` : ''}
-                ${r.status === '待確認' ? `
+                ${r.status === '待確認' && rowNumber !== null ? `
                 <div class="order-actions" style="grid-template-columns:1fr 1fr;">
-                    <button class="action-btn btn-cancel" onclick="rejectTopup(${r.rowNumber})">✕ 駁回</button>
-                    <button class="action-btn btn-done" onclick="confirmTopup(${r.rowNumber})">✅ 確認入帳</button>
+                    <button class="action-btn btn-cancel" onclick="rejectTopup(${rowNumber})">✕ 駁回</button>
+                    <button class="action-btn btn-done" onclick="confirmTopup(${rowNumber})">✅ 確認入帳</button>
                 </div>` : ''}
             </div>`;
         }).join('');
     }
 
     async function confirmTopup(rowNumber) {
+        rowNumber = strictRowNumber(rowNumber);
+        if (rowNumber === null) { showNotice('❌ 無效的資料列編號', 'err'); return; }
         if (!confirm('確認已經核對過匯款截圖，要讓這筆儲值入帳嗎？')) return;
         try {
             const url = `${WEB_APP_URL}?action=confirmTopupRequest&password=${encodeURIComponent(adminPassword)}&rowNumber=${rowNumber}&approve=true&operator=${encodeURIComponent(INJECTED_OPERATOR)}`;
@@ -725,6 +730,8 @@
     }
 
     function rejectTopup(rowNumber) {
+        rowNumber = strictRowNumber(rowNumber);
+        if (rowNumber === null) { showNotice('❌ 無效的資料列編號', 'err'); return; }
         if (!confirm('確定要駁回這筆儲值申請嗎？（例如客人根本沒匯款、或截圖對不上）')) return;
         (async () => {
             try {
@@ -813,7 +820,7 @@
                 <span style="font-size:12px;">（已完成/已取消的訂單不會出現在這裡）</span>
             </p>`;
         } else {
-            const totalAmount = orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+            const totalAmount = orders.reduce((sum, o) => sum + (strictAmount(o.total) || 0), 0);
             const aggregated = aggregateItemsAcrossOrders(orders);
 
             const summaryHtml = `
@@ -822,7 +829,7 @@
                     <div class="to-items">
                         ${aggregated.map(a => `${escapeHtml(a.key)} <b>x${a.qty}</b>`).join('<br>')}
                     </div>
-                    <div class="to-total">合計 $${totalAmount}</div>
+                    <div class="to-total">合計 $${displayAmount(totalAmount)}</div>
                 </div>
             `;
 
@@ -833,7 +840,7 @@
                         <span>${escapeHtml(o.orderNumber)}</span>
                     </div>
                     <div class="to-items">${escapeHtml(o.items)}</div>
-                    <div class="to-total">$${o.total}</div>
+                    <div class="to-total">$${displayAmount(o.total)}</div>
                     ${o.orderNotes ? `<div class="to-note">📝 ${escapeHtml(o.orderNotes)}</div>` : ''}
                 </div>
             `).join('');
@@ -913,6 +920,7 @@
         const isSimpleView = currentFilter === '進行中';
 
         grid.innerHTML = filtered.map(o => {
+            const rowNumber = strictRowNumber(o.rowNumber);
             const cls = statusToClass(o.status);
 
             // ★「進行中」標籤用簡化版卡片：只顯示取餐號、取餐時間、餐點內容、價錢、四個狀態按鈕，
@@ -930,13 +938,13 @@
                         🕐 取餐：${escapeHtml(o.pickupDate)} ${escapeHtml(o.pickupTime)}
                     </div>
                     <div class="order-items">${escapeHtml(o.items)}</div>
-                    <div class="order-total">$${o.total}</div>
-                    <div class="order-actions">
-                        <button class="action-btn btn-unpaid ${o.status==='未匯款'?'active':''}" onclick="updateStatus(${o.rowNumber},'未匯款')">未匯款</button>
-                        <button class="action-btn btn-paid ${o.status==='已匯款'?'active':''}" onclick="updateStatus(${o.rowNumber},'已匯款')">已匯款</button>
-                        <button class="action-btn btn-preparing ${o.status==='準備中'?'active':''}" onclick="updateStatus(${o.rowNumber},'準備中')">準備中</button>
-                        <button class="action-btn btn-done" onclick="updateStatus(${o.rowNumber},'已完成')">已完成</button>
-                    </div>
+                    <div class="order-total">$${displayAmount(o.total)}</div>
+                    ${rowNumber === null ? '<div class="error-text">無效資料列，無法操作</div>' : `<div class="order-actions">
+                        <button class="action-btn btn-unpaid ${o.status==='未匯款'?'active':''}" onclick="updateStatus(${rowNumber},'未匯款')">未匯款</button>
+                        <button class="action-btn btn-paid ${o.status==='已匯款'?'active':''}" onclick="updateStatus(${rowNumber},'已匯款')">已匯款</button>
+                        <button class="action-btn btn-preparing ${o.status==='準備中'?'active':''}" onclick="updateStatus(${rowNumber},'準備中')">準備中</button>
+                        <button class="action-btn btn-done" onclick="updateStatus(${rowNumber},'已完成')">已完成</button>
+                    </div>`}
                 </div>`;
             }
 
@@ -959,16 +967,16 @@
                     🕐 取餐：${escapeHtml(o.pickupDate)} ${escapeHtml(o.pickupTime)}
                 </div>
                 <div class="order-items">${escapeHtml(o.items)}</div>
-                <div class="order-total">$${o.total}</div>
+                <div class="order-total">$${displayAmount(o.total)}</div>
                 ${o.adminNote ? `<div class="admin-note">⚠️ ${escapeHtml(o.adminNote)}</div>` : ''}
                 ${o.orderNotes ? `<div class="admin-note" style="color:#475569;background:#f1f5f9;">📝 ${escapeHtml(o.orderNotes)}</div>` : ''}
-                <div class="order-actions">
-                    <button class="action-btn btn-unpaid ${o.status==='未匯款'?'active':''} ${o.status==='已完成'||o.status==='已取消'?'disabled':''}" onclick="updateStatus(${o.rowNumber},'未匯款')">未匯款</button>
-                    <button class="action-btn btn-paid ${o.status==='已匯款'?'active':''} ${o.status==='已完成'||o.status==='已取消'?'disabled':''}" onclick="updateStatus(${o.rowNumber},'已匯款')">已匯款</button>
-                    <button class="action-btn btn-preparing ${o.status==='準備中'?'active':''} ${o.status==='已完成'||o.status==='已取消'?'disabled':''}" onclick="updateStatus(${o.rowNumber},'準備中')">準備中</button>
-                    <button class="action-btn btn-done ${o.status==='已完成'?'active':''}" onclick="updateStatus(${o.rowNumber},'已完成')">已完成</button>
-                    ${o.status !== '已完成' && o.status !== '已取消' ? `<button class="action-btn btn-cancel" onclick="cancelOrder(${o.rowNumber})">✕ 取消</button>` : ''}
-                </div>
+${rowNumber === null ? '<div class="error-text">無效資料列，無法操作</div>' : `<div class="order-actions">
+                    <button class="action-btn btn-unpaid ${o.status==='未匯款'?'active':''} ${o.status==='已完成'||o.status==='已取消'?'disabled':''}" onclick="updateStatus(${rowNumber},'未匯款')">未匯款</button>
+                    <button class="action-btn btn-paid ${o.status==='已匯款'?'active':''} ${o.status==='已完成'||o.status==='已取消'?'disabled':''}" onclick="updateStatus(${rowNumber},'已匯款')">已匯款</button>
+                    <button class="action-btn btn-preparing ${o.status==='準備中'?'active':''} ${o.status==='已完成'||o.status==='已取消'?'disabled':''}" onclick="updateStatus(${rowNumber},'準備中')">準備中</button>
+                    <button class="action-btn btn-done ${o.status==='已完成'?'active':''}" onclick="updateStatus(${rowNumber},'已完成')">已完成</button>
+                    ${o.status !== '已完成' && o.status !== '已取消' ? `<button class="action-btn btn-cancel" onclick="cancelOrder(${rowNumber})">✕ 取消</button>` : ''}
+                </div>`}
             </div>`;
         }).join('');
     }
@@ -983,6 +991,8 @@
     }
 
     async function updateStatus(rowNumber, status) {
+        rowNumber = strictRowNumber(rowNumber);
+        if (rowNumber === null) { showNotice('❌ 無效的資料列編號', 'err'); return; }
         try {
             let url = `${WEB_APP_URL}?action=updateOrderStatus&password=${encodeURIComponent(adminPassword)}&rowNumber=${rowNumber}&status=${encodeURIComponent(status)}&operator=${encodeURIComponent(INJECTED_OPERATOR)}`;
             const resp = await fetch(url);
@@ -1001,6 +1011,25 @@
     function cancelOrder(rowNumber) {
         if (!confirm('確定要取消這筆訂單嗎？')) return;
         updateStatus(rowNumber, '已取消');
+    }
+
+    function strictRowNumber(value) {
+        if (typeof value === 'number') return Number.isSafeInteger(value) && value > 0 ? value : null;
+        if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return null;
+        const n = Number(value);
+        return Number.isSafeInteger(n) ? n : null;
+    }
+
+    function strictAmount(value) {
+        if (typeof value === 'number') return Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER ? value : null;
+        if (typeof value !== 'string' || !/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(value.trim())) return null;
+        const n = Number(value);
+        return Number.isFinite(n) && n <= Number.MAX_SAFE_INTEGER ? n : null;
+    }
+
+    function displayAmount(value) {
+        const n = strictAmount(value);
+        return n === null ? '—' : n.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
     }
 
     function escapeHtml(str) {
