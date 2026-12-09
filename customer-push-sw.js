@@ -1,7 +1,7 @@
-/* 訂單看板推播 service worker — 版本 2026-12-04-v22-clean（店家看板＋客人共用）
- * 放在看板頁／進度頁同一個資料夾（board-push-sw.js 與 customer-push-sw.js 內容相同，兩個檔名都要放）。
+/* 顧客餐點完成推播 service worker — 版本 2026-12-09-v23-any-page
+ * 與客人頁放在同一個網站資料夾；店家看板使用獨立的 board-push-sw.js。
  * 不載入 Firebase SDK：後端（LineAll.gs）送的是「純資料」推播，這裡收到 push 事件後自己顯示通知。
- * v22：整理成「只有一個 push 處理、一個 notificationclick 處理」。 */
+ * v23：顧客推播不再因其他網站分頁在前景而略過系統通知。 */
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 
@@ -24,17 +24,14 @@ self.addEventListener('push', function (e) {
     data: { url: d.url || '' }
   };
 
-  // 客人推播（kind=cust）：客人的頁面正開著且在前景時，頁面自己會響鈴，這裡不再重複跳通知
+  // 客人推播（kind=cust）：不論目前前景是哪個同站頁面，都顯示系統通知。
+  // store/kiosk 等頁面沒有訂單輪詢；若因任一分頁在前景就跳過，客人會漏掉通知。
   if (d.kind === 'cust') {
     title = d.title || '🍽️ 餐點好了';
     opts.body = d.body || '餐點好了';
     opts.tag = d.tag || 'cust';
-    e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
-      for (var i = 0; i < list.length; i++) {
-        if (list[i].visibilityState === 'visible' && list[i].focused) return;
-      }
-      return self.registration.showNotification(title, opts);
-    }));
+    opts.renotify = false;
+    e.waitUntil(self.registration.showNotification(title, opts));
     return;
   }
 
