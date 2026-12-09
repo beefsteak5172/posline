@@ -27,6 +27,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 .tb:active{transform:scale(.97)}
 .tb.danger{border-color:#7a3a30;color:var(--bad)}
 /* kpi */
+.filters{flex:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.filter{min-height:38px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--pan);color:var(--mut);font-weight:800}.filter.on{background:var(--gold);border-color:var(--gold);color:#17130c}.filter small{font-weight:500;margin-left:4px}
 .kpis{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .kpi{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .kpi span{display:block;font-size:13px;color:var(--mut);letter-spacing:.1em}
@@ -77,7 +78,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 </style></head><body>
 <div id="app">
   <div class="top">
-    <div class="brand">無名牛排<small>總看板・CONTROL</small></div>
+    <div class="brand">無名牛排<small>核對總覽・CONTROL</small></div>
     <span class="pill" id="pStore"><i class="dot"></i><span>營業狀態…</span></span>
     <button class="pill" id="pOrder" type="button" aria-label="切換 LINE 點餐開關"><i class="dot"></i><span>LINE 點餐…</span></button>
     <span class="pill" id="pSlot" hidden></span>
@@ -86,6 +87,12 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
     <button class="tb" id="bSound" type="button">🔔 提示音：開</button>
     <button class="tb" id="bFs" type="button">⛶ 全螢幕</button>
     <button class="tb danger" id="bOut" type="button">登出</button>
+  </div>
+  <div class="filters" id="typeFilters" aria-label="訂單類型篩選">
+    <button class="filter on" data-type-filter="all">全部</button>
+    <button class="filter" data-type-filter="dine">內用</button>
+    <button class="filter" data-type-filter="pickup">外帶</button>
+    <button class="filter" data-type-filter="delivery">外送</button>
   </div>
   <div class="kpis">
     <div class="kpi hot"><span>待驗證</span><b id="kHold">0</b></div>
@@ -113,7 +120,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 var GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
 var KN='kb_key';                       // 與廚房看板共用 sessionStorage 欄位格式
 var $=function(id){return document.getElementById(id)};
-var KEY='',orders=[],ordering=null,hours=null,slot=null,known=null,soundOn=true,ac=null,busy={},tOrders=null,tMeta=null,lastOk=0,tIdle=null,lastTouchWrite=0;
+var KEY='',orders=[],ordering=null,hours=null,slot=null,known=null,soundOn=true,ac=null,busy={},tOrders=null,tMeta=null,lastOk=0,tIdle=null,lastTouchWrite=0,typeFilter='all';
 var SESSION_MS=8*60*60*1000;
 function clearKeySession(){try{sessionStorage.removeItem(KN)}catch(e){}try{localStorage.removeItem(KN)}catch(e){}KEY='';clearTimeout(tIdle)}
 function readKeySession(){try{localStorage.removeItem(KN)}catch(e){}try{var x=JSON.parse(sessionStorage.getItem(KN)||'null');if(!x||typeof x.key!=='string'||!x.key||!Number.isFinite(x.lastActivity)||Date.now()-x.lastActivity<0||Date.now()-x.lastActivity>=SESSION_MS){sessionStorage.removeItem(KN);return ''}return x.key}catch(e){try{sessionStorage.removeItem(KN)}catch(x){}return ''}}
@@ -194,7 +201,7 @@ function card(o,c){
   return h+'</div>'}
 function render(){
   var g={hold:[],wait:[],prep:[],done:[]},today=nowTpe().ymd,sum=0;
-  orders.slice().sort(function(a,b){return Date.parse(a.createdAt)-Date.parse(b.createdAt)}).forEach(function(o){var c=cls(o);if(!c)return;
+  orders.slice().sort(function(a,b){return Date.parse(a.createdAt)-Date.parse(b.createdAt)}).filter(function(o){return typeFilter==='all'||typeOf(o)===typeFilter}).forEach(function(o){var c=cls(o);if(!c)return;
     if(c==='done'){if(ymdTpe(Date.parse(o.createdAt))!==today)return;g.done.push(o)}else g[c].push(o);
     if(c!=='hold'&&ymdTpe(Date.parse(o.createdAt))===today)sum+=Number(o.total)||0});
   g.done.reverse();
@@ -204,6 +211,12 @@ function render(){
   $('kDone').textContent=g.done.length;$('kSum').textContent=money(sum);
   $('upd').textContent='訂單每 8 秒更新・最近更新 '+new Date(lastOk||Date.now()).toLocaleTimeString('zh-TW',{hour12:false})}
 /* ---------- 操作 ---------- */
+document.getElementById('typeFilters').addEventListener('click',function(e){
+  var b=e.target.closest('[data-type-filter]');if(!b)return;
+  typeFilter=b.dataset.typeFilter||'all';
+  document.querySelectorAll('[data-type-filter]').forEach(function(x){x.classList.toggle('on',x===b)});
+  render();
+});
 document.addEventListener('click',function(e){
   var s=e.target.closest('[data-set]');
   if(s){var no=s.dataset.no,st=s.dataset.set;if(busy[no])return;busy[no]=1;render();
