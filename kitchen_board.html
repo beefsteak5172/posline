@@ -38,6 +38,7 @@ header .sp{flex:1}.hb{background:#292524;color:#fff;padding:10px 16px;border-rad
 #login input{width:100%;padding:11px;border:1px solid #d6d3d1;border-radius:8px;margin:14px 0;font:inherit}
 #login button{width:100%;padding:12px;border-radius:10px;background:var(--pri);color:#fff;font-weight:800}
 #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:99}
+.typeFilters{display:flex;gap:8px;flex-wrap:wrap;max-width:1400px;margin:12px auto 0;padding:0 18px}.typeFilter{padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:#fff;color:#57534e;font-weight:800}.typeFilter.on{background:#2563eb;color:#fff;border-color:#2563eb}
 .tabs{display:flex;gap:10px;padding:14px 18px 0;max-width:1400px;margin:0 auto}.tab{flex:1;padding:14px;border-radius:12px;font-weight:800;font-size:19px;background:#e7e5e4;color:#44403c}.tab span{margin-left:8px;background:rgba(0,0,0,.15);padding:2px 10px;border-radius:99px}.tab.on[data-tab=new]{background:var(--new);color:#fff}.tab.on[data-tab=finished]{background:var(--pri);color:#fff}.tab.on[data-tab=done]{background:var(--ok);color:#fff}.wrap{max-width:1400px;margin:0 auto;padding:14px 18px}
 #lst{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:12px}.card{margin-bottom:0}.pn{display:inline-block;vertical-align:middle;margin-left:8px;padding:4px 9px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:14px;font-weight:800;white-space:nowrap}@media(max-width:640px){#lst{grid-template-columns:1fr!important}.tab{font-size:16px;padding:12px 6px}}
 /* 報表 */
@@ -65,6 +66,7 @@ table.rp tr.sel td{background:#eff6ff}
 <div id="board" style="display:none">
 <header><h1>訂單看板</h1><span class="m" id="upd"></span><span class="hold" id="hold" style="display:none"></span><span class="sp"></span>
 <button class="hb on" id="snd">提示音 開</button><button class="hb" id="pushBtn">推播通知</button><button class="hb" id="pushTest" style="display:none">測試推播</button><button class="hb" id="cfg">顯示設定</button><button class="hb" id="fsb">全螢幕</button><button class="hb" id="ref">重新整理</button><button class="hb" id="out">登出</button></header>
+<div class="typeFilters" id="typeFilters" aria-label="訂單類型篩選"><button class="typeFilter on" data-type-filter="all">全部</button><button class="typeFilter" data-type-filter="dine">內用</button><button class="typeFilter" data-type-filter="pickup">外帶</button><button class="typeFilter" data-type-filter="delivery">外送</button></div>
 <nav class="tabs"><button class="tab on" data-tab="new">新進單 <span id="cn">0</span></button><button class="tab" data-tab="finished">已完成 <span id="cf">0</span></button><button class="tab" data-tab="done">已完成報表 <span id="cd">0</span></button></nav>
 <div class="wrap"><div id="historyTools" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px">
   <label>檢視
@@ -92,9 +94,9 @@ table.rp tr.sel td{background:#eff6ff}
 <div id="toast"></div>
 <script>
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
-const BVER='2026-12-04-v28-cndate';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
+const BVER='2026-12-09-v29-type-filter';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
-let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null,tIdle=null,lastTouchWrite=0;
+let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null,tIdle=null,lastTouchWrite=0,typeFilter='all';
 const SESSION_MS=8*60*60*1000;
 function clearKeySession(){try{sessionStorage.removeItem(KN)}catch(e){}try{localStorage.removeItem(KN)}catch(e){}KEY='';clearTimeout(tIdle)}
 function readKeySession(){try{localStorage.removeItem(KN)}catch(e){}try{const x=JSON.parse(sessionStorage.getItem(KN)||'null');if(!x||typeof x.key!=='string'||!x.key||!Number.isFinite(x.lastActivity)||Date.now()-x.lastActivity<0||Date.now()-x.lastActivity>=SESSION_MS){sessionStorage.removeItem(KN);return ''}return x.key}catch(e){try{sessionStorage.removeItem(KN)}catch(x){}return ''}}
@@ -117,16 +119,19 @@ function parseDMY(s){s=String(s).trim();let m=s.match(/^(\d{4})\s*年\s*(\d{1,2}
   const t=new Date(y,mo-1,d);
   if(t.getFullYear()!==y||t.getMonth()!==mo-1||t.getDate()!==d)return'';return y+'-'+pad2(mo)+'-'+pad2(d)}
 function addDays(iso,n){const p=iso.split('-').map(Number),d=new Date(p[0],p[1]-1,p[2]+n);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+const typeOf=o=>o.orderType||(o.table?'dine':'pickup');
+const typeLabel=o=>typeOf(o)==='dine'?'內用':typeOf(o)==='delivery'?'外送':'外帶';
+const typeMatch=o=>typeFilter==='all'||typeOf(o)===typeFilter;
 const isFinO=o=>o.kitchen==='COMPLETE'||o.kitchen==='DONE';
 const byNew=(a,b)=>String(b.createdAt).localeCompare(String(a.createdAt));
 const fmtCN=iso=>(+iso.slice(0,4))+'年'+(+iso.slice(5,7))+'月'+(+iso.slice(8,10))+'日';
 function markRg(){const td=todayLocal(),y=addDays(td,-1);
   const k=!rangeOn()?'':(rangeFrom===td&&rangeTo===td)?'today':(rangeFrom===y&&rangeTo===y)?'yday':(rangeFrom===addDays(td,-6)&&rangeTo===td)?'w7':(rangeFrom===td.slice(0,8)+'01'&&rangeTo===td)?'month':'';
   document.querySelectorAll('[data-rg]').forEach(b=>b.classList.toggle('on',b.dataset.rg===k))}
-function actList(){return orders.filter(o=>o.status!=='HOLD'&&!isFinO(o)).sort(byNew)}
+function actList(){return orders.filter(o=>typeMatch(o)&&o.status!=='HOLD'&&!isFinO(o)).sort(byNew)}
 function finList(){
-  if(rangeOn())return rangeOrders.filter(o=>{const d=oDate(o);return d>=rangeFrom&&d<=rangeTo}).sort(byNew);
-  return orders.filter(o=>o.status!=='HOLD'&&isFinO(o)).sort(byNew)}
+  if(rangeOn())return rangeOrders.filter(o=>typeMatch(o)&&(()=>{const d=oDate(o);return d>=rangeFrom&&d<=rangeTo})()).sort(byNew);
+  return orders.filter(o=>typeMatch(o)&&o.status!=='HOLD'&&isFinO(o)).sort(byNew)}
 const pool=no=>orders.find(o=>o.orderNo===no)||rangeOrders.find(o=>o.orderNo===no);
 function todayLocal(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 $('historyDate').value=todayLocal();
@@ -151,7 +156,7 @@ function agg(list){const a={n:0,sub:0,tax:0,tot:0,cost:0,profit:0};
   list.forEach(o=>{a.n++;a.sub+=oSub(o);a.tax+=oTax(o);a.tot+=oTotal(o);a.cost+=oCost(o)});a.profit=a.sub-a.cost;return a}
 function viewRows(){const d=$('historyDate').value,p=$('historyPeriod').value;if(!d)return[];
   const k=p==='day'?10:p==='month'?7:4,t=d.slice(0,k);
-  return hist.filter(o=>oDate(o).slice(0,k)===t).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))}
+  return hist.filter(o=>typeMatch(o)&&oDate(o).slice(0,k)===t).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))}
 const pickNo=o=>String(o.orderNo||'').split('-').pop();
 const itemText=o=>(o.lines||[]).map(l=>l.name+' ×'+l.qty+(l.detail&&l.detail.length?'（'+l.detail.join('、')+'）':'')).join('；');
 const stText=o=>o.kitchen==='DONE'?'已通知客人':'已完成（未通知）';
@@ -162,10 +167,10 @@ function sumCard(title,a){
 function renderReport(){
   const d=$('historyDate').value,p=$('historyPeriod').value,rows=viewRows(),tot=agg(rows);
   if(!d){$('report').innerHTML='<div class="empty">請選擇日期</div>';return}
-  const day=agg(hist.filter(o=>oDate(o)===d)),mon=agg(hist.filter(o=>oDate(o).slice(0,7)===d.slice(0,7))),yr=agg(hist);
+  const day=agg(hist.filter(o=>typeMatch(o)&&oDate(o)===d)),mon=agg(hist.filter(o=>typeMatch(o)&&oDate(o).slice(0,7)===d.slice(0,7))),yr=agg(hist.filter(typeMatch));
   let h=`<div class="sum">${sumCard('當日 '+d,day)}${sumCard('當月 '+d.slice(0,7),mon)}${sumCard('當年 '+d.slice(0,4),yr)}</div>`;
   if(p==='year'){
-    let mh='';for(let m=1;m<=12;m++){const k=d.slice(0,4)+'-'+String(m).padStart(2,'0'),a=agg(hist.filter(o=>oDate(o).slice(0,7)===k));
+    let mh='';for(let m=1;m<=12;m++){const k=d.slice(0,4)+'-'+String(m).padStart(2,'0'),a=agg(hist.filter(o=>typeMatch(o)&&oDate(o).slice(0,7)===k));
       mh+=`<tr><td>${k}</td><td class="n">${a.n}</td><td class="n">${fm(a.sub)}</td><td class="n">${fm(a.tax)}</td><td class="n">${fm(a.tot)}</td><td class="n">${fm(a.cost)}</td><td class="n">${fm(a.profit)}</td></tr>`}
     h+=`<h3 class="rp-h">${d.slice(0,4)} 年各月總計</h3><div class="tw"><table class="rp"><thead><tr><th>月份</th><th class="n">訂單數</th><th class="n">未稅</th><th class="n">稅額</th><th class="n">含稅</th><th class="n">成本</th><th class="n">毛利</th></tr></thead><tbody>${mh}</tbody>
     <tfoot><tr><td>全年</td><td class="n">${yr.n}</td><td class="n">${fm(yr.sub)}</td><td class="n">${fm(yr.tax)}</td><td class="n">${fm(yr.tot)}</td><td class="n">${fm(yr.cost)}</td><td class="n">${fm(yr.profit)}</td></tr></tfoot></table></div>`}
@@ -271,7 +276,7 @@ function openCfg(){
 }
 function render(){
   const isDone=tab==='done',isFin=tab==='finished';   // done＝已完成報表；finished＝已完成（最近 24 小時，或所選日期區間的單）
-  const holds=orders.filter(o=>o.status==='HOLD'&&Date.now()-Date.parse(o.createdAt)<=(o.orderType&&o.orderType!=='dine'?30:15)*60000).length;
+  const holds=orders.filter(o=>typeMatch(o)&&o.status==='HOLD'&&Date.now()-Date.parse(o.createdAt)<=(o.orderType&&o.orderType!=='dine'?30:15)*60000).length;
   $('hold').style.display=tab==='new'&&holds?'':'none';$('hold').textContent='待驗證 '+holds;
   $('historyTools').style.display=isDone?'flex':'none';
   $('report').style.display=isDone?'block':'none';
@@ -446,6 +451,12 @@ function openHandover(no){
   g('hvOk').onclick=()=>go('handover_line_order',{result:'OK'},r=>r.alreadyHanded?'這張單之前已交接過':('已交接'+(r.warn?'（'+r.warn+'）':'')));
   g('hvHold').onclick=()=>{if(!confirm('確定暫不放行？（已聯絡客人再按確定）'))return;go('handover_line_order',{result:'HOLD'},()=>'已記錄：暫不放行')};
 }
+document.getElementById('typeFilters').addEventListener('click',e=>{
+  const b=e.target.closest('[data-type-filter]');if(!b)return;
+  typeFilter=b.dataset.typeFilter||'all';
+  document.querySelectorAll('[data-type-filter]').forEach(x=>x.classList.toggle('on',x===b));
+  batchSel.clear();selSet.clear();render();
+});
 document.addEventListener('click',e=>{
   const hv=e.target.closest('[data-hand]');if(hv){openHandover(hv.dataset.hand);return}
   const ba=e.target.closest('[data-bact]');if(ba){batchRun(ba.dataset.bact);return}
