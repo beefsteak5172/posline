@@ -2458,7 +2458,12 @@ async function init(){
     await liff.init({liffId:LIFF_ID});
     liffReady=true;POSLINE_LIFF_READY=true;
     const inLiff=!!(liff.isInClient&&liff.isInClient());
-    if(POSLINE_STANDALONE_PROGRESS){await poslineStartStandaloneProgress(liffReady);return}
+    // 聊天室按鈕若直接開 progress.html，先轉到 LIFF 正式入口，避免落入要求回聊天室的畫面。
+    if(POSLINE_STANDALONE_PROGRESS){
+      const canonical='https://liff.line.me/'+LIFF_ID+'?go=progress';
+      if(!inLiff&&location.href!==canonical){location.replace(canonical);return}
+      await poslineStartStandaloneProgress(liffReady);return
+    }
     // 支援 LINE 內建瀏覽器及桌機／手機外部瀏覽器；外部瀏覽器先完成 LINE 登入。
     const loggedIn=!!(liff.isLoggedIn&&liff.isLoggedIn());
     if(!inLiff&&!DEMO&&!loggedIn){
