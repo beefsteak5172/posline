@@ -21,3 +21,14 @@ body.posline-shell-body{padding-left:var(--posline-nav-w)!important}
  html.posline-nav-open #posline-nav-overlay{display:block}
 }
 @media(min-width:801px){#posline-nav-toggle{display:none!important}}
+
+/* 桌面／Chrome Kiosk：左側選單閒置後自動收合，滑到左邊窄條即展開 */
+@media(min-width:801px){
+ html.posline-nav-collapsed body.posline-shell-body{padding-left:28px!important}
+ html.posline-nav-collapsed #posline-nav{width:28px;padding-left:3px;padding-right:3px;overflow:hidden;transition:width .2s ease,padding .2s ease}
+ html.posline-nav-collapsed #posline-nav:hover{width:var(--posline-nav-w);padding-left:18px;padding-right:18px;overflow:auto}
+ html.posline-nav-collapsed #posline-nav>*{opacity:0;visibility:hidden;transition:opacity .12s ease}
+ html.posline-nav-collapsed #posline-nav:hover>*{opacity:1;visibility:visible}
+ html.posline-nav-collapsed #posline-nav:before{content:'P';position:absolute;top:28px;left:0;width:28px;text-align:center;color:var(--posline-nav-gold);font-weight:900;font-size:16px;opacity:1;visibility:visible}
+ html.posline-nav-collapsed #posline-nav:hover:before{opacity:0;visibility:hidden}
+}
