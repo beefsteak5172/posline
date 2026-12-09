@@ -2384,7 +2384,7 @@ img{-webkit-user-drag:none;user-drag:none}
     var a=document.getElementById('app');
     if(!a || !/載入中/.test(a.textContent||'')) return;
     a.innerHTML='<div style="max-width:520px;margin:0 auto;padding:42px 22px;text-align:center;font-family:system-ui,Microsoft JhengHei,sans-serif;line-height:1.8;color:#292524"><h2 style="margin:0 0 12px">餐點進度</h2><p>LINE 登入頁沒有正常回應，請按下面按鈕重新開啟。</p><a href="https://liff.line.me/2012867473-jhWyt7sy?go=progress" style="display:block;background:#078f44;color:#fff;text-decoration:none;border-radius:12px;padding:13px 16px;font-weight:800;margin:14px 0">重新從 LINE 開啟餐點進度</a><a href="https://beefsteak5172.github.io/posline/index.html" style="color:#078f44">回到點餐首頁</a><p style="font-size:12px;color:#78716c;margin-top:22px">若仍無法開啟，請先關閉目前頁面，再從 LINE 聊天室重新點選。</p></div>';
-  },5000);
+  },2000);
 })();
 </script>
 <div id="toast"></div>
@@ -2495,6 +2495,11 @@ async function init(){
 }
 
 const POSLINE_STANDALONE_PROGRESS = /(?:^|\/)progress\.html$/i.test(location.pathname) || GPROGRESS;
+// 直接從 GitHub／瀏覽器開 progress.html 時，先進入 LIFF 取得 LINE 登入身分。
+// 不在頁面停留並顯示「未取得 LINE 登入資訊」，也不需要客人自行找按鈕。
+if(/(?:^|\/)progress\.html$/i.test(location.pathname) && location.hostname!=='liff.line.me'){
+  try{location.replace('https://liff.line.me/'+LIFF_ID+'?go=progress')}catch(e){}
+}
 let POSLINE_LIFF_READY=false, POSLINE_PROGRESS_ROWS = [], POSLINE_PROGRESS_BUSY = false, POSLINE_PROGRESS_REFRESH_AGAIN = false, POSLINE_PROGRESS_TOKEN = '', POSLINE_PROGRESS_ACCOUNT = false, POSLINE_PROGRESS_NOTE = '';
 function poslineProgressLoadRows(){
   const map=new Map(), now=Date.now(), ttl=6*60*60*1000;
