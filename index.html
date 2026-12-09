@@ -2474,7 +2474,7 @@ async function init(){
     // 聊天室按鈕若仍指向 progress.html，先導向 LIFF 正式入口，讓 LINE 取得本人身分。
     if(POSLINE_STANDALONE_PROGRESS){
       const canonical='https://liff.line.me/'+LIFF_ID+'?go=progress';
-      if(!inLiff&&location.href!==canonical){location.replace(canonical);return}
+      if(!inLiff){/* 保留聊天室舊版 progress.html#no=...&w=... 追蹤連結，不在此處轉址遺失 hash 資料 */}
       await poslineStartStandaloneProgress(liffReady);return
     }
     if(GPAYMENT){
