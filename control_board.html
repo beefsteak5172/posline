@@ -57,6 +57,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 .acts .go{background:var(--gold);color:#17130c;border-color:var(--gold)}
 .acts .quiet{color:var(--mut);border-color:var(--line)}
 .vf{margin-top:8px;display:flex;gap:6px}
+.dv{margin-top:8px;padding:8px 10px;background:#2a2118;border:1px solid #8a5a27;border-radius:9px;font-size:13px;color:#e6cf9c;overflow-wrap:anywhere}.dv .handed{color:var(--ok);font-weight:800}.dv .holdback{color:var(--bad);font-weight:800}.dv button{margin-top:6px;min-height:36px;padding:5px 10px;border-radius:8px;background:var(--gold);color:#17130c;font-weight:800}
 .vf input{flex:1;min-width:0;min-height:42px;padding:0 10px;border-radius:9px;border:1px solid #5e4a29;background:#0c0b0a;color:var(--ink);font-size:20px;letter-spacing:.3em;text-align:center}
 .vf button{min-width:76px;min-height:42px;border-radius:9px;background:var(--gold);color:#17130c;font-weight:800}
 /* footer */
@@ -75,10 +76,11 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;display:none;padding:10px 20px;border-radius:99px;background:var(--ink);color:#17130c;font-weight:800;max-width:90vw}
 @media(max-width:1100px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi b{font-size:28px}}
 @media(max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.brand{font-size:20px}#app{overflow-y:auto}.cols{min-height:70vh}}
-</style></head><body>
+</style><link rel="stylesheet" href="posline-nav.css">
+</head><body>
 <div id="app">
   <div class="top">
-    <div class="brand">無名牛排<small>核對總覽・CONTROL</small></div>
+    <div class="brand">無名牛排<small>總表・全功能總控</small></div>
     <span class="pill" id="pStore"><i class="dot"></i><span>營業狀態…</span></span>
     <button class="pill" id="pOrder" type="button" aria-label="切換 LINE 點餐開關"><i class="dot"></i><span>LINE 點餐…</span></button>
     <span class="pill" id="pSlot" hidden></span>
@@ -108,7 +110,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
     <section class="col"><h3>今日已完成<em id="nDone">0</em></h3><div class="list" id="lDone"></div></section>
   </div>
   <div class="foot"><span id="upd">資料載入中…</span><span class="sp"></span>
-    <a href="hub.html">全掌握中心</a><a href="kitchen_board.html">廚房看板</a><a href="progress.html">顧客進度頁</a><a href="store.html">店家頁</a><a href="tool_orders.html">訂單工具</a></div>
+    <a href="hub.html">全掌握中心</a><a href="file_index.html">檔案總表</a><a href="kitchen_board.html">廚房看板</a><a href="progress.html">顧客進度頁</a><a href="store.html">店家頁</a><a href="tool_orders.html">訂單工具</a></div>
 </div>
 <div id="login"><div class="box"><h1>總看板</h1><p>請輸入店家密鑰</p>
   <input id="pw" type="password" autocomplete="current-password" placeholder="密鑰">
@@ -194,6 +196,13 @@ function card(o,c){
    +'<div class="meta">'+esc(o.name||'')+(o.pickup&&typeOf(o)!=='dine'?'・取餐 '+esc(o.pickup):'')+(o.courierCompany?'・'+esc(o.courierCompany):'')+'</div>'
    +'<div class="it">'+items+'</div>'+(o.note?'<div class="note">備註：'+esc(o.note)+'</div>':'')
    +'<div class="tt"><span>'+money(o.total)+'</span><span class="age'+(late?' late':'')+'">'+(c==='done'?'':a+' 分鐘')+'</span></div>';
+  if(typeOf(o)==='delivery'){
+    var di=[];if(o.courierCompany)di.push(esc(o.courierCompany));if(o.platformNo)di.push('平台單號：'+esc(o.platformNo));if(o.driver)di.push('司機：'+esc(o.driver));if(o.plate)di.push('車牌：'+esc(o.plate));if(o.driverPhone)di.push('電話：'+esc(o.driverPhone));
+    h+='<div class="dv">'+(di.length?di.join('　'):'尚未填寫外送資料');
+    if(o.handedAt)h+='<div class="handed">已完成外送交接'+(o.handedBy?'・'+esc(o.handedBy):'')+'</div>';
+    else {if(o.holdbacks)h+='<div class="holdback">暫不放行 '+o.holdbacks+' 次</div>';if(o.status!=='HOLD')h+='<button type="button" data-hand="'+esc(o.orderNo)+'">外送交接／補填資料</button>';else h+='<div class="holdback">尚未驗證放行</div>'}
+    h+='</div>';
+  }
   var b=busy[o.orderNo]?' disabled':'';
   if(c==='hold')h+='<div class="vf"><input inputmode="numeric" maxlength="4" placeholder="驗證碼" data-vc="'+esc(o.orderNo)+'"><button type="button" data-ver="'+esc(o.orderNo)+'"'+b+'>驗證</button></div>';
   if(c==='wait')h+='<div class="acts"><button class="go" data-set="PREP" data-no="'+esc(o.orderNo)+'"'+b+'>開始製作</button><button class="quiet" data-set="COMPLETE" data-no="'+esc(o.orderNo)+'"'+b+'>靜默完成</button></div>';
@@ -210,14 +219,30 @@ function render(){
     if(k!=='done')$('k'+N).textContent=g[k].length});
   $('kDone').textContent=g.done.length;$('kSum').textContent=money(sum);
   $('upd').textContent='訂單每 8 秒更新・最近更新 '+new Date(lastOk||Date.now()).toLocaleTimeString('zh-TW',{hour12:false})}
-/* ---------- 操作 ---------- */
+  function openHandover(no){
+    var o=orders.find(function(x){return x.orderNo===no});if(!o||document.getElementById('hvBox'))return;
+    var box=document.createElement('div');box.id='hvBox';box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px';
+    var S='width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #5e4a29;border-radius:8px;font-size:15px;margin:3px 0 8px;background:#0c0b0a;color:#f1eadc';
+    var plat=o.courierKind==='platform',staff='';try{staff=localStorage.getItem('cb_staff')||''}catch(e){}
+    box.innerHTML='<div style="background:#161412;border:1px solid #5e4a29;border-radius:14px;width:min(430px,96vw);max-height:92vh;overflow:auto;padding:18px">'+
+      '<h3 style="margin:0 0 6px;color:#e6cf9c">外送交接　'+esc(o.orderNo)+'</h3><div style="color:#9b9488;font-size:13px;margin-bottom:8px">'+esc(o.courierCompany||'')+(plat?'（平台單號必填）':'（司機姓名、車牌或電話至少一項）')+'</div><div id="hvMsg" style="min-height:20px;color:#e08a7a;font-weight:700"></div>'+
+      '<label>平台單號</label><input id="hvPn" style="'+S+'" value="'+esc(o.platformNo||'')+'"><label>司機姓名</label><input id="hvDr" style="'+S+'" value="'+esc(o.driver||'')+'"><label>車牌</label><input id="hvPl" style="'+S+'" value="'+esc(o.plate||'')+'"><label>司機電話</label><input id="hvPh" style="'+S+'" value="'+esc(o.driverPhone||'')+'"><label>核對方式</label><select id="hvMe" style="'+S+'"><option>核對平台單號</option><option>核對司機證件／車牌</option><option>電話確認</option><option>其他</option></select><label>經手店員</label><input id="hvSt" style="'+S+'" value="'+esc(staff)+'"><label>備註</label><input id="hvNo" style="'+S+'"><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="hvOk" class="tb" style="flex:1">交接完成</button><button id="hvSave" class="tb">只存資料</button><button id="hvHold" class="tb danger">暫不放行</button><button id="hvX" class="tb">取消</button></div></div>';
+    document.body.appendChild(box);var g=function(id){return box.querySelector('#'+id)},msg=function(t){g('hvMsg').textContent=t||''};
+    var body=function(){return{orderNo:no,platformNo:g('hvPn').value.trim(),driver:g('hvDr').value.trim(),plate:g('hvPl').value.trim(),driverPhone:g('hvPh').value.trim(),staff:g('hvSt').value.trim(),method:g('hvMe').value,note:g('hvNo').value.trim()}};
+    var remember=function(){try{localStorage.setItem('cb_staff',g('hvSt').value.trim())}catch(e){}};
+    var go=function(action,extra,done){var b=Object.assign(body(),extra||{});box.querySelectorAll('button').forEach(function(x){x.disabled=true});msg('');api(action,b).then(function(r){if(r&&r.ok){remember();box.remove();toast(done(r),3500);loadOrders()}else{msg((r&&(r.error||r.message))||'操作失敗');box.querySelectorAll('button').forEach(function(x){x.disabled=false})}}).catch(function(){msg('網路異常，請再試一次');box.querySelectorAll('button').forEach(function(x){x.disabled=false})})};
+    g('hvX').onclick=function(){box.remove()};g('hvSave').onclick=function(){go('update_line_delivery',{},function(){return'已儲存外送資料'})};g('hvOk').onclick=function(){go('handover_line_order',{result:'OK'},function(r){return r.alreadyHanded?'這張單之前已交接過':'已完成外送交接'+(r.warn?'（'+r.warn+'）':'')})};g('hvHold').onclick=function(){if(confirm('確定暫不放行？'))go('handover_line_order',{result:'HOLD'},function(){return'已記錄：暫不放行'})};
+  }
+  /* ---------- 操作 ---------- */
 document.getElementById('typeFilters').addEventListener('click',function(e){
   var b=e.target.closest('[data-type-filter]');if(!b)return;
   typeFilter=b.dataset.typeFilter||'all';
   document.querySelectorAll('[data-type-filter]').forEach(function(x){x.classList.toggle('on',x===b)});
   render();
 });
-document.addEventListener('click',function(e){
+  document.addEventListener('click',function(e){
+  var hv=e.target.closest('[data-hand]');
+  if(hv){openHandover(hv.dataset.hand);return}
   var s=e.target.closest('[data-set]');
   if(s){var no=s.dataset.no,st=s.dataset.set;if(busy[no])return;busy[no]=1;render();
     api('set_line_kitchen',{orderNo:no,state:st}).then(function(r){delete busy[no];if(r&&r.ok){toast({PREP:'已開始製作',DONE:'已完成並通知客人',COMPLETE:'已靜默完成',NEW:'已退回等待'}[st]);loadOrders()}else{toast((r&&r.error)||'操作失敗',3000);render()}}).catch(function(){delete busy[no];toast('網路異常');render()});return}
@@ -249,4 +274,5 @@ var idleT;function wake(){document.body.classList.remove('idle');clearTimeout(id
 ['contextmenu','dragstart'].forEach(function(ev){document.addEventListener(ev,function(e){if(!(e.target.closest&&e.target.closest('input')))e.preventDefault()})});
 paintSound();render();if(KEY){armIdleExpiry();enter()}else showLogin('');
 })();
-</script><script src="fs-wake.js"></script></body></html>
+</script><script src="fs-wake.js"></script><script src="posline-nav.js" data-base="./"></script>
+</body></html>
