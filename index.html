@@ -2409,6 +2409,8 @@ const LIFF_GO=(()=>{try{const q=new URLSearchParams(location.search);let g=q.get
   if(!g){const st=q.get('liff.state');if(st)g=new URLSearchParams(st.replace(/^\/?\??/,'')).get('go')}
   return g||''}catch(e){return ''}})();
 const GOME=LIFF_GO==='me';
+const DIRECT_PROGRESS=(()=>{try{return new URLSearchParams(location.search).get('go')==='progress'}catch(e){return false}})();
+if(DIRECT_PROGRESS&&location.hostname!=='liff.line.me'){location.replace('https://liff.line.me/'+LIFF_ID+'?go=progress');throw Error('LIFF_REDIRECT')}
 const GPROGRESS=LIFF_GO==='progress';
 const GPAYMENT=LIFF_GO==='payment_upload';
 const DEMO=TABLE==='TEST';   // 桌號 TEST＝體驗版：整個流程照跑，但最後不會真的送單，只顯示假的驗證碼
@@ -2824,7 +2826,7 @@ function cartSheet(){
   <div class="sh-f"><button class="btn ok" data-act="submit" ${S.busy||!S.cart.length||(!S.table&&S.opts&&S.opts.open===false)?'disabled':''}>${S.busy?'送出中…':'送出訂單'}</button></div></div></div>`;
 }
 const pickNoOf=n=>{n=String(n||'');const p=n.split('-');return p.length>1?p[p.length-1]:''};   // 取餐號＝訂單編號最後一段（跟看板上的「取餐號」一致）
-function doneSheet(){const d=S.done;return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-b" style="text-align:center"><div style="font-size:44px">✅</div><h3>${DEMO?'體驗版：訂單未送出':'訂單已送出'}</h3>${S.table?`<div style="font-weight:800">桌號 ${esc(S.table)}</div>`:''}${pickNoOf(d.orderNumber)?`<div style="font-size:18px;color:var(--mut);font-weight:700;margin-top:6px">取餐號</div><div style="font-size:72px;line-height:1.05;font-weight:900">${esc(pickNoOf(d.orderNumber))}</div><div class="mut" style="font-size:14px">訂單編號 ${esc(d.orderNumber||'')}</div>`:`<div style="font-size:24px;font-weight:800">${esc(d.orderNumber||'')}</div>`}${d.verifyCode?`<div style="margin:12px 0;padding:14px;background:#fffbeb;border:2px dashed var(--pri);border-radius:14px"><div class="mut">${S.table?'驗證碼（請告訴店員）':'驗證碼（請傳給本店 LINE）'}</div><div style="font-size:44px;font-weight:900;letter-spacing:8px;color:var(--pri)">${esc(d.verifyCode)}</div><div id="vqr" data-v="${esc(d.verifyCode)}" style="margin:8px auto 0;width:170px;height:170px;background:#fff;padding:6px;border-radius:8px"></div><div class="mut" style="font-size:12px;margin-top:2px">給店員掃描，免報數字</div><div class="mut" style="font-size:13px">${S.table?'店員輸入驗證碼後才會開始製作':'收到您傳來的驗證碼後才會開始製作'}，${d.holdMin||15} 分鐘內有效</div>${S.table?'':'<button class="btn" style="margin-top:12px;background:#078f44" data-act="sendcode">複製訂單與驗證碼並開啟聊天室</button><div class="mut" style="font-size:12px;margin-top:6px">按下後會複製訂單與取餐資訊、驗證碼；請詳閱本頁下方說明，再貼到聊天室輸入框並按「傳送」</div>'}</div>`:''}${d.discount>0?`<div style="margin:8px 0;font-weight:800;color:var(--ok)">🎁 已套用${esc(d.discountLabel||'優惠')} -${money(d.discount)}</div>`:''}${slotHtml(d)}${bankHtml(d)}${(!S.table&&!DEMO)?`<a href="https://liff.line.me/${LIFF_ID}?go=payment_upload&orderNo=${encodeURIComponent(d.orderNumber||'')}" class="btn" style="display:block;text-align:center;text-decoration:none;background:#2563eb;margin-top:10px">回報匯款／上傳紀錄</a>`:''}${DEMO?'<div style="margin:10px 0;padding:10px;background:#fef3c7;border-radius:10px;font-weight:700">🧪 這張單沒有真的送出，驗證碼是假的，不用告訴店員</div>':''}<p class="mut">${S.table?'請把驗證碼告訴店員，驗證後餐點才會送進廚房。':'請開啟 LINE 聊天室並傳送驗證碼，驗證後餐點才會送進廚房；取餐時請出示取餐號。'}<br>餐點進度頁會自動更新，餐點好了會提醒您。</p></div></div></div>`}
+function doneSheet(){const d=S.done;return `<div class="ov" data-act="close"><div class="sheet"><div class="sh-b" style="text-align:center"><div style="font-size:44px">✅</div><h3>${DEMO?'體驗版：訂單未送出':'訂單已送出'}</h3>${S.table?`<div style="font-weight:800">桌號 ${esc(S.table)}</div>`:''}${pickNoOf(d.orderNumber)?`<div style="font-size:18px;color:var(--mut);font-weight:700;margin-top:6px">取餐號</div><div style="font-size:72px;line-height:1.05;font-weight:900">${esc(pickNoOf(d.orderNumber))}</div><div class="mut" style="font-size:14px">訂單編號 ${esc(d.orderNumber||'')}</div>`:`<div style="font-size:24px;font-weight:800">${esc(d.orderNumber||'')}</div>`}${d.verifyCode?`<div style="margin:12px 0;padding:14px;background:#fffbeb;border:2px dashed var(--pri);border-radius:14px"><div class="mut">${S.table?'驗證碼（請告訴店員）':'驗證碼（請傳給本店 LINE）'}</div><div style="font-size:44px;font-weight:900;letter-spacing:8px;color:var(--pri)">${esc(d.verifyCode)}</div><div id="vqr" data-v="${esc(d.verifyCode)}" style="margin:8px auto 0;width:170px;height:170px;background:#fff;padding:6px;border-radius:8px"></div><div class="mut" style="font-size:12px;margin-top:2px">給店員掃描，免報數字</div><div class="mut" style="font-size:13px">${S.table?'店員輸入驗證碼後才會開始製作':'收到您傳來的驗證碼後才會開始製作'}，${d.holdMin||15} 分鐘內有效</div>${S.table?'':''}</div>`:''}${d.discount>0?`<div style="margin:8px 0;font-weight:800;color:var(--ok)">🎁 已套用${esc(d.discountLabel||'優惠')} -${money(d.discount)}</div>`:''}${slotHtml(d)}${bankHtml(d)}${(!S.table&&!DEMO)?`<a href="https://liff.line.me/${LIFF_ID}?go=payment_upload&orderNo=${encodeURIComponent(d.orderNumber||'')}" class="btn" style="display:block;text-align:center;text-decoration:none;background:#2563eb;margin-top:10px">回報匯款／上傳紀錄</a>`:''}${(!DEMO)?`<button class="btn" style="display:block;width:100%;margin-top:10px;background:#078f44" data-act="contact">有問題？私訊店家</button>`:''}${DEMO?'<div style="margin:10px 0;padding:10px;background:#fef3c7;border-radius:10px;font-weight:700">🧪 這張單沒有真的送出，驗證碼是假的，不用告訴店員</div>':''}<p class="mut">${S.table?'請把驗證碼告訴店員，驗證後餐點才會送進廚房。':'匯款完成後請按上方按鈕上傳；若訂單、匯款或取餐有問題，請按「有問題？私訊店家」。'}<br>餐點進度頁會自動更新，餐點好了會提醒您。</p></div></div></div>`}
 function meSheet(){const m=S.me||{},d=m.data;let b;
   if(m.loading)b='<p class="mut" style="text-align:center">查詢中…</p>';
   else if(m.err)b=`<p class="err">${esc(m.err)}</p>`;
@@ -2940,38 +2942,12 @@ $('app').addEventListener('click',e=>{
     try{if(typeof liff!=='undefined'&&liff.openWindow)liff.openWindow({url:OA_URL,external:true});else location.href=OA_URL}catch(x){location.href=OA_URL}
     return
   }
-  if(d.act==='sendcode'){
-    const d0=S.done||{},code=String(d0.verifyCode||'').trim();
-    if(!code){toast('找不到驗證碼，請查看訂單完成畫面');return}
-    const msgParts=['訂單編號：'+String(d0.orderNumber||'')];
-    const pickupNo=pickNoOf(d0.orderNumber);
-    if(pickupNo)msgParts.push('取餐號：'+pickupNo);
-    if(d0.orderType)msgParts.push('取餐方式：'+(d0.orderType==='delivery'?'外送':'外帶自取'));
-    if(d0.slot)msgParts.push('取餐時段：'+String(d0.slot.date||'')+' '+String(d0.slot.time||''));
-    msgParts.push('驗證碼：'+code+'（有效 '+(d0.holdMin||30)+' 分鐘）');
-    msgParts.push('匯款上傳（完成轉帳後開啟）：'+'https://liff.line.me/'+LIFF_ID+'?go=payment_upload&orderNo='+encodeURIComponent(d0.orderNumber||''));
-    const message=msgParts.join('\n');
-    const url='https://line.me/R/oaMessage/'+encodeURIComponent('@486sbvjk')+'/';
-    const fallbackCopy=()=>{
-      try{
-        const ta=document.createElement('textarea');ta.value=message;ta.setAttribute('readonly','');
-        ta.style.position='fixed';ta.style.left='-9999px';ta.style.opacity='0';
-        document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);
-        const ok=document.execCommand('copy');ta.remove();return ok;
-      }catch(x){return false}
-    };
-    let copyPromise=null,copied=false;
-    try{
-      if(navigator.clipboard&&window.isSecureContext)copyPromise=navigator.clipboard.writeText(message);
-      else copied=fallbackCopy();
-    }catch(x){copied=fallbackCopy()}
+  if(d.act==='contact'){
+    const d0=S.done||{},no=String(d0.orderNumber||'').trim(),pickupNo=pickNoOf(no);
+    const message='您好，我的訂單有問題，請協助處理。\n訂單編號：'+no+(pickupNo?'\n取餐號：'+pickupNo:'');
+    const url='https://line.me/R/oaMessage/'+encodeURIComponent('@486sbvjk')+'/?'+encodeURIComponent(message);
     try{if(typeof liff!=='undefined'&&liff.openWindow)liff.openWindow({url,external:true});else location.href=url}catch(x){location.href=url}
-    if(copyPromise&&typeof copyPromise.then==='function'){
-      copyPromise.then(()=>toast('訂單資訊、驗證碼及匯款上傳網址已複製，請貼上並按「傳送」'))
-        .catch(()=>toast(fallbackCopy()?'訂單資訊、驗證碼及匯款上傳網址已複製，請貼上並按「傳送」':'無法自動複製；請返回訂單頁依畫面說明手動複製'));
-    }else if(copied)toast('訂單資訊、驗證碼及匯款上傳網址已複製，請貼上並按「傳送」');
-    else toast('無法自動複製；請返回訂單頁依畫面說明手動複製');
-    return
+    return;
   }
   if(d.act==='submit')return submit();
   if(d.sh!==undefined){const s=P(),on=d.sh==='1';if(!!s.share!==on){s.share=on;s.opt={}}sheet();nextStep('sh');return}
