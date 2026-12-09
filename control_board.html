@@ -111,10 +111,19 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 (function(){
 'use strict';
 var GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
-var KN='kb_key';                       // 與廚房看板共用同一個密鑰欄位，登入過廚房看板就不用再輸入
+var KN='kb_key';                       // 與廚房看板共用 sessionStorage 欄位格式
 var $=function(id){return document.getElementById(id)};
-var KEY='',orders=[],ordering=null,hours=null,slot=null,known=null,soundOn=true,ac=null,busy={},tOrders=null,tMeta=null,lastOk=0;
-try{KEY=localStorage.getItem(KN)||'';soundOn=localStorage.getItem('cb_sound')!=='0'}catch(e){}
+var KEY='',orders=[],ordering=null,hours=null,slot=null,known=null,soundOn=true,ac=null,busy={},tOrders=null,tMeta=null,lastOk=0,tIdle=null,lastTouchWrite=0;
+var SESSION_MS=8*60*60*1000;
+function clearKeySession(){try{sessionStorage.removeItem(KN)}catch(e){}try{localStorage.removeItem(KN)}catch(e){}KEY='';clearTimeout(tIdle)}
+function readKeySession(){try{localStorage.removeItem(KN)}catch(e){}try{var x=JSON.parse(sessionStorage.getItem(KN)||'null');if(!x||typeof x.key!=='string'||!x.key||!Number.isFinite(x.lastActivity)||Date.now()-x.lastActivity<0||Date.now()-x.lastActivity>=SESSION_MS){sessionStorage.removeItem(KN);return ''}return x.key}catch(e){try{sessionStorage.removeItem(KN)}catch(x){}return ''}}
+function storeKeySession(){try{sessionStorage.setItem(KN,JSON.stringify({key:KEY,lastActivity:Date.now()}));lastTouchWrite=Date.now()}catch(e){}}
+function expireKeySession(){clearKeySession();orders=[];render();showLogin('閒置逾期，請重新登入')}
+function armIdleExpiry(){clearTimeout(tIdle);if(!KEY)return;var x;try{x=JSON.parse(sessionStorage.getItem(KN)||'null')}catch(e){}var remain=x&&Number.isFinite(x.lastActivity)?SESSION_MS-(Date.now()-x.lastActivity):0;if(remain<=0){expireKeySession();return}tIdle=setTimeout(expireKeySession,remain)}
+function touchKeySession(){if(!KEY)return;storeKeySession();armIdleExpiry()}
+try{KEY=readKeySession();soundOn=localStorage.getItem('cb_sound')!=='0'}catch(e){}
+function bindSessionActivity(){['pointerdown','keydown','touchstart','wheel'].forEach(function(ev){document.addEventListener(ev,touchKeySession,{passive:true})});document.addEventListener('visibilitychange',function(){if(!document.hidden){if(KEY)armIdleExpiry()}})}
+bindSessionActivity();
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var money=function(n){return '$'+Number(n||0).toLocaleString('en-US')};
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(function(){t.style.display='none'},ms||2200)}
@@ -126,17 +135,17 @@ function api(action,extra,get){
   return fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:action,key:KEY},extra||{}))}).then(function(r){return r.json()});
 }
 /* ---------- 登入 ---------- */
-function showLogin(msg){$('login').classList.add('on');$('lerr').textContent=msg||'';clearInterval(tOrders);clearInterval(tMeta)}
-function enter(){$('login').classList.remove('on');loadOrders();loadMeta();clearInterval(tOrders);clearInterval(tMeta);
+function showLogin(msg){$('login').classList.add('on');$('lerr').textContent=msg||'';clearInterval(tOrders);clearInterval(tMeta);clearTimeout(tIdle)}
+function enter(){$('login').classList.remove('on');armIdleExpiry();loadOrders();loadMeta();clearInterval(tOrders);clearInterval(tMeta);
   tOrders=setInterval(function(){if(!document.hidden)loadOrders()},8000);tMeta=setInterval(function(){if(!document.hidden)loadMeta()},30000)}
 $('bLogin').onclick=function(){var v=$('pw').value.trim();if(!v)return;KEY=v;
-  api('list_line_orders').then(function(r){if(r&&r.ok){try{localStorage.setItem(KN,KEY)}catch(e){}$('pw').value='';enter()}else{KEY='';$('lerr').textContent=(r&&r.error)||'密鑰錯誤'}}).catch(function(){KEY='';$('lerr').textContent='網路異常，請稍後再試'})};
+  api('list_line_orders').then(function(r){if(r&&r.ok){storeKeySession();armIdleExpiry();$('pw').value='';enter()}else{KEY='';$('lerr').textContent=(r&&r.error)||'密鑰錯誤'}}).catch(function(){KEY='';$('lerr').textContent='網路異常，請稍後再試'})};
 $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('bLogin').click()});
-$('bOut').onclick=function(){try{localStorage.removeItem(KN)}catch(e){}KEY='';orders=[];render();showLogin('已登出')};
+$('bOut').onclick=function(){clearKeySession();orders=[];render();showLogin('已登出')};
 /* ---------- 資料 ---------- */
 function loadOrders(){if(!KEY)return;
   api('list_line_orders').then(function(r){
-    if(!r||!r.ok){if(r&&/密鑰/.test(r.error||'')){try{localStorage.removeItem(KN)}catch(e){}KEY='';showLogin('密鑰失效，請重新登入')}return}
+    if(!r||!r.ok){if(r&&/密鑰/.test(r.error||'')){clearKeySession();showLogin('密鑰失效，請重新登入')}return}
     orders=r.orders||[];lastOk=Date.now();alertNew();render()}).catch(function(){$('upd').textContent='連線失敗，稍後自動重試'})}
 function loadMeta(){
   api('get_line_menu',null,true).then(function(r){if(r&&r.ok){ordering=r.ordering!==false;paintOrdering()}}).catch(function(){});
@@ -225,6 +234,6 @@ var idleT;function wake(){document.body.classList.remove('idle');clearTimeout(id
 ['mousemove','mousedown','touchstart'].forEach(function(ev){document.addEventListener(ev,wake,{passive:true})});wake();
 /* 禁止右鍵與拖曳 */
 ['contextmenu','dragstart'].forEach(function(ev){document.addEventListener(ev,function(e){if(!(e.target.closest&&e.target.closest('input')))e.preventDefault()})});
-paintSound();render();if(KEY)enter();else showLogin('');
+paintSound();render();if(KEY){armIdleExpiry();enter()}else showLogin('');
 })();
 </script><script src="fs-wake.js"></script></body></html>
