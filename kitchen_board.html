@@ -94,8 +94,17 @@ table.rp tr.sel td{background:#eff6ff}
 const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
 const BVER='2026-12-04-v28-cndate';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
-let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null;
-try{KEY=localStorage.getItem(KN)||''}catch(e){}
+let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null,tIdle=null,lastTouchWrite=0;
+const SESSION_MS=8*60*60*1000;
+function clearKeySession(){try{sessionStorage.removeItem(KN)}catch(e){}try{localStorage.removeItem(KN)}catch(e){}KEY='';clearTimeout(tIdle)}
+function readKeySession(){try{localStorage.removeItem(KN)}catch(e){}try{const x=JSON.parse(sessionStorage.getItem(KN)||'null');if(!x||typeof x.key!=='string'||!x.key||!Number.isFinite(x.lastActivity)||Date.now()-x.lastActivity<0||Date.now()-x.lastActivity>=SESSION_MS){sessionStorage.removeItem(KN);return ''}return x.key}catch(e){try{sessionStorage.removeItem(KN)}catch(x){}return ''}}
+function storeKeySession(){try{sessionStorage.setItem(KN,JSON.stringify({key:KEY,lastActivity:Date.now()}));lastTouchWrite=Date.now()}catch(e){}}
+function expireKeySession(){clearKeySession();orders=[];render();showLogin('閒置逾期，請重新登入')}
+function armIdleExpiry(){clearTimeout(tIdle);if(!KEY)return;let x;try{x=JSON.parse(sessionStorage.getItem(KN)||'null')}catch(e){}const remain=x&&Number.isFinite(x.lastActivity)?SESSION_MS-(Date.now()-x.lastActivity):0;if(remain<=0){expireKeySession();return}tIdle=setTimeout(expireKeySession,remain)}
+function touchKeySession(){if(!KEY)return;storeKeySession();armIdleExpiry()}
+try{KEY=readKeySession()}catch(e){}
+function bindSessionActivity(){['pointerdown','keydown','touchstart','wheel'].forEach(ev=>document.addEventListener(ev,touchKeySession,{passive:true}));document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)armIdleExpiry()})}
+bindSessionActivity();
 let batchSel=new Set(),batchBusy=false;   // v19 批次操作：勾選的單號／批次處理中旗標
 // v25 已完成分頁：日期區間（日/月/年 至 日/月/年）
 let rangeFrom='',rangeTo='',rangeOrders=[],rangeKey='',rangeAt=0;
@@ -200,8 +209,8 @@ async function delOrders(nos){
   await load();
 }
 function chime(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();[880,660].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.18;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.32)})}catch(e){}}
-function showLogin(msg){clearInterval(timer);$('board').style.display='none';$('login').style.display='block';$('le').textContent=msg||''}
-function logout(){try{localStorage.removeItem(KN)}catch(e){}KEY='';known=null;showLogin('')}
+function showLogin(msg){clearInterval(timer);clearTimeout(tIdle);$('board').style.display='none';$('login').style.display='block';$('le').textContent=msg||''}
+function logout(){clearKeySession();known=null;showLogin('')}
 const FIELDS=[['no','單號'],['time','下單時間'],['pickup','取餐時間（外帶）'],['nameT','外帶姓名'],['nameD','內用姓名（LINE 名稱）'],['phone','電話'],['detail','餐點選項細節'],['note','備註'],['price','金額'],['abandon','顯示「棄單」按鈕（點了直接刪除）'],['abandonAsk','棄單前先跳出確認'],['batch','批次操作（卡片左邊打勾，上方出現批次按鈕）']];
 const DEF={no:1,time:1,pickup:1,nameT:1,nameD:0,phone:0,detail:0,note:1,price:1,abandon:1,abandonAsk:0,batch:1,zoom:1,cols:1};
 let cfg=Object.assign({},DEF);try{Object.assign(cfg,JSON.parse(localStorage.getItem('kb_cfg')||'{}'))}catch(e){}
@@ -325,7 +334,7 @@ async function load(auto){
   }catch(e){toast('網路異常，稍後自動重試');return false}
 }
 async function enter(){
-  $('login').style.display='none';$('board').style.display='block';
+  armIdleExpiry();$('login').style.display='none';$('board').style.display='block';
   if(!(await load()))return;
   clearInterval(timer);timer=setInterval(()=>{if(tab!=='done')load(true)},8000);   // 新進單、已完成都自動更新；報表不自動更新
   if(window.fcmAuto)window.fcmAuto();   // v17：這台裝置如果已開啟推播，登入後自動重新登記
@@ -489,7 +498,7 @@ $('ref').onclick=async()=>{const b=$('ref');if(b.disabled)return;const t=b.textC
   if(ok)toast(tab==='done'?'已更新報表':'已更新：新進單 '+$('cn').textContent+' 張、已完成 '+$('cf').textContent+' 張',2200)};$('cfg').onclick=openCfg;$('out').onclick=logout;
 $('go').onclick=async()=>{const v=$('pw').value.trim();if(!v)return;KEY=v;
   const r=await api('list_line_orders').catch(()=>({ok:false,error:'網路異常'}));
-  if(r.ok){try{localStorage.setItem(KN,KEY)}catch(e){}$('pw').value='';enter()}else{KEY='';$('le').textContent=r.error||'失敗'}};
+  if(r.ok){storeKeySession();armIdleExpiry();$('pw').value='';enter()}else{KEY='';$('le').textContent=r.error||'失敗'}};
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
 // v22：kiosk 全螢幕。瀏覽器規定一定要「點一下」才能進全螢幕：登入按「進入」、或載入後第一次點畫面就會進入；按 Esc 退出後再點一下會自動回去。
 const FSK='kb_fs';let fsWant=true;try{fsWant=localStorage.getItem(FSK)!=='0'}catch(e){}
@@ -500,7 +509,7 @@ function paintFs(){$('fsb').textContent=inFs()?'退出全螢幕':'全螢幕'}
 document.addEventListener('click',e=>{if(fsWant&&!inFs()&&!e.target.closest('#fsb')&&$('login').style.display==='none')enterFs()},true);
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,paintFs));
 $('fsb').onclick=()=>{if(inFs()){fsWant=false;try{localStorage.setItem(FSK,'0')}catch(e){}exitFs()}else{fsWant=true;try{localStorage.removeItem(FSK)}catch(e){}enterFs()}setTimeout(paintFs,150)};
-if(KEY)enter();else showLogin('');
+if(KEY){armIdleExpiry();enter()}else showLogin('');
 </script>
 <!-- ===== v17 看板推播（Firebase Cloud Messaging）：
      按「推播通知」→ 允許通知 → 這台裝置向 Firebase 取得推播代碼，登記到後端（LineAll.gs）。
