@@ -3,15 +3,15 @@
   var s=document.currentScript, base=(s&&s.getAttribute('data-base'))||'./';
   if(base.slice(-1)!=='/') base+='/';
   var items=[
-    ['日常操作',[["總看板",'control_board.html'],["廚房看板",'kitchen_board.html'],["訂單工具",'tool_orders.html'],["匯款審核",'payment_board.html']]],
-    ['檔案入口',[["全掌握中心",'hub.html'],["檔案總表",'file_index.html']]],
-    ['客人與機台',[["店家頁",'store.html'],["LINE 點餐頁",'index.html'],["顧客進度",'progress.html'],["回報匯款",'payment_upload.html'],["Kiosk 點餐",'kiosk.html']]],
-    ['本機與說明',[["POS 本機",'../POS_店內使用/1.html'],["README",'../README.txt']]]
+    ['日常操作',[['總看板','control_board.html'],['廚房看板','kitchen_board.html'],['訂單工具','tool_orders.html'],['匯款審核','payment_board.html']]],
+    ['檔案入口',[['全掌握中心','hub.html'],['檔案總表','file_index.html']]],
+    ['客人與機台',[['店家頁','store.html'],['LINE 點餐頁','index.html'],['顧客進度','https://liff.line.me/2012867473-jhWyt7sy?go=progress'],['回報匯款','https://liff.line.me/2012867473-jhWyt7sy?go=payment_upload'],['Kiosk 點餐','kiosk.html']]],
+    ['本機與說明',[['POS 本機','../POS_店內使用/1.html'],['README','../README.txt']]]
   ];
   var path=location.pathname.split('/').pop()||'index.html';
   var nav=document.createElement('aside');nav.id='posline-nav';nav.setAttribute('aria-label','POSLINE 檔案選單');
   var h='<div class="pn-brand">POSLINE</div><div class="pn-caption">檔案集中入口</div>';
-  items.forEach(function(group){h+='<div class="pn-group">'+group[0]+'</div>';group[1].forEach(function(it){var href=base+it[1];var target=it[1]==='../README.txt'?' target="_blank"':'';var current=it[1].split('/').pop()===path?' pn-active':'';h+='<a class="'+current.trim()+'" href="'+href+'"'+target+'>'+it[0]+'</a>'})});
+  items.forEach(function(group){h+='<div class="pn-group">'+group[0]+'</div>';group[1].forEach(function(it){var href=/^https?:\/\//i.test(it[1])?it[1]:base+it[1];var target=it[1]==='../README.txt'?' target="_blank"':'';var current=it[1].split('/').pop()===path?' pn-active':'';h+='<a class="'+current.trim()+'" href="'+href+'"'+target+'>'+it[0]+'</a>'})});
   h+='<div class="pn-bottom"><button class="pn-fs" type="button" data-pn-fs>⛶ 進入全螢幕</button></div>';nav.innerHTML=h;
   var toggle=document.createElement('button');toggle.id='posline-nav-toggle';toggle.type='button';toggle.setAttribute('aria-label','開啟檔案選單');toggle.textContent='☰';
   var overlay=document.createElement('div');overlay.id='posline-nav-overlay';
