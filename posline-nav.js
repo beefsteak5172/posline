@@ -22,5 +22,11 @@
   document.body.insertBefore(nav,document.body.firstChild);document.body.appendChild(toggle);document.body.appendChild(overlay);
   toggle.addEventListener('click',function(){document.documentElement.classList.toggle('posline-nav-open')});overlay.addEventListener('click',function(){document.documentElement.classList.remove('posline-nav-open')});
   nav.addEventListener('click',function(e){if(e.target.closest('a'))document.documentElement.classList.remove('posline-nav-open');if(e.target.closest('[data-pn-fs]'))toggleFs()});
+  var collapseTimer;
+  function scheduleCollapse(){if(window.innerWidth>800){clearTimeout(collapseTimer);collapseTimer=setTimeout(function(){document.documentElement.classList.add('posline-nav-collapsed')},3000)}}
+  nav.addEventListener('mouseenter',function(){clearTimeout(collapseTimer);document.documentElement.classList.remove('posline-nav-collapsed')});
+  nav.addEventListener('mouseleave',scheduleCollapse);
+  window.addEventListener('resize',scheduleCollapse);
+  scheduleCollapse();
   ['fullscreenchange','webkitfullscreenchange'].forEach(function(e){document.addEventListener(e,paint)});paint();
 })();
