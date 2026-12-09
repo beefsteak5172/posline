@@ -2506,7 +2506,7 @@ function poslineProgressRender(note){
   const root=$('app');if(!root)return;
   document.title='餐點進度｜'+STORE;
   root.innerHTML='<style>.pg{max-width:760px;margin:0 auto;padding:18px 14px 38px;font-family:system-ui,-apple-system,sans-serif;color:#1c1917}.pg h1{font-size:26px;margin:4px 0 14px}.pg-card{background:#fff;border:1px solid #e7e5e4;border-radius:18px;padding:18px 16px;margin:14px 0;box-shadow:0 4px 18px rgba(28,25,23,.06)}.pg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.pg-no{font-size:13px;color:#78716c;font-weight:700}.pg-state{font-size:23px;font-weight:900;color:#b45309;margin:4px 0 12px}.pg-badge{font-size:12px;background:#fef3c7;color:#92400e;border-radius:99px;padding:6px 10px;font-weight:800;white-space:nowrap}.pg-track{display:grid;grid-template-columns:repeat(3,1fr);position:relative;margin:18px 0 8px}.pg-track:before{content:"";position:absolute;top:13px;left:16%;right:16%;height:4px;background:#e7e5e4;border-radius:9px}.pg-track[data-step="1"]:after,.pg-track[data-step="2"]:after,.pg-track[data-step="3"]:after{content:"";position:absolute;top:13px;left:16%;height:4px;background:#fbbf24;border-radius:9px;width:0}.pg-track[data-step="2"]:after{width:34%}.pg-track[data-step="3"]:after{width:68%}.pg-step{position:relative;text-align:center;font-size:12px;color:#78716c;font-weight:700}.pg-dot{width:30px;height:30px;border-radius:50%;background:#e7e5e4;border:3px solid #fff;box-shadow:0 0 0 1px #d6d3d1;margin:0 auto 7px;display:grid;place-items:center;position:relative;z-index:1}.pg-step.on{color:#92400e}.pg-step.on .pg-dot,.pg-step.done .pg-dot{background:#fbbf24;box-shadow:0 0 0 1px #f59e0b;color:#1c1917}.pg-meta{font-size:12px;color:#78716c;margin-top:12px}.pg-empty{min-height:8px}.pg-link{display:flex;justify-content:center;align-items:center;width:100%;box-sizing:border-box;color:#fff;background:#078f44;border-radius:12px;padding:14px 16px;text-decoration:none;font-size:16px;font-weight:900;margin:4px 0 16px}.pg-link:active{background:#067638}.pg-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.pg-hold{padding:12px;border-radius:12px;background:#fff7ed;color:#9a3412;font-weight:800;line-height:1.6}</style>'
-    +'<main class="pg"><h1>餐點進度</h1><a class="pg-link" id="pg-liff" href="https://liff.line.me/'+LIFF_ID+'?go=progress">在 LINE 開啟本人訂單查詢</a><a class="pg-link" style="background:#2563eb" href="https://liff.line.me/'+LIFF_ID+'?go=payment_upload">回報匯款／上傳匯款紀錄</a><span class="pg-sr" id="pg-push-msg" aria-live="polite"></span><div id="posline-progress-list"></div></main>';
+    +'<main class="pg"><h1>餐點進度</h1><a class="pg-link" href="https://liff.line.me/'+LIFF_ID+'">回主頁／重新點餐</a><a class="pg-link" style="background:#078f44" href="'+OA_URL+'">開啟官方帳號聊天室</a><span class="pg-sr" id="pg-push-msg" aria-live="polite"></span><div id="posline-progress-list"></div></main>';
   const box=document.getElementById('posline-progress-list');
   if(!POSLINE_PROGRESS_ROWS.length){box.innerHTML='<div class="pg-empty" aria-live="polite"></div>';}
   const states={HOLD:'待驗證',WAIT:'已收到訂單',PREP:'餐點準備中',DONE:'餐點已完成',HANDED:'已交給外送員',END:'餐點已完成',EXPIRED:'驗證期限已過'};
@@ -2518,13 +2518,14 @@ function poslineProgressRender(note){
     const badge=x.table?'桌號 '+esc(x.table):'取餐訂單';
     const message=x._message||states[state]||'正在查詢訂單狀態…';
     const meta=(x.table?'桌號 '+esc(x.table)+' · ':'')+'最後更新 '+esc(x._updated||'查詢中');
+    const contactMessage='您好，我的訂單有問題，請協助處理。\n訂單編號：'+String(x.no||'')+(x.no&&String(x.no).includes('-')?'\n取餐號：'+String(x.no).split('-').pop():'');
+    const contactUrl='https://line.me/R/oaMessage/'+encodeURIComponent('@486sbvjk')+'/?'+encodeURIComponent(contactMessage);
     card.innerHTML='<div class="pg-top"><div><div class="pg-no">訂單編號</div><div style="font-size:19px;font-weight:900;margin-top:2px">'+safeNo+'</div></div><span class="pg-badge">'+badge+'</span></div>'
       +(state==='HOLD'||state==='EXPIRED'?'<div class="pg-hold">'+esc(message)+'</div>':'<div class="pg-state">'+esc(message)+'</div><div class="pg-track" data-step="'+step+'"><div class="pg-step '+(step>=1?'on':'')+'"><div class="pg-dot">'+(step>1?'✓':'1')+'</div>已收到</div><div class="pg-step '+(step>=2?'on':'')+'"><div class="pg-dot">'+(step>2?'✓':'2')+'</div>準備中</div><div class="pg-step '+(step>=3?'on':'')+'"><div class="pg-dot">✓</div>已完成</div></div>')
-      +'<div class="pg-meta">'+meta+'</div>';
+      +'<div class="pg-meta">'+meta+'</div><a class="pg-link" style="margin-top:14px;background:#078f44" href="'+contactUrl+'">有問題？私訊店家</a>';
     box.appendChild(card);
   });
-  const link=document.getElementById('pg-liff');
-  if(link)link.onclick=e=>{const href=link.href;if(POSLINE_PROGRESS_TOKEN){e.preventDefault();poslineProgressRefresh(true);if(window.__poslineProgressEnablePush)window.__poslineProgressEnablePush(true)}else if(window.__poslineProgressEnablePush){e.preventDefault();Promise.resolve(window.__poslineProgressEnablePush(true)).catch(()=>{}).finally(()=>location.assign(href))}};
+
 }
 
 function poslineProgressLoadRows(){
@@ -2549,7 +2550,7 @@ async function poslineProgressFetchAccount(){
     if(!r||!r.ok)throw new Error((r&&r.error)||'LINE 身分驗證失敗');
     POSLINE_PROGRESS_ACCOUNT=true;POSLINE_PROGRESS_NOTE='已依 LINE 帳號安全查詢本人訂單。';
     const next=(Array.isArray(r.orders)?r.orders:[]).map(o=>({no:String(o.orderNo||''),table:String(o.table||''),ts:Date.parse(o.createdAt)||Date.now(),_state:String(o.state||'WAIT'),_updated:new Date().toLocaleTimeString('zh-TW',{hour12:false}),_source:'account'})).filter(o=>/^L\d{6}-\d{3,}$/.test(o.no));
-    POSLINE_PROGRESS_ROWS=next;
+    POSLINE_PROGRESS_ROWS=next.filter(o=>['HOLD','WAIT','PREP'].includes(o._state)||(o._state==='DONE'&&Date.now()-o.ts<90*60*1000));
     next.forEach(o=>{if(o._state==='DONE'&&Date.now()-o.ts<90*60*1000&&window.__poslineNotifyMealReady)window.__poslineNotifyMealReady(o.no,o.table)});
     if(window.__poslineProgressPushSync)window.__poslineProgressPushSync(window.__poslineProgressOrderSig());
     return true;
@@ -2564,14 +2565,14 @@ async function poslineProgressRefresh(force){
       for(const row of POSLINE_PROGRESS_ROWS){
         if(!row.wt){row._message='此訂單沒有可用追蹤憑證，請從 LINE 開啟本人訂單查詢。';continue}
         const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),10000);
-        try{const response=await fetch(GAS,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'line_order_status',orderNo:row.no,idToken:'',watch:row.wt,v:2})});const r=await response.json();if(r&&r.ok){row._state=r.state;row._message=({HOLD:'待驗證：請在官方帳號聊天室傳送驗證碼',WAIT:'已收到訂單，等待製作',PREP:'餐點準備中',DONE:'餐點已完成，請取餐',HANDED:'已交給外送員',END:'餐點已完成',EXPIRED:'驗證期限已過'}[r.state]||'訂單狀態：'+String(r.state||'未知'))}else row._message=(r&&r.off)?'店家目前暫停進度查詢。':(r&&r.error==='不是本人的訂單'?'追蹤憑證不符，請從專屬連結重新開啟。':'暫時無法取得進度：'+String((r&&r.error)||'請稍後重試'))}catch(e){row._message='連線暫時失敗，系統會自動重試。'}finally{clearTimeout(to)}row._updated=new Date().toLocaleTimeString('zh-TW',{hour12:false});
+        try{const response=await fetch(GAS,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'line_order_status',orderNo:row.no,idToken:'',watch:row.wt,v:2})});const r=await response.json();if(r&&r.ok){row._state=r.state;row._message=({HOLD:'待店家核對匯款資料',WAIT:'已收到訂單，等待製作',PREP:'餐點準備中',DONE:'餐點已完成，請取餐',HANDED:'已交給外送員',END:'餐點已完成',EXPIRED:'驗證期限已過'}[r.state]||'訂單狀態：'+String(r.state||'未知'))}else row._message=(r&&r.off)?'店家目前暫停進度查詢。':(r&&r.error==='不是本人的訂單'?'追蹤憑證不符，請從專屬連結重新開啟。':'暫時無法取得進度：'+String((r&&r.error)||'請稍後重試'))}catch(e){row._message='連線暫時失敗，系統會自動重試。'}finally{clearTimeout(to)}row._updated=new Date().toLocaleTimeString('zh-TW',{hour12:false});
       }
     }
   }finally{POSLINE_PROGRESS_BUSY=false;poslineProgressRender(POSLINE_PROGRESS_NOTE||'');if(POSLINE_PROGRESS_REFRESH_AGAIN){POSLINE_PROGRESS_REFRESH_AGAIN=false;setTimeout(()=>poslineProgressRefresh(),0)}}
 }
 async function poslineStartStandaloneProgress(liffReady){
   if(window.__poslineProgressStarted)return;window.__poslineProgressStarted=true;
-  poslineProgressImportHash();POSLINE_PROGRESS_ROWS=poslineProgressLoadRows();
+  poslineProgressImportHash();POSLINE_PROGRESS_ROWS=[];
   poslineProgressRender('正在確認 LINE 登入…');
   try{if(liffReady&&typeof liff!=='undefined'&&liff.getIDToken)POSLINE_PROGRESS_TOKEN=liff.getIDToken()||''}catch(e){console.warn('LIFF progress auth unavailable',e)}
   if(!POSLINE_PROGRESS_TOKEN)POSLINE_PROGRESS_NOTE='未取得 LINE 登入資訊；若要跨裝置查本人訂單，請按下方按鈕在 LINE 開啟。';
