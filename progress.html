@@ -2318,7 +2318,7 @@ button{font:inherit;cursor:pointer;border:0}input,textarea{font:inherit;width:10
 header{position:sticky;top:0;background:var(--ink);color:#fff;padding:12px 16px;z-index:5}header small{display:block;color:#a8a29e;margin-top:2px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:var(--hh,58px);z-index:4}
 .chip{flex:none;padding:7px 16px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:700}.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
-.list{padding:12px 12px 110px;display:grid;gap:10px;max-width:1100px;margin:auto;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.list{padding:12px 12px 110px;display:grid;gap:10px;max-width:1100px;margin:auto;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 .card{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 .card .tx{flex:1;min-width:0}.card .th{width:72px;height:72px;border-radius:10px;object-fit:cover;background:#f5f5f4;flex:none;margin-right:12px}
 .opt.off,.card.off{cursor:not-allowed}.opt .ot{display:block;font-weight:800;color:#b91c1c}.card .offtag{flex:none;margin-left:8px;padding:6px 10px;border-radius:8px;background:#fee2e2;color:#b91c1c;font-weight:800;font-size:14px;text-align:center;line-height:1.2}.card .offtag small{display:block;font-weight:600;font-size:11px;margin-top:2px}.card b{font-size:16px}.card .p{color:var(--pri);font-weight:800;margin-top:4px}
@@ -2374,6 +2374,7 @@ body.hid header{transform:translateY(-100%)}body.hid .chips{top:0}
 /* Kiosk：禁止選取文字、長按選單、拖曳圖片（輸入框例外） */
 html,body{overscroll-behavior:none;touch-action:pan-y pinch-zoom;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text}
+input[type=checkbox]{width:auto;flex:0 0 auto}
 img{-webkit-user-drag:none;user-drag:none}
 </style></head><body>
 <div id="app"><p style="padding:24px" class="mut">載入中…</p></div><div id="toast"></div>
@@ -2410,6 +2411,19 @@ const GOME=LIFF_GO==='me';
 const GPROGRESS=LIFF_GO==='progress';
 const DEMO=TABLE==='TEST';   // 桌號 TEST＝體驗版：整個流程照跑，但最後不會真的送單，只顯示假的驗證碼
 const S={table:TABLE,menu:null,cat:'',cart:[],sel:null,sheet:'',started:false,busy:false,err:'',done:null,infoOpen:undefined,me:null,friend:null,offer:null,q:'',fs:false,user:{id:'',name:''},form:{phone:'',date:'',time:'',note:'',orderType:'pickup',agree:false,courier:'',courierOther:''},opts:null};
+// 同一份尚未完成的 payload 會保留同一個隨機 UUID；只比較記憶體中的 payload，不將客人資料放進 request id。
+let pendingSubmitPayload='',pendingSubmitFingerprint='',pendingSubmitRequestId='';
+try{const pending=JSON.parse(sessionStorage.getItem('posline_pending_submit_v1')||'null');if(pending&&/^[a-f0-9]{64}$/.test(pending.fingerprint)&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pending.id)){pendingSubmitFingerprint=pending.fingerprint;pendingSubmitRequestId=pending.id}}catch(e){}
+async function requestPayloadFingerprint(text){try{const c=window.crypto;if(!c||!c.subtle||!window.TextEncoder)return '';const d=await c.subtle.digest('SHA-256',new TextEncoder().encode(text));return Array.from(new Uint8Array(d),x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return ''}}
+function secureRequestId(){
+  const c=window.crypto;
+  if(c&&typeof c.randomUUID==='function')return c.randomUUID();
+  if(!c||typeof c.getRandomValues!=='function')throw new Error('SECURE_UUID_UNAVAILABLE');
+  const b=new Uint8Array(16);c.getRandomValues(b);b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;
+  const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+  return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
+
 const act=a=>(a||[]).filter(x=>x.active!==false&&x.isAvailable!==false&&x.isHidden!==true);
 const cats=()=>[...new Set(S.menu.items.map(i=>i.category||'其他'))];
 // 任選方案（POS 品項的 pickTiers，例：任選3樣$529／任選4樣$629）：規格變成「選 N 樣」，整組固定總價
@@ -2835,18 +2849,24 @@ async function submit(){
     const rr=await refreshMenu(true);       // v14：送單前再確認一次菜單。有品項剛下架／售完就先擋下來，讓客人看過購物車再送
     if(rr.changed){S.busy=false;S.err=(rr.removed.length?'「'+[...new Set(rr.removed)].join('、')+'」剛售完或下架，已從購物車移除。':'菜單剛更新。')+'請確認購物車後，再按一次送出。';sheet();return}
     // text/plain 避免 CORS 預檢；GAS 端以 e.postData.contents 解析
-    const res=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({
+    const payload={
       action:'submit_line_order',idToken:(typeof liff!=='undefined'&&liff.getIDToken&&liff.getIDToken())||'',menuVersion:S.menu.menuVersion,lineUserId:S.user.id,lineName:S.user.name,
       table:S.table,customerName:f.name,customerPhone:f.phone,pickupDate:S.table?'':S.opts.slot.date,pickupTime:S.table?'':S.opts.slot.time,note:f.note,
       orderType:S.table?undefined:f.orderType,agreeVer:S.table?undefined:((S.opts.agree||{})[f.orderType]||''),courierCompany:(!S.table&&f.orderType==='delivery')?f.courier:undefined,courierOther:(!S.table&&f.orderType==='delivery'&&f.courier==='其他')?f.courierOther:undefined,
-      lines:S.cart.map(l=>({itemId:l.itemId,sizeId:l.size,sizeIds:l.sizeIds||undefined,optionIds:l.optionIds,addonIds:l.addonIds,share:l.share||undefined,quantity:l.qty}))})});
+      lines:S.cart.map(l=>({itemId:l.itemId,sizeId:l.size,sizeIds:l.sizeIds||undefined,optionIds:l.optionIds,addonIds:l.addonIds,share:l.share||undefined,quantity:l.qty}))};
+    const payloadKey=JSON.stringify(payload),fingerprint=await requestPayloadFingerprint(payloadKey);
+    if(payloadKey!==pendingSubmitPayload&&!(fingerprint&&fingerprint===pendingSubmitFingerprint&&pendingSubmitRequestId)){
+      pendingSubmitPayload=payloadKey;pendingSubmitFingerprint=fingerprint;pendingSubmitRequestId=secureRequestId();
+      try{if(fingerprint)sessionStorage.setItem('posline_pending_submit_v1',JSON.stringify({fingerprint:fingerprint,id:pendingSubmitRequestId}));else sessionStorage.removeItem('posline_pending_submit_v1')}catch(e){}
+    }else pendingSubmitPayload=payloadKey;
+    const res=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},payload,{clientRequestId:pendingSubmitRequestId}))});
     const r=await res.json();
     // 先留在訂單完成畫面，讓客人看見驗證碼並可加入好友傳送；進度頁改由完成畫面的按鈕手動開啟。
-    if(r.ok){S.done=r;recProg(r);S.cart=[];S.sheet='done';S.busy=false;render();return}
+    if(r.ok){pendingSubmitPayload='';pendingSubmitFingerprint='';pendingSubmitRequestId='';try{sessionStorage.removeItem('posline_pending_submit_v1')}catch(e){}S.done=r;recProg(r);S.cart=[];S.sheet='done';S.busy=false;render();return}
     S.err=r.message||r.error||'送出失敗';
     if(r.slot&&S.opts){S.opts.open=true;S.opts.slot=r.slot}   // v24：取餐時段滾動了，改顯示新的，請客人重新確認
     if(/菜單已更新/.test(S.err)){S.cart=[];S.sheet='';S.busy=false;await loadMenu();alert('菜單剛更新過，購物車已清空，請重新點餐。');return}
-  }catch(e){S.err='網路異常，請稍後再試'}
+  }catch(e){S.err=e&&e.message==='SECURE_UUID_UNAVAILABLE'?'無法安全建立送單識別碼，請更新瀏覽器後再試':'網路異常，請稍後再試'}
   S.busy=false;sheet();
 }
 // ===== 餐點進度頁（progress.html）：送單後把單記進 posline_prog，進度頁與點餐頁共用 =====
