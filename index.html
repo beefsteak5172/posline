@@ -2,6 +2,9 @@
 <html lang="zh-TW"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>無名牛排 LINE 點餐</title>
+<script>/* 非手機（電腦／平板）一律轉到店家資訊頁，不進點餐 */
+(function(){var phone=/iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent)&&Math.min(screen.width,screen.height)<600;
+if(!phone){document.documentElement.style.display='none';location.replace('https://beefsteak5172.github.io/posline/store.html');throw new Error('NOT_PHONE_REDIRECT')}})();</script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>//---------------------------------------------------------------------
 //
@@ -3395,7 +3398,7 @@ window.__poslineNotifyMealReady=(no,table)=>ready(no,table);
 // 重新開啟／回到點餐頁時，恢復尚未確認的取餐通知。
 if(pendingLoad().length)presentPending(false);
 setInterval(check,POLL);setTimeout(check,2000);
-// 內用：驗證碼通過後，手機自動切到餐點進度（客人正在加點、購物車有東西時不跳走，清空後才跳）
+// 內用：驗證碼通過後，手機自動轉到店家資訊頁 store.html（客人正在加點、購物車有東西時不跳走，清空後才跳）
 let dineBusy=false;
 async function dineAutoProgress(){
   const d=S.done;
@@ -3407,7 +3410,7 @@ async function dineAutoProgress(){
     const r=await (await fetch(GAS,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'line_order_status',orderNo:d.orderNumber,watch:d.watch,v:2})})).json();
     // 查詢期間客人可能又開始點餐，跳轉前再確認一次
     if(r&&r.ok&&['WAIT','PREP','DONE','END'].includes(r.state)&&S.done===d&&!S.busy&&!S.sel&&!S.cart.length&&(S.sheet==='done'||S.sheet===''))
-      location.replace(location.pathname+'?go=progress&back='+encodeURIComponent(S.table));
+      location.replace('https://beefsteak5172.github.io/posline/store.html');
     else if(r&&r.ok&&r.state==='EXPIRED')d.hold=false;
   }catch(e){}finally{clearTimeout(to);dineBusy=false}
 }
