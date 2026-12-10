@@ -2376,6 +2376,25 @@ html,body{overscroll-behavior:none;touch-action:pan-y pinch-zoom;-webkit-touch-c
 input,textarea{-webkit-user-select:text;user-select:text}
 input[type=checkbox]{width:auto;flex:0 0 auto}
 img{-webkit-user-drag:none;user-drag:none}
+/* ===== 字體放大（菜單／品項頁）===== */
+header{font-size:17px}header small{font-size:14px}
+.srch{font-size:16px;padding:11px 16px}
+.mebtn{font-size:15px;padding:9px 14px}
+.chip{font-size:17px;padding:9px 18px}
+.pb{font-size:16px;padding:9px 16px}
+.card{padding:14px 16px}
+.card .th{width:88px;height:88px}
+.card .tx b{font-size:20px;line-height:1.35;display:block}
+.card .p{font-size:18px;font-weight:700;margin-top:4px}
+.card>span:last-child:not(.offtag){font-size:32px;line-height:1;color:var(--pri);padding-left:8px}
+.card .offtag{font-size:16px}
+.grp h4{font-size:19px}.grp h4 small{font-size:15px}
+.opt{font-size:17px;padding:10px 14px}
+.info .hd{font-size:17px}.info .tx{font-size:17px}
+.ln{font-size:17px}.ln .d{font-size:15px}
+.fld label{font-size:15px}
+.btn{font-size:18px}
+.stp button{font-size:16px}
 </style></head><body>
 <div id="app"><p style="padding:24px" class="mut">載入中…</p></div>
 <script>
@@ -2820,7 +2839,7 @@ function listHtml(){const items=S.menu.items.filter(matches);
   const img=it=>it.image?`<img class="th" loading="lazy" src="${esc(imgUrl(it.image))}" alt="" onerror="this.style.display='none'">`:'';
   return items.map(it=>it._off
     ?`<button type="button" class="card off" data-off="${esc(it.name)}" aria-disabled="true">${img(it)}<div class="tx"><b>${esc(it.name)}</b><div class="p">${money(fromPrice(it))}${it.sizes.length>1?' 起':''}</div></div><span class="offtag">下架<small>暫停供應</small></span></button>`
-    :`<button class="card" data-item="${it.id}">${img(it)}<div class="tx"><b>${esc(it.name)}</b><div class="p">${money(fromPrice(it))}${it.sizes.length>1?' 起':''}${it.info?' <span class="mut" style="font-weight:400;font-size:12px">📖 有說明</span>':''}</div></div><span>＋</span></button>`).join('')||`<p class="mut">${S.q.trim()?'找不到「'+esc(S.q.trim())+'」':'此分類沒有品項'}</p>`}
+    :`<button class="card" data-item="${it.id}">${img(it)}<div class="tx"><b>${esc(it.name)}</b><div class="p">${money(fromPrice(it))}${it.sizes.length>1?' 起':''}${it.info?' <span class="mut" style="font-weight:400;font-size:14px">📖 有說明</span>':''}</div></div><span>＋</span></button>`).join('')||`<p class="mut">${S.q.trim()?'找不到「'+esc(S.q.trim())+'」':'此分類沒有品項'}</p>`}
 function chipsHtml(){const sr=!!S.q.trim();return cats().map(c=>`<button class="chip ${!sr&&c===S.cat?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}
 function fixHh(){const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')}
 function render(){
