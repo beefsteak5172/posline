@@ -2397,7 +2397,7 @@ const IMGMAP={"item-copy-1789341778592-424":"img_a94ee99cd4edfdd2021c2ad6b0bd93b
 // 官方帳號加好友網址（v13 起外帶不再要求加好友，這個只留給「加入好友」按鈕備用）
 const OA_URL='https://line.me/R/ti/p/%40486sbvjk';
 const STORE_PHONE='', STORE_ADDR='';
-const REVIEW_URL='';   // 貼上 Google 評論連結（Google 商家→取得更多評論→複製連結）；留空就不顯示「給我們評價」   // v52：填店家電話／地址後，進度頁才會出現「撥打電話」「導航到店」按鈕（留空就不顯示）
+const REVIEW_URL='https://search.google.com/local/writereview?placeid=ChIJcxnHBm2rQjQRQMK_ivsAi5Y';   // 貼上 Google 評論連結（Google 商家→取得更多評論→複製連結）；留空就不顯示「給我們評價」   // v52：填店家電話／地址後，進度頁才會出現「撥打電話」「導航到店」按鈕（留空就不顯示）
 const VER='2026-12-10-v53-progress-pinbar';   // 版本號：改檔就改這裡，歡迎畫面左下會顯示，用來確認載到的是不是新檔
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2559,17 +2559,18 @@ function poslinePayUi(x,no){
   if(st==='REJECTED')return '<div style="margin-top:8px;font-weight:800;color:#b91c1c">❌ 匯款紀錄被退回'+(p.note?'：'+esc(p.note):'')+'，請確認後重新回報</div>'+btn;
   return btn}
 function poslineProgressActions(){
-  let a='<a href="'+esc(OA_URL)+'">💬 私訊店家</a>';
+  let a='<button type="button" data-rv-open>✍️ 寫評論</button><a href="'+esc(OA_URL)+'">💬 私訊店家</a>';
   if(typeof STORE_PHONE==='string'&&STORE_PHONE)a+='<a href="tel:'+esc(STORE_PHONE)+'">📞 撥打電話</a>';
   if(typeof STORE_ADDR==='string'&&STORE_ADDR)a+='<a href="'+esc('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(STORE_ADDR))+'">📍 導航到店</a>';
   a+='<a href="'+esc('https://liff.line.me/'+LIFF_ID+'?go=me')+'">⭐ 我的點數</a>';
+  const back=new URLSearchParams(location.search).get('back')||'';   // 內用自動跳過來時，保留回到本桌加點的入口
+  if(/^[A-Za-z0-9-]{1,10}$/.test(back))a+='<a href="'+esc(location.pathname+'?table='+encodeURIComponent(back))+'">➕ 加點</a>';
   return '<div class="pg-acts">'+a+'</div>';
 }
 function poslineProgressRender(note){
   const root=$('app');if(!root)return;
-  const ae=document.activeElement;if(ae&&ae.hasAttribute&&ae.hasAttribute('data-rv-text'))return;   // 客人正在打評論字時不重繪，避免打字被打斷
   document.title='餐點進度｜'+STORE;
-  root.innerHTML='<style>.pg{max-width:760px;margin:0 auto;padding:18px 14px 38px;font-family:system-ui,-apple-system,sans-serif;color:#1c1917}.pg h1{font-size:26px;margin:4px 0 14px}.pg-cancel{display:block;margin-top:10px;background:none;border:1px solid #d6d3d1;border-radius:10px;padding:8px 12px;color:#78716c;font-weight:700;font-size:13px}.pg-card{background:#fff;border:1px solid #e7e5e4;border-radius:18px;padding:18px 16px;margin:14px 0;box-shadow:0 4px 18px rgba(28,25,23,.06)}.pg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.pg-no{font-size:13px;color:#78716c;font-weight:700}.pg-state{font-size:23px;font-weight:900;color:#b45309;margin:4px 0 12px}.pg-badge{font-size:12px;background:#fef3c7;color:#92400e;border-radius:99px;padding:6px 10px;font-weight:800;white-space:nowrap}.pg-track{display:grid;grid-template-columns:repeat(3,1fr);position:relative;margin:18px 0 8px}.pg-track:before{content:"";position:absolute;top:13px;left:16%;right:16%;height:4px;background:#e7e5e4;border-radius:9px}.pg-track[data-step="1"]:after,.pg-track[data-step="2"]:after,.pg-track[data-step="3"]:after{content:"";position:absolute;top:13px;left:16%;height:4px;background:#fbbf24;border-radius:9px;width:0}.pg-track[data-step="2"]:after{width:34%}.pg-track[data-step="3"]:after{width:68%}.pg-step{position:relative;text-align:center;font-size:12px;color:#78716c;font-weight:700}.pg-dot{width:30px;height:30px;border-radius:50%;background:#e7e5e4;border:3px solid #fff;box-shadow:0 0 0 1px #d6d3d1;margin:0 auto 7px;display:grid;place-items:center;position:relative;z-index:1}.pg-step.on{color:#92400e}.pg-step.on .pg-dot,.pg-step.done .pg-dot{background:#fbbf24;box-shadow:0 0 0 1px #f59e0b;color:#1c1917}.pg-meta{font-size:12px;color:#78716c;margin-top:12px}.pg-empty{min-height:8px}.pg-link{display:flex;justify-content:center;align-items:center;width:100%;box-sizing:border-box;color:#fff;background:#078f44;border-radius:12px;padding:14px 16px;text-decoration:none;font-size:16px;font-weight:900;margin:4px 0 16px}.pg-link:active{background:#067638}.pg-done{border-color:#16a34a;background:#f0fdf4;animation:pgp 1.6s ease-in-out infinite}@keyframes pgp{0%,100%{box-shadow:0 0 0 0 rgba(22,163,74,.45)}50%{box-shadow:0 0 0 10px rgba(22,163,74,0)}}.pg-big{font-size:34px;font-weight:900;color:#166534;text-align:center;margin:6px 0 10px}.pg-code{font-size:40px;font-weight:900;letter-spacing:8px;text-align:center;color:#9a3412;margin:8px 0}.pg-sec{margin-top:12px;padding-top:12px;border-top:1px dashed #e7e5e4;font-size:14px;line-height:1.7}.pg-row{display:flex;justify-content:space-between;gap:8px}.pg-sub{font-size:12px;color:#78716c}.pg-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.pg-acts a,.pg-pay{flex:1 1 40%;display:block;text-align:center;padding:11px 8px;border-radius:11px;background:#f5f5f4;color:#1c1917;text-decoration:none;font-weight:800;font-size:14px;box-sizing:border-box}.pg-pay{background:#078f44;color:#fff;margin-top:8px}.pg-acts{position:sticky;top:0;z-index:5;margin:0 0 10px;padding:8px 0;background:rgba(250,250,249,.96)}.pg-acts a{flex:1 1 0;min-width:0;padding:9px 4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pg-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.pg-hold{padding:12px;border-radius:12px;background:#fff7ed;color:#9a3412;font-weight:800;line-height:1.6}</style>'
+  root.innerHTML='<style>.pg{max-width:760px;margin:0 auto;padding:18px 14px 38px;font-family:system-ui,-apple-system,sans-serif;color:#1c1917}.pg h1{font-size:26px;margin:4px 0 14px}.pg-cancel{display:block;margin-top:10px;background:none;border:1px solid #d6d3d1;border-radius:10px;padding:8px 12px;color:#78716c;font-weight:700;font-size:13px}.pg-card{background:#fff;border:1px solid #e7e5e4;border-radius:18px;padding:18px 16px;margin:14px 0;box-shadow:0 4px 18px rgba(28,25,23,.06)}.pg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.pg-no{font-size:13px;color:#78716c;font-weight:700}.pg-state{font-size:23px;font-weight:900;color:#b45309;margin:4px 0 12px}.pg-badge{font-size:12px;background:#fef3c7;color:#92400e;border-radius:99px;padding:6px 10px;font-weight:800;white-space:nowrap}.pg-track{display:grid;grid-template-columns:repeat(3,1fr);position:relative;margin:18px 0 8px}.pg-track:before{content:"";position:absolute;top:13px;left:16%;right:16%;height:4px;background:#e7e5e4;border-radius:9px}.pg-track[data-step="1"]:after,.pg-track[data-step="2"]:after,.pg-track[data-step="3"]:after{content:"";position:absolute;top:13px;left:16%;height:4px;background:#fbbf24;border-radius:9px;width:0}.pg-track[data-step="2"]:after{width:34%}.pg-track[data-step="3"]:after{width:68%}.pg-step{position:relative;text-align:center;font-size:12px;color:#78716c;font-weight:700}.pg-dot{width:30px;height:30px;border-radius:50%;background:#e7e5e4;border:3px solid #fff;box-shadow:0 0 0 1px #d6d3d1;margin:0 auto 7px;display:grid;place-items:center;position:relative;z-index:1}.pg-step.on{color:#92400e}.pg-step.on .pg-dot,.pg-step.done .pg-dot{background:#fbbf24;box-shadow:0 0 0 1px #f59e0b;color:#1c1917}.pg-meta{font-size:12px;color:#78716c;margin-top:12px}.pg-empty{min-height:8px}.pg-link{display:flex;justify-content:center;align-items:center;width:100%;box-sizing:border-box;color:#fff;background:#078f44;border-radius:12px;padding:14px 16px;text-decoration:none;font-size:16px;font-weight:900;margin:4px 0 16px}.pg-link:active{background:#067638}.pg-done{border-color:#16a34a;background:#f0fdf4;animation:pgp 1.6s ease-in-out infinite}@keyframes pgp{0%,100%{box-shadow:0 0 0 0 rgba(22,163,74,.45)}50%{box-shadow:0 0 0 10px rgba(22,163,74,0)}}.pg-big{font-size:34px;font-weight:900;color:#166534;text-align:center;margin:6px 0 10px}.pg-code{font-size:40px;font-weight:900;letter-spacing:8px;text-align:center;color:#9a3412;margin:8px 0}.pg-sec{margin-top:12px;padding-top:12px;border-top:1px dashed #e7e5e4;font-size:14px;line-height:1.7}.pg-row{display:flex;justify-content:space-between;gap:8px}.pg-sub{font-size:12px;color:#78716c}.pg-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.pg-acts a,.pg-pay{flex:1 1 40%;display:block;text-align:center;padding:11px 8px;border-radius:11px;background:#f5f5f4;color:#1c1917;text-decoration:none;font-weight:800;font-size:14px;box-sizing:border-box}.pg-pay{background:#078f44;color:#fff;margin-top:8px}.pg-acts{position:sticky;top:0;z-index:5;margin:0 0 10px;padding:8px 0;background:rgba(250,250,249,.96)}.pg-acts a,.pg-acts button{flex:1 1 30%;min-width:0;padding:9px 4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pg-acts button{border:0;border-radius:11px;background:#078f44;color:#fff;font-weight:800;font-family:inherit;cursor:pointer;box-sizing:border-box}.pg-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.pg-hold{padding:12px;border-radius:12px;background:#fff7ed;color:#9a3412;font-weight:800;line-height:1.6}</style>'
     +'<main class="pg"><h1>餐點進度</h1><span class="pg-sr" id="pg-push-msg" aria-live="polite"></span><div id="pg-info"></div><div id="posline-progress-list"></div></main>';
   const info=document.getElementById('pg-info');
   if(info){let t='';if(POSLINE_INFO.announce)t+='<div style="background:#fef3c7;border-radius:12px;padding:10px 12px;margin:10px 0;font-weight:800;color:#92400e;white-space:pre-line">📢 '+esc(POSLINE_INFO.announce)+'</div>';if(POSLINE_INFO.hours)t+='<div style="color:#57534e;font-size:14px;margin:6px 2px">🕒 '+esc(POSLINE_INFO.hours)+'</div>';info.innerHTML=t}
@@ -2589,9 +2590,9 @@ function poslineProgressRender(note){
       +poslineProgressExtra(x,state)+'<div class="pg-meta">'+meta+'</div>';
     box.appendChild(card);
     card.querySelectorAll('[data-cancel]').forEach(b=>{b.onclick=()=>poslineCancelOrder(b.dataset.cancel,b)});
-    poslineReviewBind(card);
   });
-  try{const mn=root.querySelector('main.pg');const h1=mn&&mn.querySelector('h1');if(h1)h1.insertAdjacentHTML('afterend',poslineProgressActions())}catch(e){}
+  try{const mn=root.querySelector('main.pg');const h1=mn&&mn.querySelector('h1');if(h1)h1.insertAdjacentHTML('afterend',poslineProgressActions());const rb=mn&&mn.querySelector('[data-rv-open]');if(rb)rb.onclick=poslineReviewOpen}catch(e){}
+  if(document.getElementById('pg-rv')&&!document.querySelector('#pg-rv textarea'))poslineReviewPaint();   // 視窗開著但資料剛查回來時更新；正在填寫時不重繪
   const link=document.getElementById('pg-liff');
   if(link)link.onclick=e=>{const href=link.href;if(POSLINE_PROGRESS_TOKEN){e.preventDefault();poslineProgressRefresh(true);if(window.__poslineProgressEnablePush)window.__poslineProgressEnablePush(true)}else if(window.__poslineProgressEnablePush){e.preventDefault();Promise.resolve(window.__poslineProgressEnablePush(true)).catch(()=>{}).finally(()=>location.assign(href))}};
 }
@@ -2646,25 +2647,50 @@ async function poslineProgressFetchInfo(){
 let POSLINE_RV={};
 function poslineRvDraft(no){return POSLINE_RV[no]||(POSLINE_RV[no]={stars:0,text:''})}
 function poslineReviewUi(x,state,no){
-  if(!(state==='DONE'||state==='HANDED'||state==='END'))return '';
-  const rv=x.review;
-  if(rv){
-    let h='<div class="pg-sec"><div style="font-weight:800">您的評價</div><div style="font-size:24px;color:#f59e0b;letter-spacing:2px">'+'★'.repeat(rv.stars)+'<span style="color:#d6d3d1">'+'★'.repeat(5-rv.stars)+'</span></div>'
-      +(rv.text?'<div style="white-space:pre-line;margin-top:4px">'+esc(rv.text)+'</div>':'')+'<div class="pg-sub" style="margin-top:4px">謝謝您的回饋！</div>';
-    if(rv.stars>=4&&typeof REVIEW_URL==='string'&&REVIEW_URL)h+='<a class="pg-pay" href="'+esc(REVIEW_URL)+'">⭐ 也到 Google 留個評價</a>';
-    return h+'</div>';
-  }
-  if(x._source!=='account'||!POSLINE_PROGRESS_TOKEN)return '';
-  const d=poslineRvDraft(no);
-  let stars='';for(let i=1;i<=5;i++)stars+='<button type="button" data-rv-star="'+i+'" data-rv-no="'+esc(no)+'" aria-label="'+i+' 顆星" style="background:none;border:0;padding:2px 4px;font-size:34px;line-height:1;cursor:pointer;color:'+(i<=d.stars?'#f59e0b':'#d6d3d1')+'">★</button>';
-  return '<div class="pg-sec"><div style="font-weight:800">用餐愉快！給我們一點回饋</div><div style="margin:4px 0">'+stars+'</div>'
-    +'<textarea data-rv-text data-rv-no="'+esc(no)+'" maxlength="300" rows="3" placeholder="想跟我們說的話（選填）" style="width:100%;box-sizing:border-box;border:1px solid #d6d3d1;border-radius:10px;padding:8px 10px;font-size:15px;font-family:inherit">'+esc(d.text)+'</textarea>'
-    +'<button type="button" class="pg-pay" data-review="'+esc(no)+'" style="border:0;cursor:pointer;margin-top:8px;width:100%">送出評價</button></div>';
+  // 卡片上只顯示已送出的評價；撰寫入口移到上方「寫評論」按鈕
+  if(!(state==='DONE'||state==='HANDED'||state==='END')||!x.review)return '';
+  return '<div class="pg-sec">'+poslineRvDone(x.review)+'</div>';
 }
-function poslineReviewBind(card){
-  card.querySelectorAll('[data-rv-star]').forEach(b=>{b.onclick=()=>{poslineRvDraft(b.dataset.rvNo).stars=Number(b.dataset.rvStar);poslineProgressRender(POSLINE_PROGRESS_NOTE||'')}});
-  card.querySelectorAll('[data-rv-text]').forEach(t=>{t.oninput=()=>{poslineRvDraft(t.dataset.rvNo).text=t.value}});
-  card.querySelectorAll('[data-review]').forEach(b=>{b.onclick=()=>poslineSubmitReview(b.dataset.review,b)});
+function poslineRvDone(rv){
+  let h='<div style="font-weight:800">您的評價</div><div style="font-size:24px;color:#f59e0b;letter-spacing:2px">'+'★'.repeat(rv.stars)+'<span style="color:#d6d3d1">'+'★'.repeat(5-rv.stars)+'</span></div>'
+    +(rv.text?'<div style="white-space:pre-line;margin-top:4px">'+esc(rv.text)+'</div>':'')+'<div class="pg-sub" style="margin-top:4px">謝謝您的回饋！</div>';
+  if(typeof REVIEW_URL==='string'&&REVIEW_URL)h+='<a class="pg-pay" href="'+esc(REVIEW_URL)+'">⭐ 也到 Google 留個評價</a>';
+  return h;
+}
+let POSLINE_RV_SEL='',POSLINE_RV_SENT='';
+function poslineReviewOpen(){
+  if(document.getElementById('pg-rv'))return;
+  POSLINE_RV_SEL='';POSLINE_RV_SENT='';
+  const w=document.createElement('div');w.id='pg-rv';
+  w.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(28,25,23,.55);overflow:auto;padding:24px 14px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;color:#1c1917';
+  w.innerHTML='<div role="dialog" aria-modal="true" aria-label="寫評論" style="max-width:480px;margin:0 auto;background:#fff;border-radius:16px;padding:16px;line-height:1.7"><div id="pg-rv-body"></div>'
+    +'<button type="button" id="pg-rv-close" style="width:100%;margin-top:10px;border:1px solid #d6d3d1;background:#fff;color:#57534e;border-radius:11px;padding:11px;font-weight:800;font-size:14px">關閉</button></div>';
+  document.body.appendChild(w);
+  w.querySelector('#pg-rv-close').onclick=()=>w.remove();
+  poslineReviewPaint();
+}
+function poslineReviewPaint(){
+  const box=document.getElementById('pg-rv-body');if(!box)return;
+  const done=POSLINE_PROGRESS_ROWS.filter(x=>x._source==='account'&&['DONE','HANDED','END'].includes(x._state));
+  const todo=done.filter(x=>!x.review);
+  const sent=done.find(x=>x.no===POSLINE_RV_SENT&&x.review);
+  if(sent){box.innerHTML=poslineRvDone(sent.review);return}
+  if(!POSLINE_PROGRESS_TOKEN){box.innerHTML='<div style="font-weight:800">請從 LINE 開啟才能寫評論</div><a class="pg-pay" style="display:block;text-align:center;padding:11px;border-radius:11px;background:#078f44;color:#fff;text-decoration:none;font-weight:800;margin-top:10px" href="'+esc('https://liff.line.me/'+LIFF_ID+'?go=progress')+'">用 LINE 開啟</a>';return}
+  if(!todo.length){
+    const last=done.find(x=>x.review);
+    box.innerHTML=last?poslineRvDone(last.review):'<div style="font-weight:800">目前沒有可以評論的訂單</div><div style="font-size:14px;color:#57534e">餐點完成後，再點「寫評論」就能填寫。</div>';return;
+  }
+  if(!todo.some(x=>x.no===POSLINE_RV_SEL))POSLINE_RV_SEL=todo[0].no;
+  const no=POSLINE_RV_SEL,d=poslineRvDraft(no);
+  let stars='';for(let i=1;i<=5;i++)stars+='<button type="button" data-rv-star="'+i+'" aria-label="'+i+' 顆星" style="background:none;border:0;padding:2px 6px;font-size:40px;line-height:1.1;cursor:pointer;color:'+(i<=d.stars?'#f59e0b':'#d6d3d1')+'">★</button>';
+  const pick=todo.length>1?'<select id="pg-rv-order" style="width:100%;margin:6px 0;padding:8px;border:1px solid #d6d3d1;border-radius:10px;font-size:15px;background:#fff;color:#1c1917">'+todo.map(x=>'<option value="'+esc(x.no)+'"'+(x.no===no?' selected':'')+'>訂單 '+esc(x.no)+'</option>').join('')+'</select>':'<div style="font-size:13px;color:#78716c">訂單 '+esc(no)+'</div>';
+  box.innerHTML='<div style="font-weight:900;font-size:18px">給我們一點回饋</div>'+pick+'<div style="text-align:center;margin:6px 0">'+stars+'</div>'
+    +'<textarea data-rv-text maxlength="300" rows="4" placeholder="想跟我們說的話（選填）" style="width:100%;box-sizing:border-box;border:1px solid #d6d3d1;border-radius:10px;padding:8px 10px;font-size:16px;font-family:inherit;background:#fff;color:#1c1917">'+esc(d.text)+'</textarea>'
+    +'<button type="button" data-review style="width:100%;border:0;cursor:pointer;margin-top:8px;padding:12px;border-radius:11px;background:#078f44;color:#fff;font-weight:800;font-size:15px">送出評價</button>';
+  box.querySelectorAll('[data-rv-star]').forEach(b=>{b.onclick=()=>{d.stars=Number(b.dataset.rvStar);poslineReviewPaint()}});
+  box.querySelector('[data-rv-text]').oninput=e=>{d.text=e.target.value};
+  const sel=box.querySelector('#pg-rv-order');if(sel)sel.onchange=()=>{POSLINE_RV_SEL=sel.value;poslineReviewPaint()};
+  const btn=box.querySelector('[data-review]');btn.onclick=()=>poslineSubmitReview(no,btn);
 }
 async function poslineSubmitReview(no,btn){
   const d=poslineRvDraft(no);
@@ -2674,7 +2700,10 @@ async function poslineSubmitReview(no,btn){
   try{
     const r=await (await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'submit_line_review',idToken:POSLINE_PROGRESS_TOKEN,orderNo:no,stars:d.stars,text:d.text})})).json();
     if(!r||!r.ok){alert((r&&(r.error||r.message))||'送出失敗，請稍後再試');if(btn){btn.disabled=false;btn.textContent='送出評價'}}
-    else delete POSLINE_RV[no];
+    else{
+      const row=POSLINE_PROGRESS_ROWS.find(x=>x.no===no);if(row)row.review={stars:d.stars,text:d.text.trim()};
+      delete POSLINE_RV[no];POSLINE_RV_SENT=no;poslineReviewPaint();
+    }
   }catch(e){alert('網路異常，請稍後再試');if(btn){btn.disabled=false;btn.textContent='送出評價'}}
   poslineProgressRefresh(true);
 }
@@ -3293,6 +3322,24 @@ window.__poslineNotifyMealReady=(no,table)=>ready(no,table);
 // 重新開啟／回到點餐頁時，恢復尚未確認的取餐通知。
 if(pendingLoad().length)presentPending(false);
 setInterval(check,POLL);setTimeout(check,2000);
+// 內用：驗證碼通過後，手機自動切到餐點進度（客人正在加點、購物車有東西時不跳走，清空後才跳）
+let dineBusy=false;
+async function dineAutoProgress(){
+  const d=S.done;
+  if(dineBusy||document.hidden||!PHONE||DEMO||POSLINE_STANDALONE_PROGRESS||!S.table||!d||!d.hold||!d.orderNumber||!d.watch)return;
+  if(S.busy||S.sel||S.cart.length||(S.sheet!=='done'&&S.sheet!==''))return;
+  dineBusy=true;
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),10000);
+  try{
+    const r=await (await fetch(GAS,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'line_order_status',orderNo:d.orderNumber,watch:d.watch,v:2})})).json();
+    // 查詢期間客人可能又開始點餐，跳轉前再確認一次
+    if(r&&r.ok&&['WAIT','PREP','DONE','END'].includes(r.state)&&S.done===d&&!S.busy&&!S.sel&&!S.cart.length&&(S.sheet==='done'||S.sheet===''))
+      location.replace(location.pathname+'?go=progress&back='+encodeURIComponent(S.table));
+    else if(r&&r.ok&&r.state==='EXPIRED')d.hold=false;
+  }catch(e){}finally{clearTimeout(to);dineBusy=false}
+}
+setInterval(dineAutoProgress,5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)dineAutoProgress()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();if(pendingLoad().length){ringing=false;presentPending(false)}}});
 })();
 </script>
