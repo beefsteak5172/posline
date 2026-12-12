@@ -2596,7 +2596,7 @@ function poslineProgressRender(note){
   root.innerHTML='<style>.pg{max-width:760px;margin:0 auto;padding:18px 14px 38px;font-family:system-ui,-apple-system,sans-serif;color:#1c1917}.pg h1{font-size:26px;margin:4px 0 14px}.pg-cancel{display:block;margin-top:10px;background:none;border:1px solid #d6d3d1;border-radius:10px;padding:8px 12px;color:#78716c;font-weight:700;font-size:15px}.pg-card{background:#fff;border:1px solid #e7e5e4;border-radius:18px;padding:18px 16px;margin:14px 0;box-shadow:0 4px 18px rgba(28,25,23,.06)}.pg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.pg-no{font-size:15px;color:#78716c;font-weight:700}.pg-state{font-size:23px;font-weight:900;color:#b45309;margin:4px 0 12px}.pg-badge{font-size:14px;background:#fef3c7;color:#92400e;border-radius:99px;padding:6px 10px;font-weight:800;white-space:nowrap}.pg-track{display:grid;grid-template-columns:repeat(3,1fr);position:relative;margin:18px 0 8px}.pg-track:before{content:"";position:absolute;top:13px;left:16%;right:16%;height:4px;background:#e7e5e4;border-radius:9px}.pg-track[data-step="1"]:after,.pg-track[data-step="2"]:after,.pg-track[data-step="3"]:after{content:"";position:absolute;top:13px;left:16%;height:4px;background:#fbbf24;border-radius:9px;width:0}.pg-track[data-step="2"]:after{width:34%}.pg-track[data-step="3"]:after{width:68%}.pg-step{position:relative;text-align:center;font-size:14px;color:#78716c;font-weight:700}.pg-dot{width:30px;height:30px;border-radius:50%;background:#e7e5e4;border:3px solid #fff;box-shadow:0 0 0 1px #d6d3d1;margin:0 auto 7px;display:grid;place-items:center;position:relative;z-index:1}.pg-step.on{color:#92400e}.pg-step.on .pg-dot,.pg-step.done .pg-dot{background:#fbbf24;box-shadow:0 0 0 1px #f59e0b;color:#1c1917}.pg-meta{font-size:14px;color:#78716c;margin-top:12px}.pg-empty{min-height:8px}.pg-link{display:flex;justify-content:center;align-items:center;width:100%;box-sizing:border-box;color:#fff;background:#078f44;border-radius:12px;padding:14px 16px;text-decoration:none;font-size:16px;font-weight:900;margin:4px 0 16px}.pg-link:active{background:#067638}.pg-done{border-color:#16a34a;background:#f0fdf4;animation:pgp 1.6s ease-in-out infinite}@keyframes pgp{0%,100%{box-shadow:0 0 0 0 rgba(22,163,74,.45)}50%{box-shadow:0 0 0 10px rgba(22,163,74,0)}}.pg-big{font-size:34px;font-weight:900;color:#166534;text-align:center;margin:6px 0 10px}.pg-code{font-size:40px;font-weight:900;letter-spacing:8px;text-align:center;color:#9a3412;margin:8px 0}.pg-sec{margin-top:12px;padding-top:12px;border-top:1px dashed #e7e5e4;font-size:16px;line-height:1.7}.pg-row{display:flex;justify-content:space-between;gap:8px}.pg-sub{font-size:14px;color:#78716c}.pg-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.pg-acts a,.pg-pay{flex:1 1 40%;display:block;text-align:center;padding:11px 8px;border-radius:11px;background:#f5f5f4;color:#1c1917;text-decoration:none;font-weight:800;font-size:16px;box-sizing:border-box}.pg-pay{background:#078f44;color:#fff;margin-top:8px}.pg-acts{position:sticky;top:0;z-index:5;margin:0 0 10px;padding:8px 0;background:rgba(250,250,249,.96)}.pg-acts a,.pg-acts button{flex:1 1 30%;min-width:0;padding:9px 4px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pg-acts button{border:0;border-radius:11px;background:#078f44;color:#fff;font-weight:800;font-family:inherit;cursor:pointer;box-sizing:border-box}.pg-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.pg-hold{padding:12px;border-radius:12px;background:#fff7ed;color:#9a3412;font-weight:800;line-height:1.6}</style>'
     +'<main class="pg"><h1>餐點進度</h1><span class="pg-sr" id="pg-push-msg" aria-live="polite"></span><div id="pg-info"></div><div id="posline-progress-list"></div></main>';
   const info=document.getElementById('pg-info');
-  if(info){let t='';if(POSLINE_INFO.announce)t+='<div style="background:#fef3c7;border-radius:12px;padding:10px 12px;margin:10px 0;font-weight:800;color:#92400e;white-space:pre-line">📢 '+esc(POSLINE_INFO.announce)+'</div>';if(POSLINE_INFO.hours)t+='<div style="color:#57534e;font-size:16px;margin:6px 2px">🕒 '+esc(POSLINE_INFO.hours)+'</div>';info.innerHTML=t}
+  if(info){let t='';if(POSLINE_INFO.announce)t+='<div style="background:#fef3c7;border-radius:12px;padding:10px 12px;margin:10px 0;font-weight:800;color:#92400e;white-space:pre-line">📢 '+esc(POSLINE_INFO.announce)+'</div>';if(POSLINE_INFO.hours)t+='<div style="color:#57534e;font-size:16px;margin:6px 2px">🕒 '+esc(POSLINE_INFO.hours)+'</div>';if(POSLINE_INFO.prep)t+='<div style="color:#075985;font-size:16px;margin:6px 2px;font-weight:800">⏱ '+esc(POSLINE_INFO.prep)+'</div>';info.innerHTML=t}
   const box=document.getElementById('posline-progress-list');
   if(!POSLINE_PROGRESS_ROWS.length){box.innerHTML='<div class="pg-empty" aria-live="polite"></div>';}
   const states={HOLD:'待驗證',WAIT:'已收到訂單',PREP:'餐點準備中',DONE:'餐點已完成',HANDED:'已交給外送員',END:'餐點已完成',EXPIRED:'驗證期限已過'};
@@ -2662,10 +2662,10 @@ async function poslineProgressRefresh(force){
     }
   }finally{POSLINE_PROGRESS_BUSY=false;poslineProgressRender(POSLINE_PROGRESS_NOTE||'');if(POSLINE_PROGRESS_REFRESH_AGAIN){POSLINE_PROGRESS_REFRESH_AGAIN=false;setTimeout(()=>poslineProgressRefresh(),0)}}
 }
-let POSLINE_INFO={hours:'',announce:''};
+let POSLINE_INFO={hours:'',announce:'',prep:''};
 async function poslineProgressFetchInfo(){
   try{const r=await (await fetch(GAS+'?action=get_pickup_slot&_='+Date.now(),{cache:'no-store'})).json();
-    if(r&&r.ok){POSLINE_INFO={hours:String(r.hoursToday||''),announce:String(r.announce||'')};poslineProgressRender(POSLINE_PROGRESS_NOTE||'')}}catch(e){}
+    if(r&&r.ok){POSLINE_INFO={hours:String(r.hoursToday||''),announce:String(r.announce||''),prep:r.prepMin>0?'目前備餐約 '+r.prepMin+' 分鐘':''};poslineProgressRender(POSLINE_PROGRESS_NOTE||'')}}catch(e){}
 }
 let POSLINE_RV={};
 function poslineRvDraft(no){return POSLINE_RV[no]||(POSLINE_RV[no]={stars:0,text:''})}
@@ -2850,10 +2850,11 @@ function render(){
   const n=S.cart.reduce((s,l)=>s+l.qty,0);
   $('app').innerHTML=`<header class="hdr"><div><input class="srch" id="q" type="search" placeholder="🔍 搜尋菜單（例如：鴨、魚、牛排）" value="${esc(S.q)}" autocomplete="off"></div><button class="mebtn" data-act="me">👤 我的點數</button></header>
   ${DEMO?'<div style="background:#fef3c7;color:#92400e;font-weight:700;font-size:14px;text-align:center;padding:7px 12px">🧪 體驗版（桌號 TEST）：送出訂單不會真的送到廚房</div>':''}
+  <div id="ann"></div>
   <nav class="chips" id="chp">${chipsHtml()}</nav>
   <main class="list" id="lst">${listHtml()}</main>
   ${n?`<div class="bar"><button class="btn" data-act="cart">🛒 ${n} 件　小計 ${money(sub())}　查看購物車</button></div>`:''}<div id="host"></div>`;
-  fixHh();sheet();
+  fixHh();paintAnn();sheet();
 }
 const P=()=>S.sel.parts[S.sel.cur];
 // 選項群組可複選：limit = 要選幾項（組合餐「選3種主菜」就是 limit 3）。沒設定 limit 就是單選。
@@ -2960,12 +2961,20 @@ async function setBirthday(){const el=$('bdm'),m=el?Number(el.value):0;if(!(m>=1
     if(r&&r.ok){await loadOffer();toast('已設定生日月份：'+m+' 月')}else toast((r&&(r.message||r.error))||'設定失敗',3500)
   }catch(e){toast('網路異常，請稍後再試')}
   if(S.sheet==='me')sheet()}
-async function loadSlot(){try{const r=await (await fetch(GAS+'?action=get_pickup_slot&_='+Date.now(),{cache:'no-store'})).json();if(r&&r.ok)S.opts=r}catch(e){}}
+function paintAnn(){const el=document.getElementById('ann');if(!el)return;const o=S.opts||{};let h='';
+  if(o.announce)h+='<div style="background:#fef3c7;color:#92400e;font-weight:800;padding:10px 14px;white-space:pre-line;text-align:center">📢 '+esc(o.announce)+'</div>';
+  const x=[];if(o.lastOrder&&o.lastOrder.time&&(!S.table||o.lastOrder.dine))x.push(o.lastOrder.passed?'⏰ 已過今日最後點餐時間 '+o.lastOrder.time:'⏰ 今日最後點餐 '+o.lastOrder.time);if(o.prepMin>0)x.push('⏱ 目前備餐約 '+o.prepMin+' 分鐘');
+  if(x.length)h+='<div style="background:#e0f2fe;color:#075985;font-weight:800;padding:8px 14px;text-align:center">'+x.map(esc).join('　')+'</div>';
+  el.innerHTML=h}
+async function loadSlot(){try{const r=await (await fetch(GAS+'?action=get_pickup_slot&_='+Date.now(),{cache:'no-store'})).json();if(r&&r.ok){S.opts=r;paintAnn()}}catch(e){}}
 function takeHtml(){
   const f=S.form,o=S.opts,ty=f.orderType==='delivery'?'delivery':'pickup';
-  const tb=(k,t)=>`<button type="button" class="opt" data-ot="${k}" style="flex:1;${ty===k?'background:var(--pri);color:#fff;border-color:var(--pri);font-weight:800':''}">${t}</button>`;
+  const pz=(o&&o.pause)||{};
+  const tb=(k,t)=>{const off=!!pz[k];return `<button type="button" class="opt" data-ot="${k}" ${off?'disabled':''} style="flex:1;${ty===k&&!off?'background:var(--pri);color:#fff;border-color:var(--pri);font-weight:800':''}${off?';opacity:.45;text-decoration:line-through':''}">${t}${off?'（暫停）':''}</button>`};
   let h=`<div class="fld"><label>取餐方式</label><div style="display:flex;gap:8px">${tb('pickup','🛍️ 外帶自取')}${tb('delivery','🛵 外送（自行叫外送）')}</div></div>`;
   if(!o)return h+'<p class="mut">正在取得取餐時段…</p>';
+  if(o.announce)h='<div style="background:#fef3c7;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-weight:800;color:#92400e;white-space:pre-line">📢 '+esc(o.announce)+'</div>'+h;
+  if(pz[ty]){const lo=o.lastOrder&&o.lastOrder.passed;return h+'<p class="err">'+(lo?'已過今日最後點餐時間 '+esc(o.lastOrder.time)+'，外帶與外送已收單，請洽店員':'目前暫停'+(ty==='delivery'?'外送':'外帶')+'，請改選'+(ty==='delivery'?'外帶自取':'外送')+'或洽店員')+'</p>'}
   if(!o.open)return h+`<p class="err">${esc(o.message||'目前未開放預訂')}</p>`+(o.hoursToday?`<p class="mut">${esc(o.hoursToday)}</p>`:'');
   const s=o.slot||{};
   h+=`<div class="fld"><label>${ty==='delivery'?'外送員取餐時段':'取餐時段'}</label><div style="padding:10px 12px;background:#f5f5f4;border-radius:8px;font-weight:800">${esc(s.date)} ${esc(s.time)}–${esc(s.end)}</div><div class="mut" style="font-size:14px;margin-top:2px">由系統依目前時間自動安排（最快為 2 小時後的整點），無法自選。${o.hoursToday?esc(o.hoursToday):''}</div></div>`;
@@ -3070,6 +3079,7 @@ async function submit(){
   let bad='';
   if(!(f.name||'').trim()){S.err='請填寫姓名';bad='name'}else if(f.phone.trim()&&!/^09\d{8}$/.test(f.phone.trim())){S.err='手機須為 09 開頭的 10 碼（也可以不填）';bad='phone'}else if(!S.table&&!/^09\d{8}$/.test((f.phone||'').trim())){S.err='請填寫手機（09 開頭 10 碼），店家用來核對訂單';bad='phone'}
   else if(!S.table&&!(S.opts&&S.opts.open&&S.opts.slot)){S.err=(S.opts&&S.opts.message)||'目前未開放預訂，請稍後再試';bad='ot';loadSlot()}
+  else if(!S.table&&S.opts&&S.opts.pause&&S.opts.pause[f.orderType]){S.err='目前暫停'+(f.orderType==='delivery'?'外送':'外帶')+'，請改選其他取餐方式';bad='ot';loadSlot()}
   else if(!S.table&&f.orderType==='delivery'&&!f.courier){S.err='請選擇外送公司';bad='courier'}
   else if(!S.table&&f.orderType==='delivery'&&f.courier==='其他'&&!(f.courierOther||'').trim()){S.err='請填寫外送公司名稱';bad='courierOther'}
   else if(!S.table&&!f.agree){S.err='請先閱讀並勾選同意說明';bad='agree'}
