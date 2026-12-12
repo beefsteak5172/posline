@@ -5,7 +5,7 @@
   var items=[
     ['日常操作',[['總看板','control_board.html'],['廚房看板','kitchen_board.html'],['訂單工具','tool_orders.html'],['匯款審核','payment_board.html']]],
     ['檔案入口',[['全掌握中心','hub.html'],['檔案總表','file_index.html']]],
-    ['客人與機台',[['店家頁','store.html'],['LINE 點餐頁','index.html'],['顧客進度','https://liff.line.me/2012867473-jhWyt7sy?go=progress'],['回報匯款','https://liff.line.me/2012867473-jhWyt7sy?go=payment_upload'],['Kiosk 點餐','kiosk.html']]],
+    ['客人與機台',[['店家頁','store.html'],['LINE 點餐頁','index.html'],['顧客進度','https://liff.line.me/2013142105-BkjejPXq?go=progress'],['回報匯款','https://liff.line.me/2013142105-BkjejPXq?go=payment_upload'],['Kiosk 點餐','kiosk.html']]],
     ['本機與說明',[['POS 本機','../POS_店內使用/1.html'],['README','../README.txt']]]
   ];
   var path=location.pathname.split('/').pop()||'index.html';
