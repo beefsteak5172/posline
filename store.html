@@ -488,8 +488,8 @@ var NOTICE_SNAPSHOT_KEY = "store_public_notice_snapshot_v2";
 function renderNotice() {
   var el = $("storeNotice"), text = String((liveHours && liveHours.notice) || "").trim();
   var lines = [], lo = liveHours && liveHours.lastOrder;
-  if (lo && lo.time) lines.push("⏰ 今日最後點餐 " + lo.time + (lo.passed ? (lo.dine ? "（已收單）" : "（外帶、外送已收單）") : ""));
-  if (text) lines.push("📢 " + text);
+  if (lo && lo.time) lines.push("今日最後點餐 " + lo.time + (lo.passed ? (lo.dine ? "（已收單）" : "（外帶、外送已收單）") : ""));
+  if (text) lines.push("【公告】" + text);
   el.textContent = lines.join("\n");
   el.hidden = !lines.length;
 }
