@@ -267,7 +267,8 @@ body.posline-entry-open{overflow:hidden}
 #kiosk-enter:focus-visible{outline:3px solid #f1eadc;outline-offset:5px}
 @media(max-width:680px){#kiosk-entry{padding:clamp(16px,6vw,28px)}#kiosk-enter{width:min(100%,420px);min-height:60px;padding:16px clamp(14px,5vw,24px);font-size:clamp(17px,5vw,21px);letter-spacing:.04em}}
 
-</style></head><body><script>if(!/(?:^|[?&])kiosk=1(?:&|$)/.test(location.search)){document.documentElement.classList.add("posline-entry-open");}</script>
+</style><style>.store-notice{width:fit-content;max-width:min(92%,560px);margin:10px auto 0;padding:10px 16px;border-radius:14px;background:#fef3c7;color:#92400e;font-weight:800;font-size:16px;line-height:1.6;text-align:center;white-space:pre-line}.store-notice[hidden]{display:none}</style>
+</head><body><script>if(!/(?:^|[?&])kiosk=1(?:&|$)/.test(location.search)){document.documentElement.classList.add("posline-entry-open");}</script>
 <button id="mb" aria-label="選單" aria-expanded="false"><i></i><i></i><i></i></button><div id="edge"></div><div id="ov"></div>
 <nav id="dr" aria-label="主選單"><div class="logo">無名牛排</div>
 <a class="l" href="#top">首頁</a><a class="l" href="#story">品牌故事</a><a class="l" href="#promo" id="promoNav" hidden>熱銷推薦</a><a class="l" href="store.html?kiosk=1">即時菜單</a><a class="l" href="#menu">店家菜單</a><a class="l" href="#film">影片</a><a class="l" href="#where">位置交通</a><a class="l" href="#hours">營業時間</a><a class="l" href="#parking">停車</a><a class="l" href="#order">外帶說明</a><a class="l" href="#progress">餐點進度</a><a class="l" href="#faq">常見問題</a>
@@ -278,6 +279,7 @@ body.posline-entry-open{overflow:hidden}
 </section>
 <header class="sec" id="top"><div class="rankbar" id="rankbar" role="region" aria-label="熱銷排行榜" hidden><div class="rk">熱銷排行<small>BEST SELLERS</small></div><div class="rv"><div class="rt" id="rankTrack"></div></div></div><div class="bg"><div class="sl on"></div><div class="sl"></div><video id="hv" muted loop playsinline autoplay preload="metadata" data-posline-promo="1"></video></div>
 <div class="hero"><div id="badge" class="badge"><span class="dot"></span><span id="badgeText">查詢營業狀態…</span></div>
+<div id="storeNotice" class="store-notice" role="status" hidden></div>
 <h1>無名牛排</h1><p class="tag">現點現做　自助點餐　平價牛排</p>
 <p class="k" style="color:#d9d1c2">台北市南港區南港路一段 57 號</p>
 <div class="go"><a class="btn main" id="orderLink2" href="#">外帶點餐</a><a class="btn" id="navLink" href="#" target="_blank" rel="noopener">導航到店</a><a class="btn" id="progressLink" href="#progress">查餐點進度</a></div></div>
@@ -483,6 +485,14 @@ function renderStatus() {
 }
 var NOTICE_PROMPT_KEY = "store_notice_prompt_v2";
 var NOTICE_SNAPSHOT_KEY = "store_public_notice_snapshot_v2";
+function renderNotice() {
+  var el = $("storeNotice"), text = String((liveHours && liveHours.notice) || "").trim();
+  var lines = [], lo = liveHours && liveHours.lastOrder;
+  if (lo && lo.time) lines.push("⏰ 今日最後點餐 " + lo.time + (lo.passed ? (lo.dine ? "（已收單）" : "（外帶、外送已收單）") : ""));
+  if (text) lines.push("📢 " + text);
+  el.textContent = lines.join("\n");
+  el.hidden = !lines.length;
+}
 function maybeAskNoticePermission() {
   if (!("Notification" in window) || Notification.permission !== "default") return;
   try {
@@ -529,7 +539,7 @@ function refreshPublicHours() {
       if (!data || !data.ok || !data.weekly) throw new Error("營業時間 API 回應格式不正確");
       liveHours = data; lastHoursFetchedAt = new Date(); hoursFetchFailed = false;
       notifyIfPublicNoticeChanged(data);
-      renderHours(); renderStatus();
+      renderHours(); renderStatus(); renderNotice();
     })
     .catch(function () {
       hoursFetchFailed = true; renderHours(); renderStatus();
