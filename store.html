@@ -271,7 +271,7 @@ body.posline-entry-open{overflow:hidden}
 </head><body><script>if(!/(?:^|[?&])kiosk=1(?:&|$)/.test(location.search)){document.documentElement.classList.add("posline-entry-open");}</script>
 <button id="mb" aria-label="選單" aria-expanded="false"><i></i><i></i><i></i></button><div id="edge"></div><div id="ov"></div>
 <nav id="dr" aria-label="主選單"><div class="logo">無名牛排</div>
-<a class="l" href="#top">首頁</a><a class="l" href="#story">品牌故事</a><a class="l" href="#promo" id="promoNav" hidden>熱銷推薦</a><a class="l" href="store.html?kiosk=1">即時菜單</a><a class="l" href="#menu">店家菜單</a><a class="l" href="#film">影片</a><a class="l" href="#where">位置交通</a><a class="l" href="#hours">營業時間</a><a class="l" href="#parking">停車</a><a class="l" href="#order">外帶說明</a><a class="l" href="#progress">餐點進度</a><a class="l" href="#faq">常見問題</a>
+<a class="l" href="#top">首頁</a><a class="l" href="#story">品牌故事</a><a class="l" href="#promo" id="promoNav" hidden>熱銷推薦</a><a class="l" href="store.html?kiosk=1">即時菜單</a><a class="l" href="#menu">店家菜單</a><a class="l" href="#film">影片</a><a class="l" href="#shorts">短影音</a><a class="l" href="#where">位置交通</a><a class="l" href="#hours">營業時間</a><a class="l" href="#parking">停車</a><a class="l" href="#order">外帶說明</a><a class="l" href="#progress">餐點進度</a><a class="l" href="#faq">常見問題</a>
 <a class="btn main" id="orderLink" href="#">外帶點餐</a></nav>
 
 <section id="kiosk-entry" aria-label="進入店家頁">
@@ -953,7 +953,7 @@ body.kiosk-active #shortsFab,body.kiosk-active #shorts{display:none!important}
   if (film && film.parentNode) film.parentNode.insertBefore(sec, film.nextSibling);
   else document.body.appendChild(sec);
   var nav = $("dr");
-  if (nav) {
+  if (nav && !nav.querySelector('a[href="#shorts"]')) {
     var a = document.createElement("a");
     a.className = "l"; a.href = "#shorts"; a.textContent = "短影音";
     var filmLink = nav.querySelector('a[href="#film"]');
