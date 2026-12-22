@@ -1044,7 +1044,7 @@ body.kiosk-active #shortsFab,body.kiosk-active #shorts{display:none!important}
     clearMedia();
   }
   $("shortsFab").addEventListener("click", function(){ open(0); });
-  $("shClose").addEventListener("click", close);
+  $("shClose").addEventListener("click", function(){ if (typeof autoMode !== "undefined" && autoMode) closePage(); else close(); });
   $("shPrev").addEventListener("click", function(){ show(cur - 1); });
   $("shNext").addEventListener("click", function(){ show(cur + 1); });
   document.addEventListener("keydown", function(e){
@@ -1064,6 +1064,46 @@ body.kiosk-active #shortsFab,body.kiosk-active #shorts{display:none!important}
     if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) show(cur + (dy < 0 ? 1 : -1));
     startY = startX = null;
   }, { passive: true });
+
+  /* ===== FB 貼文深連結：?shorts=1 直接全螢幕播放，離開全螢幕就關閉網頁 =====
+     用法：store.html?shorts=1（第一支）／store.html?shorts=1&i=1（第二支，依清單順序） */
+  var qs = new URLSearchParams(location.search);
+  var autoMode = qs.get("shorts") === "1" || qs.get("play") === "shorts";
+  var enteredFs = false;
+  function closePage(){
+    clearMedia();
+    window.close();
+    setTimeout(function(){
+      document.body.innerHTML = '<div style="min-height:100dvh;display:grid;place-items:center;background:#0c0b0a;color:#f1eadc;font:700 18px \'Noto Sans TC\',sans-serif;text-align:center;padding:24px">影片已結束<br><span style="color:#9b9488;font-size:14px">請關閉此頁，回到 Facebook</span></div>';
+      try { location.replace("about:blank"); } catch(e){}
+    }, 350);
+  }
+  function goFullscreen(){
+    var el = overlay;
+    var req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) { try { var r = req.call(el); if (r && r.catch) r.catch(function(){}); } catch(e){} }
+  }
+  if (autoMode) {
+    var gate = document.getElementById("kiosk-entry");
+    if (gate) gate.hidden = true;
+    document.body.classList.remove("posline-entry-open");
+    document.documentElement.classList.remove("posline-entry-open");
+    var idx = parseInt(qs.get("i") || "0", 10) || 0;
+    open(idx);
+    goFullscreen();
+    /* 瀏覽器擋自動全螢幕時，第一次點畫面就進全螢幕 */
+    overlay.addEventListener("pointerdown", function once(){
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) goFullscreen();
+    });
+    document.addEventListener("fullscreenchange", function(){
+      if (document.fullscreenElement) enteredFs = true;
+      else if (enteredFs) closePage();
+    });
+    document.addEventListener("webkitfullscreenchange", function(){
+      if (document.webkitFullscreenElement) enteredFs = true;
+      else if (enteredFs) closePage();
+    });
+  }
 })();
 </script>
 <!-- ===== Shorts 短影音結束 ===== -->
