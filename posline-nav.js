@@ -1,4 +1,4 @@
-/* POSLINE 公開入口導覽（切換包測試分支）：只列公開入口；管理看板、已佔位頁與本機路徑不放公開面，店內看板請用書籤或直接網址。 */
+/* POSLINE 公開入口導覽：只列公開入口；管理看板、已佔位頁與本機路徑不放公開面，店內看板請用書籤或直接網址。 */
 (function(){'use strict';
   var s=document.currentScript, base=(s&&s.getAttribute('data-base'))||'./';
   if(base.slice(-1)!=='/') base+='/';

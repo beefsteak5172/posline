@@ -270,13 +270,8 @@
 </div>
 
 <script>
-    // 切換包（測試分支）：posline Worker 代理尚未部署，以下為佔位設定、不是真網址；部署後只改這一行。正式站 main 不受影響。
-    const PROXY_ENDPOINT = 'https://posline-proxy.tobehonesttw.workers.dev';
-
-    // 所有看板請求一律 POST 到代理，密碼只放請求內容、不再出現在網址。
-    function proxyPost(payload) {
-        return fetch(PROXY_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-    }
+    // ⚠️ 部署後，把下面這行改成你自己的 Google Apps Script 網址（跟訂餐表單用同一個網址）
+    const WEB_APP_URL = '/api/gas';
 
     let adminPassword = '';
     let allOrders = [];
@@ -336,7 +331,7 @@
 
         if (btnEl) { btnEl.disabled = true; btnEl.textContent = '登入中...'; }
         try {
-            const resp = await proxyPost({ action: 'getOrders', password: pw });
+            const resp = await fetch(`${WEB_APP_URL}?action=getOrders&password=${encodeURIComponent(pw)}`);
             const data = await resp.json();
             if (data.status !== 'success') {
                 errEl.textContent = data.message || '登入失敗，請確認密碼';
@@ -360,7 +355,27 @@
         startAutoRefresh();
     }
 
-    const INJECTED_OPERATOR = '%%OPERATOR%%'; // 操作紀錄用的登入者名稱（非密碼）；注入密碼跳過登入機制已移除，一律走登入畫面驗證。
+    // ★ 2026-07-20 新增：整合進「管理總覽」框架時，父頁面會把這串換成已經驗證過
+    // 的真實密碼，這裡偵測到「不是原本的預留位置文字」就直接跳過登入畫面、不再
+    // 另外呼叫一次驗證API（父頁面已經驗證過了，這裡直接信任）。提示音的
+    // AudioContext沒有使用者手勢可以建立，會在使用者第一次點擊畫面任何地方時
+    // 才補建立，不影響其他功能。
+    const INJECTED_PASSWORD = '%%PW%%';
+    const INJECTED_OPERATOR = '%%OPERATOR%%'; // ★ 2026-07-21 新增：操作紀錄用的登入者名稱
+    if (INJECTED_PASSWORD !== '%%PW%%') {
+        adminPassword = INJECTED_PASSWORD;
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('loginBox').style.display = 'none';
+            document.getElementById('dashboardArea').style.display = 'block';
+            loadCurrentView();
+            startAutoRefresh();
+            const buildAudioCtxOnce = () => {
+                try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (err) {}
+                document.removeEventListener('click', buildAudioCtxOnce);
+            };
+            document.addEventListener('click', buildAudioCtxOnce);
+        });
+    }
 
     // ★ 頂層切換：訂單管理／儲值管理
     function setView(view) {
@@ -396,7 +411,7 @@
     async function loadOrders(silent) {
         if (!silent) document.getElementById('loadingArea').style.display = 'block';
         try {
-            const resp = await proxyPost({ action: 'getOrders', password: adminPassword });
+            const resp = await fetch(`${WEB_APP_URL}?action=getOrders&password=${encodeURIComponent(adminPassword)}`);
             const data = await resp.json();
             if (data.status !== 'success') {
                 if (data.message && data.message.includes('密碼')) {
@@ -460,7 +475,8 @@
         if (rowNumber === null) { showNotice('❌ 無效的資料列編號', 'err'); return; }
         if (!confirm('確定已經去銀行核對過、錢真的到帳了嗎？\n這個動作會把對應訂單標記為「已匯款」。')) return;
         try {
-            const resp = await proxyPost({ action: 'confirmPaymentReport', password: adminPassword, rowNumber: rowNumber, operator: INJECTED_OPERATOR });
+            const url = `${WEB_APP_URL}?action=confirmPaymentReport&password=${encodeURIComponent(adminPassword)}&rowNumber=${rowNumber}&operator=${encodeURIComponent(INJECTED_OPERATOR)}`;
+            const resp = await fetch(url);
             const data = await resp.json();
             if (data.status === 'success') {
                 showNotice('✅ ' + data.message, 'ok');
@@ -526,7 +542,7 @@
     async function loadScreenshotsOverview(silent) {
         if (!silent) document.getElementById('screenshotsLoadingArea').style.display = 'block';
         try {
-            const dataResp = await proxyPost({ action: 'getPaymentReports', password: adminPassword });
+            const dataResp = await fetch(`${WEB_APP_URL}?action=getPaymentReports&password=${encodeURIComponent(adminPassword)}`);
             const data = await dataResp.json();
             if (data.status !== 'success') throw new Error(data.message || '讀取失敗');
 
@@ -614,7 +630,7 @@
     async function loadTopupRequests(silent) {
         if (!silent) document.getElementById('topupLoadingArea').style.display = 'block';
         try {
-            const resp = await proxyPost({ action: 'getTopupRequests', password: adminPassword });
+            const resp = await fetch(`${WEB_APP_URL}?action=getTopupRequests&password=${encodeURIComponent(adminPassword)}`);
             const data = await resp.json();
             if (data.status !== 'success') {
                 if (data.message && data.message.includes('密碼')) {
@@ -700,7 +716,8 @@
         if (rowNumber === null) { showNotice('❌ 無效的資料列編號', 'err'); return; }
         if (!confirm('確認已經核對過匯款截圖，要讓這筆儲值入帳嗎？')) return;
         try {
-            const resp = await proxyPost({ action: 'confirmTopupRequest', password: adminPassword, rowNumber: rowNumber, approve: 'true', operator: INJECTED_OPERATOR });
+            const url = `${WEB_APP_URL}?action=confirmTopupRequest&password=${encodeURIComponent(adminPassword)}&rowNumber=${rowNumber}&approve=true&operator=${encodeURIComponent(INJECTED_OPERATOR)}`;
+            const resp = await fetch(url);
             const data = await resp.json();
             if (data.status === 'success') {
                 showNotice('✅ 已確認入帳', 'ok');
@@ -719,7 +736,8 @@
         if (!confirm('確定要駁回這筆儲值申請嗎？（例如客人根本沒匯款、或截圖對不上）')) return;
         (async () => {
             try {
-                const resp = await proxyPost({ action: 'confirmTopupRequest', password: adminPassword, rowNumber: rowNumber, approve: 'false', operator: INJECTED_OPERATOR });
+                const url = `${WEB_APP_URL}?action=confirmTopupRequest&password=${encodeURIComponent(adminPassword)}&rowNumber=${rowNumber}&approve=false&operator=${encodeURIComponent(INJECTED_OPERATOR)}`;
+                const resp = await fetch(url);
                 const data = await resp.json();
                 if (data.status === 'success') {
                     showNotice('已駁回這筆儲值申請', 'ok');
@@ -977,7 +995,8 @@ ${rowNumber === null ? '<div class="error-text">無效資料列，無法操作</
         rowNumber = strictRowNumber(rowNumber);
         if (rowNumber === null) { showNotice('❌ 無效的資料列編號', 'err'); return; }
         try {
-            const resp = await proxyPost({ action: 'updateOrderStatus', password: adminPassword, rowNumber: rowNumber, status: status, operator: INJECTED_OPERATOR });
+            let url = `${WEB_APP_URL}?action=updateOrderStatus&password=${encodeURIComponent(adminPassword)}&rowNumber=${rowNumber}&status=${encodeURIComponent(status)}&operator=${encodeURIComponent(INJECTED_OPERATOR)}`;
+            const resp = await fetch(url);
             const data = await resp.json();
             if (data.status === 'success') {
                 showNotice('✅ 已更新訂單狀態', 'ok');
