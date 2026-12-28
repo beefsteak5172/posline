@@ -95,7 +95,7 @@ table.rp tr.sel td{background:#eff6ff}
 <div id="toast"></div>
 <script>
 // 切換包（測試分支）：posline Worker 代理尚未部署，以下為佔位設定、不是真網址；部署後只改這一行。正式站 main 不受影響。
-const PROXY_ENDPOINT='PROXY_ENDPOINT_待部署_posline_Worker尚未部署';
+const PROXY_ENDPOINT='https://posline-proxy.tobehonesttw.workers.dev';
 const BVER='2026-12-09-v29-type-filter';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
 let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',TOKEN='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null,tIdle=null,lastTouchWrite=0,typeFilter='all';

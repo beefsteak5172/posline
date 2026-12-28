@@ -120,7 +120,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 (function(){
 'use strict';
 // 切換包（測試分支）：posline Worker 代理尚未部署，以下為佔位設定、不是真網址；部署後只改這一行。正式站 main 不受影響。
-var PROXY_ENDPOINT='PROXY_ENDPOINT_待部署_posline_Worker尚未部署';
+var PROXY_ENDPOINT='https://posline-proxy.tobehonesttw.workers.dev';
 var KN='kb_key';                       // 與廚房看板共用 sessionStorage 欄位格式
 var $=function(id){return document.getElementById(id)};
 var TOKEN='',orders=[],ordering=null,hours=null,slot=null,known=null,soundOn=true,ac=null,busy={},tOrders=null,tMeta=null,lastOk=0,tIdle=null,lastTouchWrite=0,typeFilter='all';
