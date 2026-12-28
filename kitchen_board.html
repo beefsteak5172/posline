@@ -94,19 +94,20 @@ table.rp tr.sel td{background:#eff6ff}
 <div id="batchBar" style="display:none"></div><div id="lst"></div></div></div>
 <div id="toast"></div>
 <script>
-const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
+// posline Worker 代理已部署（2026-12-28 切正式）：請求經代理轉送後端，前端不含後端網址。
+const PROXY_ENDPOINT='https://posline-proxy.tobehonesttw.workers.dev';
 const BVER='2026-12-09-v29-type-filter';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
-let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null,tIdle=null,lastTouchWrite=0,typeFilter='all';
+let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',TOKEN='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null,tIdle=null,lastTouchWrite=0,typeFilter='all';
 const SESSION_MS=8*60*60*1000;
-function clearKeySession(){try{sessionStorage.removeItem(KN)}catch(e){}try{localStorage.removeItem(KN)}catch(e){}KEY='';clearTimeout(tIdle)}
-function readKeySession(){try{localStorage.removeItem(KN)}catch(e){}try{const x=JSON.parse(sessionStorage.getItem(KN)||'null');if(!x||typeof x.key!=='string'||!x.key||!Number.isFinite(x.lastActivity)||Date.now()-x.lastActivity<0||Date.now()-x.lastActivity>=SESSION_MS){sessionStorage.removeItem(KN);return ''}return x.key}catch(e){try{sessionStorage.removeItem(KN)}catch(x){}return ''}}
-function storeKeySession(){try{sessionStorage.setItem(KN,JSON.stringify({key:KEY,lastActivity:Date.now()}));lastTouchWrite=Date.now()}catch(e){}}
+function clearKeySession(){try{sessionStorage.removeItem(KN)}catch(e){}try{localStorage.removeItem(KN)}catch(e){}TOKEN='';clearTimeout(tIdle)}
+function readKeySession(){try{localStorage.removeItem(KN)}catch(e){}try{const x=JSON.parse(sessionStorage.getItem(KN)||'null');if(!x||typeof x.token!=='string'||!x.token||!Number.isFinite(x.lastActivity)||Date.now()-x.lastActivity<0||Date.now()-x.lastActivity>=SESSION_MS){sessionStorage.removeItem(KN);return ''}return x.token}catch(e){try{sessionStorage.removeItem(KN)}catch(x){}return ''}}
+function storeKeySession(){try{sessionStorage.setItem(KN,JSON.stringify({token:TOKEN,lastActivity:Date.now()}));lastTouchWrite=Date.now()}catch(e){}}
 function expireKeySession(){clearKeySession();orders=[];render();showLogin('閒置逾期，請重新登入')}
-function armIdleExpiry(){clearTimeout(tIdle);if(!KEY)return;let x;try{x=JSON.parse(sessionStorage.getItem(KN)||'null')}catch(e){}const remain=x&&Number.isFinite(x.lastActivity)?SESSION_MS-(Date.now()-x.lastActivity):0;if(remain<=0){expireKeySession();return}tIdle=setTimeout(expireKeySession,remain)}
-function touchKeySession(){if(!KEY)return;storeKeySession();armIdleExpiry()}
-try{KEY=readKeySession()}catch(e){}
-function bindSessionActivity(){['pointerdown','keydown','touchstart','wheel'].forEach(ev=>document.addEventListener(ev,touchKeySession,{passive:true}));document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)armIdleExpiry()})}
+function armIdleExpiry(){clearTimeout(tIdle);if(!TOKEN)return;let x;try{x=JSON.parse(sessionStorage.getItem(KN)||'null')}catch(e){}const remain=x&&Number.isFinite(x.lastActivity)?SESSION_MS-(Date.now()-x.lastActivity):0;if(remain<=0){expireKeySession();return}tIdle=setTimeout(expireKeySession,remain)}
+function touchKeySession(){if(!TOKEN)return;storeKeySession();armIdleExpiry()}
+try{TOKEN=readKeySession()}catch(e){}
+function bindSessionActivity(){['pointerdown','keydown','touchstart','wheel'].forEach(ev=>document.addEventListener(ev,touchKeySession,{passive:true}));document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TOKEN)armIdleExpiry()})}
 bindSessionActivity();
 let batchSel=new Set(),batchBusy=false;   // v19 批次操作：勾選的單號／批次處理中旗標
 // v25 已完成分頁：日期區間（日/月/年 至 日/月/年）
@@ -143,8 +144,16 @@ const toast=(m,ms)=>{const t=$('toast');t.textContent=m;t.style.display='block';
 const hm=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})};
 const fm=n=>Number(n||0).toLocaleString('en-US');
 async function api(action,extra){
-  const r=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,key:KEY},extra||{}))});
-  return r.json();
+  const r=await fetch(PROXY_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',...(TOKEN?{Authorization:'Bearer '+TOKEN}:{})},body:JSON.stringify(Object.assign({action},extra||{}))});
+  const d=await r.json().catch(()=>({ok:false,error:'網路異常'}));
+  if(r.status===401){clearKeySession();showLogin('登入失效，請重新登入')}
+  return d;
+}
+async function boardLogin(pw){
+  const r=await fetch(PROXY_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'board_login',password:pw})});
+  const d=await r.json().catch(()=>({ok:false,error:'網路異常'}));
+  if(r.ok&&d.ok&&d.token){TOKEN=d.token;return d}
+  TOKEN='';return d;
 }
 /* ===== 報表計算 ===== */
 const tpe=iso=>{const t=Date.parse(iso);return isNaN(t)?'':new Date(t+8*3600000).toISOString()};   // 台北時間
@@ -317,11 +326,11 @@ async function load(auto){
     if(tab==='done'){
       const d=$('historyDate').value||todayLocal();
       const r=await api('list_line_orders',{period:'year',date:d});   // 一次抓整年，日／月／年總計都在前端算
-      if(!r.ok){if(/密鑰/.test(r.error||'')){logout();showLogin('密鑰錯誤，請重新輸入')}else toast(r.error||'讀取失敗');return false}
+      if(!r.ok){if(/密鑰|登入/.test(r.error||'')){logout();showLogin('密鑰錯誤，請重新輸入')}else toast(r.error||'讀取失敗');return false}
       hist=(r.orders||[]).filter(o=>o.kitchen==='DONE'||o.kitchen==='COMPLETE');histYear=d.slice(0,4);render();return true;
     }
     const r=await api('list_line_orders');
-    if(!r.ok){if(/密鑰/.test(r.error||'')){logout();showLogin('密鑰錯誤，請重新輸入')}else toast(r.error||'讀取失敗');return false}
+    if(!r.ok){if(/密鑰|登入/.test(r.error||'')){logout();showLogin('密鑰錯誤，請重新輸入')}else toast(r.error||'讀取失敗');return false}
     orders=r.orders||[];
     // v25：已完成分頁有設日期區間時，另外抓整年資料（跟報表同一個 API）再依區間篩選
     if(tab==='finished'&&rangeOn()){
@@ -508,9 +517,9 @@ $('snd').onclick=()=>{sound=!sound;$('snd').textContent='提示音 '+(sound?'開
 $('ref').onclick=async()=>{const b=$('ref');if(b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent='更新中…';
   const ok=await load();b.disabled=false;b.textContent=t;
   if(ok)toast(tab==='done'?'已更新報表':'已更新：新進單 '+$('cn').textContent+' 張、已完成 '+$('cf').textContent+' 張',2200)};$('cfg').onclick=openCfg;$('out').onclick=logout;
-$('go').onclick=async()=>{const v=$('pw').value.trim();if(!v)return;KEY=v;
-  const r=await api('list_line_orders').catch(()=>({ok:false,error:'網路異常'}));
-  if(r.ok){storeKeySession();armIdleExpiry();$('pw').value='';enter()}else{KEY='';$('le').textContent=r.error||'失敗'}};
+$('go').onclick=async()=>{const v=$('pw').value.trim();if(!v)return;
+  const r=await boardLogin(v).catch(()=>({ok:false,error:'網路異常'}));
+  if(r.ok){storeKeySession();armIdleExpiry();$('pw').value='';enter()}else{$('le').textContent=r.error||'登入失敗'}};
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
 // v22：kiosk 全螢幕。瀏覽器規定一定要「點一下」才能進全螢幕：登入按「進入」、或載入後第一次點畫面就會進入；按 Esc 退出後再點一下會自動回去。
 const FSK='kb_fs';let fsWant=true;try{fsWant=localStorage.getItem(FSK)!=='0'}catch(e){}
@@ -521,7 +530,7 @@ function paintFs(){$('fsb').textContent=inFs()?'退出全螢幕':'全螢幕'}
 document.addEventListener('click',e=>{if(fsWant&&!inFs()&&!e.target.closest('#fsb')&&$('login').style.display==='none')enterFs()},true);
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,paintFs));
 $('fsb').onclick=()=>{if(inFs()){fsWant=false;try{localStorage.setItem(FSK,'0')}catch(e){}exitFs()}else{fsWant=true;try{localStorage.removeItem(FSK)}catch(e){}enterFs()}setTimeout(paintFs,150)};
-if(KEY){armIdleExpiry();enter()}else showLogin('');
+if(TOKEN){armIdleExpiry();enter()}else showLogin('');
 </script>
 <!-- ===== v17 看板推播（Firebase Cloud Messaging）：
      按「推播通知」→ 允許通知 → 這台裝置向 Firebase 取得推播代碼，登記到後端（LineAll.gs）。
@@ -573,7 +582,7 @@ btn.addEventListener('click',async()=>{
       try{await deleteToken(msg)}catch(e){}
       setFlag(false);toast('這台裝置的推播已關閉');
     }else{
-      if(!KEY){toast('請先登入看板');return}
+      if(!TOKEN){toast('請先登入看板');return}
       const p=await Notification.requestPermission();
       if(p!=='granted'){toast('瀏覽器沒有允許通知，請到網址列左邊的鎖頭開啟');return}
       const r=await register();
@@ -596,7 +605,7 @@ tbtn.addEventListener('click',async()=>{
 });
 // 看板載入／登入後，如果這台已開啟過推播，就悄悄重新登記一次（更新時間、處理代碼更換），不會再跳授權視窗
 window.fcmAuto=async()=>{
-  if(!sup||!isOn()||Notification.permission!=='granted'||autoBusy||!KEY)return;
+  if(!sup||!isOn()||Notification.permission!=='granted'||autoBusy||!TOKEN)return;
   autoBusy=true;
   try{await register()}catch(e){console.warn('fcmAuto',e)}
   autoBusy=false;
@@ -604,7 +613,7 @@ window.fcmAuto=async()=>{
 (async()=>{
   try{sup=('Notification' in window)&&('serviceWorker' in navigator)&&await isSupported()}catch(e){sup=false}
   paint();
-  if(sup&&isOn()&&Notification.permission==='granted'){boot();if(KEY&&document.getElementById('board').style.display==='block')window.fcmAuto()}
+  if(sup&&isOn()&&Notification.permission==='granted'){boot();if(TOKEN&&document.getElementById('board').style.display==='block')window.fcmAuto()}
 })();
 </script>
 <script src="./kiosk-guard.js"></script>

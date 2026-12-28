@@ -137,7 +137,8 @@ footer p{margin:2px 0}
 
 <script>
 /* ═════ 設定 ═════ */
-const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
+// posline Worker 代理已部署（2026-12-28 切正式）：請求經代理轉送後端，前端不含後端網址。
+const PROXY_ENDPOINT='https://posline-proxy.tobehonesttw.workers.dev';
 const IMG_DIRS=['./img/','./'];      // 照片先找 img/ 資料夾，找不到再找同一層
 const POLL_MS=30000;                 // 頁面開著時，每 30 秒問一次「菜單有沒有變」
 const SLOT_MS=120000;                // 營業時間／公告每 2 分鐘更新一次
@@ -267,7 +268,7 @@ function setLive(state,txt){$('live').dataset.s=state;$('liveTxt').textContent=t
 async function getJson(qs){
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);
   try{
-    const r=await fetch(GAS+'?'+qs+'&_='+Date.now(),{cache:'no-store',signal:ac.signal});
+    const r=await fetch(PROXY_ENDPOINT+'?'+qs+'&_='+Date.now(),{cache:'no-store',signal:ac.signal});
     return await r.json();
   }finally{clearTimeout(t)}
 }
