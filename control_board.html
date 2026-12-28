@@ -110,7 +110,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
     <section class="col"><h3>今日已完成<em id="nDone">0</em></h3><div class="list" id="lDone"></div></section>
   </div>
   <div class="foot"><span id="upd">資料載入中…</span><span class="sp"></span>
-    <a href="hub.html">全掌握中心</a><a href="file_index.html">檔案總表</a><a href="kitchen_board.html">廚房看板</a><a href="progress.html">顧客進度頁</a><a href="store.html">店家頁</a><a href="tool_orders.html">訂單工具</a></div>
+    <a href="kitchen_board.html">廚房看板</a><a href="progress.html">顧客進度頁</a><a href="store.html">店家頁</a><a href="tool_orders.html">訂單工具</a></div>
 </div>
 <div id="login"><div class="box"><h1>總看板</h1><p>請輸入店家密鑰</p>
   <input id="pw" type="password" autocomplete="current-password" placeholder="密鑰">
@@ -119,7 +119,8 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 <script>
 (function(){
 'use strict';
-var GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
+// 切換包（測試分支）：posline Worker 代理尚未部署，以下為佔位設定、不是真網址；部署後只改這一行。正式站 main 不受影響。
+var PROXY_ENDPOINT='PROXY_ENDPOINT_待部署_posline_Worker尚未部署';
 var KN='kb_key';                       // 與廚房看板共用 sessionStorage 欄位格式
 var $=function(id){return document.getElementById(id)};
 var KEY='',orders=[],ordering=null,hours=null,slot=null,known=null,soundOn=true,ac=null,busy={},tOrders=null,tMeta=null,lastOk=0,tIdle=null,lastTouchWrite=0,typeFilter='all';
@@ -140,8 +141,8 @@ function ymdTpe(ms){var t=new Date(ms+8*3600000);return t.getUTCFullYear()+'-'+(
 function nowTpe(){var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=x.value});
   return{day:{Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[o.weekday],min:(parseInt(o.hour,10)%24)*60+parseInt(o.minute,10),ymd:ymdTpe(Date.now())}}
 function api(action,extra,get){
-  if(get)return fetch(GAS+'?action='+action+'&_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()});
-  return fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:action,key:KEY},extra||{}))}).then(function(r){return r.json()});
+  if(get)return fetch(PROXY_ENDPOINT+'?action='+action+'&_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()});
+  return fetch(PROXY_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:action,key:KEY},extra||{}))}).then(function(r){return r.json()});
 }
 /* ---------- 登入 ---------- */
 function showLogin(msg){$('login').classList.add('on');$('lerr').textContent=msg||'';clearInterval(tOrders);clearInterval(tMeta);clearTimeout(tIdle)}

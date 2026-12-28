@@ -94,7 +94,8 @@ table.rp tr.sel td{background:#eff6ff}
 <div id="batchBar" style="display:none"></div><div id="lst"></div></div></div>
 <div id="toast"></div>
 <script>
-const GAS='https://script.google.com/macros/s/AKfycbxZtVdvkEKkEVlXzb836mECHhYAzJbWK7QrQNgxQwdrIVWi1JMKj5KMyvqSyqVa-kEQ/exec';
+// 切換包（測試分支）：posline Worker 代理尚未部署，以下為佔位設定、不是真網址；部署後只改這一行。正式站 main 不受影響。
+const PROXY_ENDPOINT='PROXY_ENDPOINT_待部署_posline_Worker尚未部署';
 const BVER='2026-12-09-v29-type-filter';   // 版本號：改檔就改這裡，會顯示在標題列「更新」時間後面，用來確認載到的是不是新檔
 const KN='kb_key',$=id=>document.getElementById(id);
 let tab=location.hash==='#done'?'done':location.hash==='#finished'?'finished':'new',KEY='',orders=[],hist=[],histYear='',selSet=new Set(),known=null,sound=true,busy={},ac=null,timer=null,tIdle=null,lastTouchWrite=0,typeFilter='all';
@@ -143,7 +144,7 @@ const toast=(m,ms)=>{const t=$('toast');t.textContent=m;t.style.display='block';
 const hm=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})};
 const fm=n=>Number(n||0).toLocaleString('en-US');
 async function api(action,extra){
-  const r=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,key:KEY},extra||{}))});
+  const r=await fetch(PROXY_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,key:KEY},extra||{}))});
   return r.json();
 }
 /* ===== 報表計算 ===== */
